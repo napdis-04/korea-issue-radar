@@ -1,7 +1,7 @@
 "use client";
 
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
-import { formatDateLabel } from "@/lib/format";
+import { formatDateLabel, formatTime } from "@/lib/format";
 import type { Category } from "@/lib/types";
 import { CategoryIcon, FlameIcon } from "./CategoryIcon";
 import type { ViewMode } from "./RadarApp";
@@ -17,6 +17,8 @@ interface Props {
   date: string;
   loadingDate: string | null;
   onDate: (d: string) => void;
+  generatedAt: string;
+  refreshError: boolean;
 }
 
 export default function TopBar(p: Props) {
@@ -40,8 +42,8 @@ export default function TopBar(p: Props) {
           <div className="text-[15px] font-extrabold tracking-tight text-navy">KOREA ISSUE RADAR</div>
           <div className="flex items-center gap-1.5 text-[11px] text-mute">
             <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-hot" />
-            실시간 이슈 지도 · AI 브리핑
-            <span className="ml-1 rounded bg-navy/[0.07] px-1.5 py-px font-semibold text-ink-2">샘플 데이터</span>
+            실시간 재난·안전 이슈 지도
+            <span className="ml-1 rounded bg-navy/[0.07] px-1.5 py-px font-semibold text-ink-2">공식 데이터</span>
           </div>
         </div>
       </div>
@@ -120,7 +122,13 @@ export default function TopBar(p: Props) {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m9 5 7 7-7 7" /></svg>
           </button>
         </div>
-        {p.loadingDate && <span className="text-[12px] text-mute">불러오는 중…</span>}
+        {p.loadingDate ? (
+          <span className="text-[12px] text-mute">불러오는 중…</span>
+        ) : (
+          <span className={`text-[11.5px] tabular-nums ${p.refreshError ? "text-hot" : "text-mute"}`} title="2분마다 자동으로 새로 불러옵니다">
+            {p.refreshError ? "새로고침 실패 · " : ""}업데이트 {formatTime(p.generatedAt)}
+          </span>
+        )}
       </div>
     </header>
   );

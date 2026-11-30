@@ -1,0 +1,334 @@
+// Supabase raw_events (공식 데이터 원본) → 화면용 Issue 변환. AI 없이 규칙으로 분류·채점·묶음 처리한다.
+// 원문(MSG_CN, 기상특보 t2~t4)은 바꾸지 않고 messages[].text 에 그대로 담는다.
+
+import { locateRegion, locateWarningAreas, representativePoint, shortRegion, splitTopLevel, type Point } from "./regions";
+import type { Category, DailyBriefing, Issue, IssueLocation, OfficialMessage } from "./types";
+
+export interface RawEventRow {
+  id: string;
+  provider: string;
+  external_id: string;
+  title: string;
+  content: string | null;
+  published_at: string | null;
+  location_name: string | null;
+  raw_payload: Record<string, unknown>;
+}
+
+// ── 시간 ───────────────────────────────────────────────────
+const KST_MS = 9 * 3600_000;
+
+/** UTC ISO → "2026-11-29T17:11:27+09:00" */
+export function toKstIso(utcIso: string): string {
+  const d = new Date(new Date(utcIso).getTime() + KST_MS);
+  return d.toISOString().replace(/\.\d{3}Z$/, "+09:00");
+}
+
+/** 아무 시각 → KST 날짜 "YYYY-MM-DD" */
+export function kstDate(iso: string | Date): string {
+  const t = typeof iso === "string" ? new Date(iso).getTime() : iso.getTime();
+  return new Date(t + KST_MS).toISOString().slice(0, 10);
+}
+
+/** KST 날짜의 하루 범위 (UTC ISO) */
+export function kstDayRange(date: string): { from: string; to: string } {
+  const start = new Date(`${date}T00:00:00+09:00`);
+  return { from: start.toISOString(), to: new Date(start.getTime() + 86400_000).toISOString() };
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim());
+
+// ── 재난문자 분류 ──────────────────────────────────────────
+const WEATHER_KINDS = new Set(["한파", "대설", "강풍", "안개", "호우", "풍랑", "태풍", "건조", "폭염", "황사", "미세먼지", "해일"]);
+
+/** 예방 캠페인이 거의 없는 종류 — 본문에 사건 단어가 없어도 실제 상황 안내로 본다 */
+const INCIDENT_KINDS = new Set(["수도", "정전", "교통사고", "붕괴", "환경오염사고", "가축질병", "지진", "민방공", "교통 장애"]);
+
+const TEST_RE = /TEST\s*ALERT|시험\s*발송|훈련\s*(상황|메시지|문자)/i;
+const RESOLVED_RE =
+  /(통제|특보|대피명령|경보)\s*(가|를|이|은|는)?\s*해제|복구(가|를)?\s*(모두\s*)?(완료(?!\s*(시|될|예정|까지))|되어|되었)|정상\s*(운행|공급|운영|개통)|진화\s*(완료|되었)|주불\s*(을|이)?\s*진화|완진|(발견|찾았|귀가)(되었|하였|했|습니다)/;
+/** "화재 발생 위험", "발생하지 않도록" 처럼 실제 사건이 아닌 표현은 사건 판정에서 지운다 */
+const NOT_EVENT_RE = /(발생|화재|산불)\s*(위험|우려|가능성|예방|시)|발생\s*(하지|되지)\s*않도록|발생할\s*수|발생\s*할\s*수|예방/g;
+const EVENT_RE =
+  /발생|발견|통제|대피|실종|찾습니다|찾고|배회|정전|단수|누출|폭발|출몰|목격|침수|붕괴|사고|장애|중단|지연|폐쇄|진화|싱크홀|땅꺼짐|지진|낙석|고립|추락|전복|침몰|혼잡|밀집|소음|비행|훈련|집회|행진|개최|영공|대피소/;
+
+interface Keyword {
+  re: RegExp;
+  kind: string;
+  category: Category;
+}
+/** DST_SE_NM 이 "기타" 일 때 본문으로 종류를 추정 (위에서부터 먼저 맞는 것) */
+const ETC_KEYWORDS: Keyword[] = [
+  { re: /민방공|공습|영공|미사일|경계경보/, kind: "민방공", category: "security" },
+  { re: /사격|군\s*훈련|비행\s*훈련|군사\s*훈련/, kind: "군 훈련", category: "security" },
+  { re: /집회|행진|시위/, kind: "집회·행진", category: "rally" },
+  { re: /에어쇼|블랙이글스/, kind: "행사 비행", category: "rally" },
+  { re: /마라톤|축제|불꽃|대회|행사/, kind: "행사·교통통제", category: "rally" },
+  { re: /실종|찾습니다|배회/, kind: "실종자 수색", category: "disaster" },
+  { re: /멧돼지|야생|들개|곰\s/, kind: "야생동물 출몰", category: "disaster" },
+  { re: /싱크홀|땅꺼짐|지반\s*침하/, kind: "싱크홀", category: "disaster" },
+  { re: /누출/, kind: "누출 사고", category: "disaster" },
+  { re: /폭발/, kind: "폭발", category: "disaster" },
+  { re: /화재/, kind: "화재", category: "disaster" },
+  { re: /정전/, kind: "정전", category: "disaster" },
+  { re: /단수|수돗물|적수/, kind: "수도", category: "disaster" },
+  { re: /열차|경전철|지하철|운행/, kind: "교통 장애", category: "rally" },
+  { re: /통제|우회|혼잡|인파/, kind: "교통통제", category: "rally" },
+];
+
+const KIND_SCORE: [string[], number][] = [
+  [["지진"], 7.0],
+  [["화재", "산불", "붕괴", "환경오염사고", "폭발", "누출 사고", "싱크홀", "민방공"], 6.5],
+  [["정전", "수도", "교통사고", "가축질병", "교통 장애"], 5.5],
+  [["실종자 수색", "야생동물 출몰", "집회·행진"], 5.0],
+  [["행사·교통통제", "교통통제", "행사 비행"], 4.0],
+  [["군 훈련"], 3.5],
+];
+
+export interface SmsClass {
+  level: string;
+  kind: string;
+  category: Category;
+  score: number;
+  preventive: boolean;
+  test: boolean;
+  resolved: boolean;
+}
+
+export function classifySms(p: { step: string; kind: string; text: string }): SmsClass {
+  const level = p.step || "안전안내";
+  const text = p.text;
+  let kind = p.kind || "기타";
+  let category: Category = kind === "민방공" ? "security" : "disaster";
+  if (kind === "기타") {
+    const hit = ETC_KEYWORDS.find((k) => k.re.test(text));
+    if (hit) ({ kind, category } = hit);
+    else kind = "안전안내";
+  }
+
+  const test = TEST_RE.test(text);
+  const resolved = !test && RESOLVED_RE.test(text);
+  const isEvent = EVENT_RE.test(text.replace(NOT_EVENT_RE, " "));
+  const preventive = !test && !resolved && level === "안전안내" && !isEvent && !WEATHER_KINDS.has(kind) && !INCIDENT_KINDS.has(kind);
+
+  let score: number;
+  if (test) score = 3.0;
+  else if (level === "위급재난") score = 9.5;
+  else if (level === "긴급재난") score = 9.0;
+  else if (resolved) score = 3.5;
+  else if (preventive) score = 2.0;
+  else if (WEATHER_KINDS.has(kind)) score = 4.5;
+  else score = KIND_SCORE.find(([kinds]) => kinds.includes(kind))?.[1] ?? 4.5;
+
+  return { level, kind, category, score, preventive, test, resolved };
+}
+
+// ── 기상특보 분류 ──────────────────────────────────────────
+/** "강풍주의보·풍랑주의보 해제·풍랑주의보 변경" → [{강풍주의보, 해제}, {풍랑주의보, 해제}, {풍랑주의보, 변경}] */
+export function parseWarningTitle(t1: string): { name: string; action: string }[] {
+  const out: { name: string; action: string }[] = [];
+  let pending: string[] = [];
+  for (const seg of t1.split("·").map((s) => s.trim()).filter(Boolean)) {
+    const m = seg.match(/^(\S+?)\s+(\S.*)$/);
+    if (m) {
+      pending.push(m[1]);
+      for (const name of pending) out.push({ name, action: m[2] });
+      pending = [];
+    } else pending.push(seg);
+  }
+  for (const name of pending) out.push({ name, action: "" });
+  return out;
+}
+
+export function classifyWarning(t1: string): { level: string; kind: string; score: number; resolved: boolean } {
+  const items = parseWarningTitle(t1);
+  const active = items.filter((i) => /발표|변경|연장/.test(i.action) && !/해제예고/.test(i.action));
+  const warnings = active.filter((i) => /경보$/.test(i.name));
+  const advisories = active.filter((i) => /주의보$/.test(i.name));
+  const names = [...new Set(items.map((i) => i.name.replace(/(경보|주의보)$/, "")))].join("·");
+  const kind = names ? `${names} 특보` : "기상특보";
+
+  if (warnings.some((i) => i.name.startsWith("태풍"))) return { level: "경보", kind, score: 9.0, resolved: false };
+  if (warnings.some((i) => !i.name.startsWith("풍랑"))) return { level: "경보", kind, score: 8.5, resolved: false };
+  if (warnings.length) return { level: "경보", kind, score: 7.0, resolved: false }; // 풍랑경보 (바다)
+  if (advisories.some((i) => i.name.startsWith("태풍"))) return { level: "주의보", kind, score: 6.5, resolved: false };
+  if (advisories.length) return { level: "주의보", kind, score: 5.5, resolved: false };
+  if (items.some((i) => /해제예고|연장/.test(i.action))) return { level: "해제예고", kind, score: 4.0, resolved: false };
+  return { level: "해제", kind, score: 3.0, resolved: true };
+}
+
+/** "(1) 강풍주의보 발표 : 강원도(…)\n(2) …" → 각 줄의 값 */
+function warningLines(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(?:\(\d+\)|o)\s*[^:]*:\s*/, "").trim())
+    .filter(Boolean);
+}
+
+// ── 변환 ──────────────────────────────────────────────────
+interface SmsItem {
+  row: RawEventRow;
+  sentAt: string; // UTC ISO
+  regions: string[];
+  text: string;
+  cls: SmsClass;
+}
+
+/** 같은 시·군·구에서 이 시간 안에 이어진 같은 종류의 문자는 한 이슈로 묶는다 */
+export const GROUP_WINDOW_MS = 6 * 3600_000;
+
+function splitRegions(v: string): string[] {
+  return v
+    .split(",")
+    .map((s) => s.trim().replace(/\s+전체$/, ""))
+    .filter(Boolean);
+}
+
+/** 그룹 키용: "경상북도 경산시 진량읍" → "경상북도 경산시" */
+function sggKey(region: string): string {
+  return region.split(/\s+/).slice(0, 2).join(" ");
+}
+
+function regionsLabel(regions: string[]): string {
+  if (regions.length === 0) return "전국";
+  const first = shortRegion(regions[0]);
+  return regions.length > 1 ? `${first} 외 ${regions.length - 1}곳` : first;
+}
+
+function makeLocation(label: string, points: (Point | null)[]): IssueLocation | null {
+  const rep = representativePoint(points.filter((p): p is Point => !!p));
+  return rep ? { name: label, ...rep } : null;
+}
+
+function smsIssues(rows: RawEventRow[], date: string): Issue[] {
+  const items: SmsItem[] = rows
+    .filter((r) => r.published_at)
+    .map((row) => {
+      const p = row.raw_payload;
+      const text = str(p.MSG_CN) || row.content || "";
+      return {
+        row,
+        sentAt: row.published_at!,
+        regions: splitRegions(str(p.RCPTN_RGN_NM) || row.location_name || ""),
+        text,
+        cls: classifySms({ step: str(p.EMRG_STEP_NM), kind: str(p.DST_SE_NM), text }),
+      };
+    })
+    .sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+
+  const groups: SmsItem[][] = [];
+  const open = new Map<string, SmsItem[]>();
+  for (const it of items) {
+    const key = [it.regions[0] ? sggKey(it.regions[0]) : "", it.cls.kind, it.cls.category, it.cls.preventive, it.cls.test].join("|");
+    const g = open.get(key);
+    if (g && new Date(it.sentAt).getTime() - new Date(g.at(-1)!.sentAt).getTime() <= GROUP_WINDOW_MS) g.push(it);
+    else {
+      const ng = [it];
+      groups.push(ng);
+      open.set(key, ng);
+    }
+  }
+
+  return groups.map((g) => {
+    const latest = g.at(-1)!;
+    const top = g.reduce((a, b) => (b.cls.score > a.cls.score ? b : a));
+    const regions = [...new Set(g.flatMap((i) => i.regions))];
+    const label = regionsLabel(regions);
+    const distinct = new Set(g.map((i) => i.text)).size;
+    let score = top.cls.score + Math.min(0.6, 0.2 * (distinct - 1));
+    if (top.cls.level === "안전안내") score = Math.min(score, 8.4); // 안전안내는 핫이슈(8.5+)로 올리지 않는다
+    const messages: OfficialMessage[] = g
+      .map((i) => ({
+        id: i.row.id,
+        sentAt: toKstIso(i.sentAt),
+        level: i.cls.level,
+        region: str(i.row.raw_payload.RCPTN_RGN_NM) || null,
+        text: i.text,
+      }))
+      .reverse();
+    return {
+      id: `sms-${g[0].row.external_id}`,
+      date,
+      title: `${label} ${top.cls.test ? "시험 발송" : top.cls.preventive ? `${top.cls.kind === "안전안내" ? "안전" : top.cls.kind} 예방 안내` : top.cls.kind}`,
+      category: top.cls.category,
+      score: round1(score),
+      provider: "safetydata_sms",
+      level: top.cls.level,
+      kind: top.cls.kind,
+      preventive: top.cls.preventive,
+      test: top.cls.test,
+      resolved: latest.cls.resolved,
+      regionLabel: label,
+      location: makeLocation(label, regions.map(locateRegion)),
+      publishedAt: toKstIso(latest.sentAt),
+      messages,
+    } satisfies Issue;
+  });
+}
+
+function warningIssues(rows: RawEventRow[], date: string): Issue[] {
+  return rows
+    .filter((r) => r.published_at)
+    .map((row) => {
+      const p = row.raw_payload;
+      const t1 = str(p.t1) || row.title;
+      const t2 = str(p.t2);
+      const t3 = str(p.t3);
+      const t4 = str(p.t4);
+      const cls = classifyWarning(t1);
+      const areaLines = warningLines(t2);
+      const located = locateWarningAreas(areaLines.join(", "));
+      const allSea = areaLines.length > 0 && areaLines.every((l) => splitTopLevel(l).every((a) => /바다/.test(a)));
+      const label = located.names.length ? located.names.join("·") : allSea ? "해상" : "전국";
+      const text = [
+        t2 && `[해당구역]\n${t2}`,
+        t3 && `[발효시각]\n${t3}`,
+        t4 && `[내용]\n${t4}`,
+      ]
+        .filter(Boolean)
+        .join("\n\n")
+        .replace(/\r\n/g, "\n");
+      const sentAt = toKstIso(row.published_at!);
+      return {
+        id: `kma-${row.external_id}`,
+        date,
+        title: t1,
+        category: "disaster",
+        score: cls.score,
+        provider: "kma_warning",
+        level: cls.level,
+        kind: cls.kind,
+        preventive: false,
+        test: false,
+        resolved: cls.resolved,
+        regionLabel: label,
+        location: makeLocation(label, located.points),
+        publishedAt: sentAt,
+        messages: [{ id: row.id, sentAt, level: "기상특보", region: t2 || null, text: text || t1 }],
+      } satisfies Issue;
+    });
+}
+
+function makeHeadline(issues: Issue[]): string {
+  const visible = issues.filter((i) => !i.preventive);
+  if (visible.length === 0) return "아직 수집된 재난문자·기상특보가 없습니다.";
+  const sms = visible.filter((i) => i.provider === "safetydata_sms");
+  const urgent = sms.filter((i) => (i.level === "위급재난" || i.level === "긴급재난") && !i.test).length;
+  const kma = visible.filter((i) => i.provider === "kma_warning");
+  const warnings = kma.filter((i) => i.level === "경보").length;
+  const parts = [
+    urgent && `위급·긴급재난 ${urgent}건`,
+    sms.length - urgent && `안전안내 ${sms.length - urgent}건`,
+    kma.length && `기상특보 ${kma.length}건${warnings ? `(경보 ${warnings})` : ""}`,
+  ].filter(Boolean);
+  return parts.join(" · ");
+}
+
+export function buildBriefing(date: string, rows: RawEventRow[], now: Date): DailyBriefing {
+  const issues = [
+    ...smsIssues(rows.filter((r) => r.provider === "safetydata_sms"), date),
+    ...warningIssues(rows.filter((r) => r.provider === "kma_warning"), date),
+  ].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  return { date, headline: makeHeadline(issues), issues, relations: [], generatedAt: toKstIso(now.toISOString()) };
+}

@@ -9,7 +9,7 @@
     "lint": "eslint",
     "collect": "node --env-file-if-exists=.env.local --import tsx scripts/collect.ts",
     "typecheck": "tsc --noEmit",
-    "selftest": "node --import tsx scripts/selftest.ts"
+    "selftest": "node --import tsx scripts/selftest.ts && node --import tsx scripts/selftest-view.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

@@ -15,6 +15,8 @@ const SIZE = { briefing: [260, 124], category: [150, 42], issue: [210, 62] } as 
 const CAT_R = 270;
 const ISSUE_R = [560, 720];
 const SPREAD_DEG = 17;
+/** 분류마다 중요도 상위 몇 건까지 그릴지 (많으면 노드가 겹친다) */
+const MAX_PER_CATEGORY = 8;
 
 const rad = (d: number) => (d * Math.PI) / 180;
 const at = (r: number, deg: number, [w, h]: readonly [number, number]) => ({
@@ -57,10 +59,11 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
 
   CATEGORY_ORDER.forEach((cat, ci) => {
     const angle = -90 + ci * (360 / CATEGORY_ORDER.length);
-    const list = issues.filter((i) => i.category === cat).sort((a, b) => b.score - a.score);
+    const all = issues.filter((i) => i.category === cat).sort((a, b) => b.score - a.score || b.publishedAt.localeCompare(a.publishedAt));
+    const list = all.slice(0, MAX_PER_CATEGORY);
     const catId = `cat-${cat}`;
     const catDim = list.length === 0 || (focus.size > 0 && !list.some((i) => focus.has(i.id)));
-    nodes.push({ id: catId, type: "category", position: at(CAT_R, angle, SIZE.category), data: { category: cat, count: list.length, dim: catDim } });
+    nodes.push({ id: catId, type: "category", position: at(CAT_R, angle, SIZE.category), data: { category: cat, count: all.length, shown: list.length, dim: catDim } });
     edges.push({ id: `e-root-${cat}`, source: "root", target: catId, type: "floating", data: { kind: "tree", dim: catDim } });
 
     // 점수 높은 이슈가 가운데 오도록 좌우 번갈아 배치
@@ -133,11 +136,17 @@ export default function MindMapView({ briefing, issues, selectedId, onSelect }: 
         <Controls showInteractive={false} position="bottom-left" />
       </ReactFlow>
       <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-line bg-panel/95 px-3 py-2 text-[11.5px] text-ink-2 shadow-md">
-        <div className="flex items-center gap-2">
-          <svg width="28" height="8"><path d="M0 4h22" stroke="#1f2a44" strokeWidth="1.6" strokeDasharray="6 4" /><path d="M22 0l6 4-6 4z" fill="#1f2a44" /></svg>
-          인과관계 · 파급효과
-        </div>
-        <div className="mt-1 text-mute">이슈를 클릭하면 연관 이슈만 강조됩니다</div>
+        {briefing.relations.length > 0 ? (
+          <>
+            <div className="flex items-center gap-2">
+              <svg width="28" height="8"><path d="M0 4h22" stroke="#1f2a44" strokeWidth="1.6" strokeDasharray="6 4" /><path d="M22 0l6 4-6 4z" fill="#1f2a44" /></svg>
+              인과관계 · 파급효과
+            </div>
+            <div className="mt-1 text-mute">이슈를 클릭하면 연관 이슈만 강조됩니다</div>
+          </>
+        ) : (
+          <div className="text-mute">분류별 중요도 상위 {MAX_PER_CATEGORY}건까지 표시합니다</div>
+        )}
       </div>
     </div>
   );

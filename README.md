@@ -29,10 +29,16 @@ src/
     types.ts                 Issue / DailyBriefing 타입 (Gemini 스키마의 기준)
     briefing.ts              데이터 접근 계층 — 2단계에서 Supabase로 교체
     categories.ts            카테고리 라벨·색상·아이콘
-  data/mock.ts               가상 샘플 데이터 (실제 사건 아님)
+  data/regions.json          행정구역 중심 좌표 (scripts/build-regions.ts 로 생성)
   components/
     RadarApp.tsx             전체 상태(뷰·필터·선택·지도 영역)
     TopBar.tsx / Sidebar.tsx
     map/                     카카오맵 + Leaflet 대체 지도, 공용 핀
     mindmap/                 React Flow 방사형 마인드맵, 인과관계 엣지
 ```
+
+## 데이터 출처
+
+- 긴급재난문자: 행정안전부, 재난안전데이터공유플랫폼 (공공누리 제3유형, 변경금지 — 원문 그대로 표시)
+- 기상특보: 기상청 기상특보 조회서비스, 공공데이터포털 (공공누리 제1유형)
+- 지역 위치: 통계청 SGIS 행정동 경계 (공공누리 제1유형) · [vuski/admdongkor](https://github.com/vuski/admdongkor) (CC BY 4.0)

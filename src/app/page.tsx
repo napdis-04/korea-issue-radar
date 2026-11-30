@@ -1,11 +1,38 @@
+import { connection } from "next/server";
+import { Suspense } from "react";
 import RadarApp from "@/components/RadarApp";
-import { getAvailableDates, getBriefing } from "@/lib/briefing";
+import { DataUnavailableError, getAvailableDates, getBriefing } from "@/lib/briefing";
 
-export default async function Home() {
-  const dates = await getAvailableDates();
-  const initial = dates[0] ? await getBriefing(dates[0]) : null;
-  if (!initial) {
-    return <main className="flex h-full items-center justify-center text-mute">표시할 브리핑이 없습니다.</main>;
+export default function Home() {
+  return (
+    <Suspense fallback={<Notice title="불러오는 중…" />}>
+      <Radar />
+    </Suspense>
+  );
+}
+
+async function Radar() {
+  await connection(); // 매 요청마다 DB 에서 최신 데이터를 읽는다 (사전 렌더링 안 함)
+  const data = await loadInitial();
+  if ("error" in data) return <Notice title="데이터베이스에 연결할 수 없습니다." detail={data.error} />;
+  return <RadarApp initialDates={data.dates} initialBriefing={data.briefing} />;
+}
+
+async function loadInitial() {
+  try {
+    const dates = await getAvailableDates();
+    return { dates, briefing: await getBriefing(dates[0]) };
+  } catch (e) {
+    if (e instanceof DataUnavailableError) return { error: e.message };
+    throw e;
   }
-  return <RadarApp dates={dates} initialBriefing={initial} />;
+}
+
+function Notice({ title, detail }: { title: string; detail?: string }) {
+  return (
+    <main className="flex h-full flex-col items-center justify-center gap-1.5 text-center">
+      <p className="text-[14px] font-semibold text-ink-2">{title}</p>
+      {detail && <p className="text-[12px] text-mute">{detail}</p>}
+    </main>
+  );
 }

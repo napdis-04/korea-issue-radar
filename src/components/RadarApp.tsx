@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_ORDER } from "@/lib/categories";
 import { inBounds, isHot } from "@/lib/format";
 import type { Category, DailyBriefing, MapBounds } from "@/lib/types";
@@ -18,33 +18,79 @@ function CanvasLoading() {
 export type ViewMode = "map" | "mindmap";
 export type SortMode = "time" | "score";
 
-export default function RadarApp({ dates, initialBriefing }: { dates: string[]; initialBriefing: DailyBriefing }) {
+/** 화면을 열어두면 이 간격으로 새 데이터를 불러온다 (수집 주기 5분) */
+const REFRESH_MS = 2 * 60_000;
+
+interface ApiResponse {
+  dates: string[];
+  briefing: DailyBriefing;
+}
+
+export default function RadarApp({ initialDates, initialBriefing }: { initialDates: string[]; initialBriefing: DailyBriefing }) {
+  const [dates, setDates] = useState(initialDates);
   const [briefing, setBriefing] = useState(initialBriefing);
   const [loadingDate, setLoadingDate] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState(false);
   const [view, setView] = useState<ViewMode>("map");
   const [hotOnly, setHotOnly] = useState(false);
+  const [showPreventive, setShowPreventive] = useState(false);
   const [sort, setSort] = useState<SortMode>("time");
   const [activeCats, setActiveCats] = useState<Set<Category>>(() => new Set(CATEGORY_ORDER));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [includeNational, setIncludeNational] = useState(true);
 
+  const load = useCallback(async (date: string | null): Promise<ApiResponse | null> => {
+    try {
+      const res = await fetch(date ? `/api/briefing?date=${date}` : "/api/briefing", { cache: "no-store" });
+      if (!res.ok) return null;
+      return (await res.json()) as ApiResponse;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const changeDate = useCallback(
     async (date: string) => {
       if (date === briefing.date) return;
       setLoadingDate(date);
       try {
-        const res = await fetch(`/api/briefing?date=${date}`);
-        if (res.ok) {
-          setBriefing(await res.json());
+        const data = await load(date);
+        if (data) {
+          setDates(data.dates);
+          setBriefing(data.briefing);
           setSelectedId(null);
         }
       } finally {
         setLoadingDate(null);
       }
     },
-    [briefing.date],
+    [briefing.date, load],
   );
+
+  // 자동 새로고침: 오늘 화면이면 최신 브리핑(자정이 지나면 새 날짜로), 지난 날짜면 날짜 목록만 갱신
+  const viewingLatest = useRef(true);
+  const currentDate = useRef(briefing.date);
+  useEffect(() => {
+    viewingLatest.current = briefing.date === dates[0];
+    currentDate.current = briefing.date;
+  }, [briefing.date, dates]);
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      const latest = viewingLatest.current;
+      const data = await load(latest ? null : currentDate.current);
+      setRefreshError(!data);
+      if (!data) return;
+      setDates(data.dates);
+      if (latest || data.briefing.date === currentDate.current) {
+        setBriefing(data.briefing);
+        // 선택한 이슈가 사라졌으면 선택 해제
+        setSelectedId((id) => (id && data.briefing.issues.some((i) => i.id === id) ? id : null));
+      }
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [load]);
 
   const toggleCat = useCallback((c: Category) => {
     setActiveCats((prev) => {
@@ -56,13 +102,16 @@ export default function RadarApp({ dates, initialBriefing }: { dates: string[]; 
     });
   }, []);
 
-  // 필터(핫이슈·카테고리)가 적용된 이슈 — 지도/마인드맵 공통
+  // 필터(예방문자·핫이슈·카테고리)가 적용된 이슈 — 지도/마인드맵 공통
   const visibleIssues = useMemo(
-    () => briefing.issues.filter((i) => activeCats.has(i.category) && (!hotOnly || isHot(i))),
-    [briefing.issues, activeCats, hotOnly],
+    () =>
+      briefing.issues.filter(
+        (i) => (showPreventive || !i.preventive) && activeCats.has(i.category) && (!hotOnly || isHot(i)),
+      ),
+    [briefing.issues, activeCats, hotOnly, showPreventive],
   );
 
-  // 피드: 지도 뷰에서는 현재 지도 영역 내 이슈(+전국 이슈)만
+  // 피드: 지도 뷰에서는 현재 지도 영역 내 이슈(+위치 없는 이슈)만
   const feedIssues = useMemo(() => {
     const list =
       view === "map"
@@ -81,8 +130,9 @@ export default function RadarApp({ dates, initialBriefing }: { dates: string[]; 
       inArea: located.filter((i) => inBounds(i, bounds)).length,
       located: located.length,
       national: visibleIssues.length - located.length,
+      preventive: briefing.issues.filter((i) => i.preventive).length,
     };
-  }, [visibleIssues, bounds]);
+  }, [visibleIssues, bounds, briefing.issues]);
 
   return (
     <div className="flex h-full flex-col">
@@ -97,6 +147,8 @@ export default function RadarApp({ dates, initialBriefing }: { dates: string[]; 
         date={briefing.date}
         loadingDate={loadingDate}
         onDate={changeDate}
+        generatedAt={briefing.generatedAt}
+        refreshError={refreshError}
       />
       <div className="flex min-h-0 flex-1 gap-3 p-3 pt-0">
         <main className="relative min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-panel-2 shadow-sm">
@@ -117,6 +169,8 @@ export default function RadarApp({ dates, initialBriefing }: { dates: string[]; 
           counts={counts}
           includeNational={includeNational}
           onIncludeNational={setIncludeNational}
+          showPreventive={showPreventive}
+          onShowPreventive={setShowPreventive}
         />
       </div>
     </div>

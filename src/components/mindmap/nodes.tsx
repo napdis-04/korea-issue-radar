@@ -18,7 +18,7 @@ function Handles() {
 }
 
 export type BriefingNode = Node<{ date: string; headline: string; count: number; hot: number }, "briefing">;
-export type CategoryNode = Node<{ category: Category; count: number; dim: boolean }, "category">;
+export type CategoryNode = Node<{ category: Category; count: number; shown: number; dim: boolean }, "category">;
 export type IssueNode = Node<{ issue: Issue; selected: boolean; dim: boolean }, "issue">;
 export type MindNode = BriefingNode | CategoryNode | IssueNode;
 
@@ -49,7 +49,9 @@ export function CategoryNodeView({ data }: NodeProps<CategoryNode>) {
         <CategoryIcon category={data.category} size={13} color="#fff" />
       </span>
       <span className="text-[13px] font-bold text-ink">{meta.short}</span>
-      <span className="ml-auto text-[12px] font-semibold text-mute tabular-nums">{data.count}</span>
+      <span className="ml-auto text-[12px] font-semibold text-mute tabular-nums" title={data.shown < data.count ? `중요도 상위 ${data.shown}건만 표시` : undefined}>
+        {data.shown < data.count ? `${data.shown}/${data.count}` : data.count}
+      </span>
     </div>
   );
 }
@@ -68,7 +70,7 @@ export function IssueNodeView({ data }: NodeProps<IssueNode>) {
       <Handles />
       <div className="flex items-center gap-1.5">
         <span className="h-2 w-2 rounded-full" style={{ background: meta.color }} />
-        <span className="text-[10.5px] font-semibold text-mute">{i.location ? i.location.name.split(" ").slice(0, 2).join(" ") : "전국"}</span>
+        <span className="text-[10.5px] font-semibold text-mute">{i.regionLabel.split(" ").slice(0, 2).join(" ")}</span>
         <span className={`ml-auto flex items-center gap-0.5 text-[11px] font-bold tabular-nums ${hot ? "text-hot" : "text-ink-2"}`}>
           {hot && <FlameIcon size={10} />}
           {i.score.toFixed(1)}

@@ -1,37 +1,54 @@
-// 2단계에서 Gemini Structured Output 스키마와 Supabase 테이블이 이 타입을 그대로 따른다.
+// 화면에서 쓰는 데이터 구조. 서버(src/lib/official.ts)가 Supabase raw_events 를 이 형태로 바꿔 보낸다.
 
 export type Category = "disaster" | "rally" | "security" | "economy" | "politics";
 
+export type Provider = "safetydata_sms" | "kma_warning";
+
 export interface IssueLocation {
-  /** AI가 추출한 장소명 (예: "서울 여의도 국회의사당") */
+  /** 지도에 표시할 지역 이름 (예: "경북 경산시 진량읍") */
   name: string;
   lat: number;
   lng: number;
 }
 
-export interface SourceArticle {
-  title: string;
-  press: string;
-  url: string;
+/** 출처 원문 한 건. text 는 출처가 준 그대로 (재난문자는 공공누리 제3유형 변경금지) */
+export interface OfficialMessage {
+  id: string;
+  /** ISO 8601, +09:00 */
+  sentAt: string;
+  /** 위급재난 / 긴급재난 / 안전안내 / 기상특보 */
+  level: string;
+  region: string | null;
+  text: string;
 }
 
 export interface Issue {
   id: string;
-  /** KST 기준 브리핑 날짜 YYYY-MM-DD */
+  /** KST 기준 날짜 YYYY-MM-DD */
   date: string;
   title: string;
   category: Category;
-  /** 중요도 1~10 (소수점 1자리) */
+  /** 중요도 1~10 (소수점 1자리) — 공식 데이터는 규칙 기반 점수 */
   score: number;
-  /** AI 3줄 핵심 요약 */
-  summary: [string, string, string];
-  /** 같은 군집으로 묶인 기사 수 */
-  articleCount: number;
-  sources: SourceArticle[];
-  /** 전국 단위 이슈는 null */
+  provider: Provider;
+  /** 카드에 표시할 단계 (위급재난 / 긴급재난 / 안전안내 / 경보 / 주의보 / 해제 …) */
+  level: string;
+  /** 재난 종류 (산불, 화재, 강풍·풍랑주의보 …) */
+  kind: string;
+  /** 예방·홍보성 문자 (기본 숨김) */
+  preventive: boolean;
+  /** 시험 발송 문자 */
+  test: boolean;
+  /** 해제·복구 완료 안내 */
+  resolved: boolean;
+  /** 지역 표시 문구 (지도 핀이 없는 이슈도 있음) */
+  regionLabel: string;
+  /** 넓게 흩어진 지역·바다 구역은 null (피드에만 표시) */
   location: IssueLocation | null;
-  /** ISO 8601 (KST 오프셋 포함) */
+  /** 가장 최근 원문 시각, ISO 8601 (+09:00) */
   publishedAt: string;
+  /** 시간순 원문 (같은 사건으로 묶인 문자들) */
+  messages: OfficialMessage[];
 }
 
 export interface IssueRelation {
@@ -45,7 +62,10 @@ export interface DailyBriefing {
   date: string;
   headline: string;
   issues: Issue[];
+  /** AI 분석 단계에서 채운다. 공식 데이터만으로는 비어 있음 */
   relations: IssueRelation[];
+  /** 서버가 이 데이터를 만든 시각 (ISO, +09:00) */
+  generatedAt: string;
 }
 
 export interface MapBounds {

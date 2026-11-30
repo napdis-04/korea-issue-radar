@@ -1,0 +1,108 @@
+// 화면 변환 자체 테스트 (키·DB 없이): npm run selftest
+// - 재난문자·기상특보 분류/점수, 지역 좌표, 같은 사건 묶기 — 실제 문자 문구를 바탕으로 한 샘플
+
+import assert from "node:assert/strict";
+import { buildBriefing, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
+import { locateRegion, locateWarningAreas, representativePoint } from "@/lib/regions";
+
+let passed = 0;
+function test(name: string, fn: () => void) {
+  try {
+    fn();
+    passed++;
+    console.log(`✔ ${name}`);
+  } catch (e) {
+    console.error(`✘ ${name}\n  ${e instanceof Error ? e.message : e}`);
+    process.exitCode = 1;
+  }
+}
+
+const NOW = new Date("2026-11-30T03:00:00Z");
+
+test("재난문자 분류: 단계·예방·시험·해제", () => {
+  const c = (step: string, kind: string, text: string) => classifySms({ step, kind, text });
+  assert.equal(c("긴급재난", "산불", "사천시 곤양면 산불 발생. 주민은 즉시 대피하시기 바랍니다.").score, 9.0);
+  assert.equal(c("안전안내", "산불", "산불 예방은 시민 여러분의 관심과 실천에서 시작됩니다. 소각 금지 등 산불 예방 수칙을 꼭 지켜주세요.").preventive, true);
+  assert.equal(c("안전안내", "기타", "겨울철 난방기구 사용 증가로 생활화재 발생 위험이 높아짐에 따라 각별한 주의가 요구됩니다.").preventive, true);
+  const fire = c("안전안내", "화재", "오늘 17:32경 진량읍 북리 공장 화재 발생. 인근 주민들은 창문을 닫아주시기 바랍니다.");
+  assert.deepEqual([fire.preventive, fire.score, fire.category], [false, 6.5, "disaster"]);
+  const t = c("위급재난", "기타", "(TEST ALERT) 수능 시험 부정 방지 문자입니다.");
+  assert.equal(t.test, true);
+  assert.ok(t.score < 8.5, "시험 발송은 핫이슈 아님");
+  assert.equal(c("위급재난", "민방공", "07:52 항공기 영공침범, 울릉군지역 경계경보").category, "security");
+  assert.equal(c("안전안내", "산불", "산불 주불 진화 완료. 현재 잔불 정리 중").resolved, true);
+  assert.equal(
+    c("안전안내", "기타", "열수송관 파손 사고로 열 공급이 중단될 예정입니다. 복구 완료 시까지 양해 바랍니다.").resolved,
+    false,
+    "'복구 완료 시까지'는 해제 아님",
+  );
+  const rally = c("안전안내", "기타", "마라톤 개최로 08:00~10:30 영서고 삼거리 방향 부분통제");
+  assert.deepEqual([rally.category, rally.kind], ["rally", "행사·교통통제"]);
+  assert.equal(c("안전안내", "수도", "송수관로 누수복구공사로 적수가 유입될 우려가 있으니 음용을 자제하여 주시기 바랍니다.").preventive, false, "수도 안내는 실제 상황");
+  assert.equal(c("안전안내", "수도", "긴급 복구 중이며, 정상화 즉시 재안내 드리겠습니다.").resolved, false, "'정상화 즉시 재안내'는 해제 아님");
+  assert.equal(c("안전안내", "한파", "오늘 21시부터 한파주의보 발효. 외출 시 보온에 유의").preventive, false, "기상 안내는 보이게");
+});
+
+test("기상특보 분류: 제목 해석과 점수", () => {
+  assert.deepEqual(parseWarningTitle("강풍주의보·풍랑주의보 해제·풍랑주의보 변경"), [
+    { name: "강풍주의보", action: "해제" },
+    { name: "풍랑주의보", action: "해제" },
+    { name: "풍랑주의보", action: "변경" },
+  ]);
+  assert.equal(classifyWarning("대설경보 발표").score, 8.5);
+  assert.equal(classifyWarning("풍랑경보 변경").score, 7.0, "바다 경보는 낮게");
+  assert.equal(classifyWarning("강풍주의보 발표").level, "주의보");
+  const off = classifyWarning("강풍주의보·풍랑주의보 해제");
+  assert.deepEqual([off.level, off.resolved], ["해제", true]);
+  assert.equal(classifyWarning("풍랑주의보 해제예고연장").level, "해제예고");
+});
+
+test("지역 좌표: 재난문자 지역명·새 행정구역·특보구역", () => {
+  const near = (p: { lat: number; lng: number } | null, lat: number, lng: number) =>
+    assert.ok(p && Math.abs(p.lat - lat) < 0.15 && Math.abs(p.lng - lng) < 0.15, `${JSON.stringify(p)} ≈ ${lat},${lng}`);
+  near(locateRegion("경상북도 경산시 진량읍"), 35.87, 128.83);
+  near(locateRegion("전남광주통합특별시 무안군"), 34.96, 126.42);
+  near(locateRegion("인천광역시 서해구"), 37.53, 126.65);
+  near(locateRegion("경기도 고양시 전체"), 37.67, 126.84);
+  near(locateRegion("강원도 강릉시"), 37.75, 128.88); // 옛 이름
+  assert.equal(locateRegion("없는시 없는구"), null);
+  const w = locateWarningAreas("강원도(동해평지, 삼척평지), 서해중부북쪽안쪽먼바다");
+  assert.equal(w.points.length, 2, "바다 구역은 제외");
+  assert.deepEqual(w.names, ["강원"]);
+  assert.equal(locateWarningAreas("서해남부북쪽안쪽먼바다").points.length, 0);
+  assert.equal(representativePoint([{ lat: 37.5, lng: 127 }, { lat: 35.1, lng: 129 }]), null, "서울~부산은 한 점으로 안 찍음");
+});
+
+test("브리핑 변환: 같은 사건 묶기·원문 보존·날짜 범위", () => {
+  const sms = (id: string, at: string, region: string, kind: string, text: string, step = "안전안내"): RawEventRow => ({
+    id,
+    provider: "safetydata_sms",
+    external_id: id,
+    title: "",
+    content: text,
+    published_at: at,
+    location_name: region,
+    raw_payload: { SN: id, MSG_CN: text, RCPTN_RGN_NM: region, EMRG_STEP_NM: step, DST_SE_NM: kind },
+  });
+  const rows = [
+    sms("1", "2026-11-29T09:21:00Z", "경상북도 경산시 진량읍", "화재", "오늘 17:32분경 진량읍 공장 화재 발생. 창문을 닫아주시기 바랍니다."),
+    sms("2", "2026-11-29T09:32:00Z", "경상북도 경산시 하양읍", "화재", "오늘 17:32경 진량읍 공장 화재 발생. 차량은 우회 바랍니다."),
+    sms("3", "2026-11-29T14:00:00Z", "경상북도 경산시 진량읍", "화재", "다른 화재 발생"), // 4시간 뒤지만 2번과 이어짐
+    sms("5", "2026-11-28T15:10:00Z", "경상북도 경산시 진량읍", "화재", "새벽 화재 발생"), // 6시간 넘게 앞 → 별도
+    sms("4", "2026-11-29T10:00:00Z", "세종특별자치시", "산불", "산불 예방 수칙을 지켜주세요."),
+  ];
+  const b = buildBriefing("2026-11-29", rows, NOW);
+  const fires = b.issues.filter((i) => i.kind === "화재");
+  assert.equal(fires.length, 2);
+  const grouped = fires.find((i) => i.messages.length === 3)!;
+  assert.ok(grouped, "같은 시·군·구 6시간 안 → 한 이슈");
+  assert.equal(grouped.messages[0].text, "다른 화재 발생", "원문 그대로, 최신순");
+  assert.equal(grouped.regionLabel, "경북 경산시 진량읍 외 1곳");
+  assert.ok(grouped.location, "지도 위치 있음");
+  assert.equal(grouped.publishedAt, "2026-11-29T23:00:00+09:00");
+  assert.equal(b.issues.find((i) => i.kind === "산불")!.preventive, true);
+  assert.ok(!b.headline.includes("예방"), "헤드라인은 예방 문자 제외하고 셈");
+  assert.deepEqual(kstDayRange("2026-11-29"), { from: "2026-11-28T15:00:00.000Z", to: "2026-11-29T15:00:00.000Z" });
+});
+
+console.log(`\n화면 변환 ${passed}개 통과${process.exitCode ? " (실패 있음)" : ""}`);
