@@ -274,7 +274,7 @@ npm run dev      # http://localhost:3000
 - 키: `ITS_API_KEY` (its.go.kr 오픈데이터, **월 1,000건 운영용**, 서비스 "돌발상황정보"). GitHub Secret 등록됨.
 - `src/lib/collectors/its.ts` → `https://openapi.its.go.kr:9443/eventInfo` 전국 범위 1회 호출 = 전국 진행 중 돌발상황 전체(약 150건). 재시도 안 함(한도 보호).
 - 별도 워크플로 `.github/workflows/collect-its.yml` 매시 23분 (월 744건). 5분 수집과 분리.
-- 화면: 공사·영업중단 안내·일상 정체는 제외(전체의 약 70%). 교통사고 5.5(화재·전복 6.5), 땅꺼짐 등 재난 6.5, 강풍·기상 4.0, 고장 3.5(집회/교통), 낙하물 4.5.
+- 화면: 공사·영업중단 안내·일상 정체는 제외(실측 158건 중 약 85%). 교통사고 5.5(화재·전복 6.5), 땅꺼짐 등 재난 6.5, 강풍·기상 4.0, 고장 3.5(집회/교통), 낙하물 4.5.
 - 장기 공사가 몇 달 전 날짜로 들어오므로 날짜 목록 계산에서는 ITS 제외 (`DATE_PROVIDERS`).
 - DB: `0004_its_incident.sql` 실행 완료 (Supabase SQL Editor).
 

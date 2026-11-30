@@ -98,9 +98,9 @@ body {
 
 /* Leaflet divIcon 기본 스타일 제거 */
 .leaflet-div-icon.kir-icon { background: transparent; border: 0; }
-.leaflet-container { background: #dfe5ec; font-family: var(--font-sans); }
-/* OSM 기본 타일을 차분한 미드톤으로 */
-.kir-tiles { filter: saturate(0.35) brightness(0.97) contrast(0.95); }
+.leaflet-container { background: #d8e8ef; font-family: var(--font-sans); }
+/* OSM 기본 타일: 너무 칙칙하지 않게 밝게, 바다는 맑은 하늘색 쪽으로 (빨간 핀이 잘 보이도록 채도는 살짝만 낮춤) */
+.kir-tiles { filter: saturate(0.6) brightness(1.07) contrast(0.97) hue-rotate(-8deg); }
 
 /* React Flow */
 .react-flow__attribution { background: transparent !important; }
