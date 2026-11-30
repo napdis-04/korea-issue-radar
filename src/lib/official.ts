@@ -45,7 +45,7 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" :
 const WEATHER_KINDS = new Set(["한파", "대설", "강풍", "안개", "호우", "풍랑", "태풍", "건조", "폭염", "황사", "미세먼지", "해일"]);
 
 /** 예방 캠페인이 거의 없는 종류 — 본문에 사건 단어가 없어도 실제 상황 안내로 본다 */
-const INCIDENT_KINDS = new Set(["수도", "정전", "교통사고", "붕괴", "환경오염사고", "가축질병", "지진", "민방공", "교통 장애"]);
+const INCIDENT_KINDS = new Set(["수도", "정전", "교통사고", "붕괴", "환경오염사고", "가축질병", "지진", "민방공", "교통 장애", "북한 관련", "군 훈련"]);
 
 const TEST_RE = /TEST\s*ALERT|시험\s*발송|훈련\s*(상황|메시지|문자)/i;
 const RESOLVED_RE =
@@ -63,6 +63,7 @@ interface Keyword {
 /** DST_SE_NM 이 "기타" 일 때 본문으로 종류를 추정 (위에서부터 먼저 맞는 것) */
 const ETC_KEYWORDS: Keyword[] = [
   { re: /민방공|공습|영공|미사일|경계경보/, kind: "민방공", category: "security" },
+  { re: /오물|대남\s*풍선|GPS|전파\s*교란|북한/, kind: "북한 관련", category: "security" },
   { re: /사격|군\s*훈련|비행\s*훈련|군사\s*훈련/, kind: "군 훈련", category: "security" },
   { re: /집회|행진|시위/, kind: "집회·행진", category: "rally" },
   { re: /에어쇼|블랙이글스/, kind: "행사 비행", category: "rally" },
@@ -84,6 +85,7 @@ const KIND_SCORE: [string[], number][] = [
   [["지진"], 7.0],
   [["화재", "산불", "붕괴", "환경오염사고", "폭발", "누출 사고", "싱크홀", "민방공"], 6.5],
   [["정전", "수도", "교통사고", "가축질병", "교통 장애"], 5.5],
+  [["북한 관련"], 5.5],
   [["실종자 수색", "야생동물 출몰", "집회·행진"], 5.0],
   [["인파 혼잡"], 4.5],
   [["행사·교통통제", "교통통제", "행사 비행"], 4.0],

@@ -41,6 +41,9 @@ test("재난문자 분류: 단계·예방·시험·해제", () => {
   assert.equal(c("안전안내", "기타", "옥포동 일대 집회·행진으로 09:00~19:00 통제").category, "rally");
   assert.equal(c("안전안내", "기타", "중봉대로 3,4차선 통제중, 우회 바랍니다").category, "traffic", "일반 도로 통제는 교통");
   assert.equal(c("안전안내", "교통사고", "고속도로 교통사고로 양방향 통제").category, "traffic");
+  assert.equal(c("안전안내", "기타", "(안내) 금일 공군 비행훈련이 22시까지 실시됩니다.").category, "security", "군 훈련은 안보·군사");
+  const balloon = c("안전안내", "기타", "북한 대남 풍선(오물) 낙하 시 접촉하지 말고 군부대나 경찰에 신고 바랍니다.");
+  assert.deepEqual([balloon.category, balloon.kind, balloon.preventive], ["security", "북한 관련", false]);
   assert.equal(c("안전안내", "수도", "송수관로 누수복구공사로 적수가 유입될 우려가 있으니 음용을 자제하여 주시기 바랍니다.").preventive, false, "수도 안내는 실제 상황");
   assert.equal(c("안전안내", "수도", "긴급 복구 중이며, 정상화 즉시 재안내 드리겠습니다.").resolved, false, "'정상화 즉시 재안내'는 해제 아님");
   assert.equal(c("안전안내", "한파", "오늘 21시부터 한파주의보 발효. 외출 시 보온에 유의").preventive, false, "기상 안내는 보이게");
