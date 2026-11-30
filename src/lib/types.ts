@@ -1,6 +1,6 @@
 // 화면에서 쓰는 데이터 구조. 서버(src/lib/official.ts)가 Supabase raw_events 를 이 형태로 바꿔 보낸다.
 
-export type Category = "disaster" | "rally" | "security" | "economy" | "politics";
+export type Category = "disaster" | "rally" | "traffic" | "security" | "economy" | "politics";
 
 export type Provider = "safetydata_sms" | "kma_warning" | "kma_earthquake" | "its_incident";
 

@@ -37,7 +37,10 @@ test("재난문자 분류: 단계·예방·시험·해제", () => {
     "'복구 완료 시까지'는 해제 아님",
   );
   const rally = c("안전안내", "기타", "마라톤 개최로 08:00~10:30 영서고 삼거리 방향 부분통제");
-  assert.deepEqual([rally.category, rally.kind], ["rally", "행사·교통통제"]);
+  assert.deepEqual([rally.category, rally.kind], ["rally", "행사·교통통제"], "행사는 집회·행사(깃발)");
+  assert.equal(c("안전안내", "기타", "옥포동 일대 집회·행진으로 09:00~19:00 통제").category, "rally");
+  assert.equal(c("안전안내", "기타", "중봉대로 3,4차선 통제중, 우회 바랍니다").category, "traffic", "일반 도로 통제는 교통");
+  assert.equal(c("안전안내", "교통사고", "고속도로 교통사고로 양방향 통제").category, "traffic");
   assert.equal(c("안전안내", "수도", "송수관로 누수복구공사로 적수가 유입될 우려가 있으니 음용을 자제하여 주시기 바랍니다.").preventive, false, "수도 안내는 실제 상황");
   assert.equal(c("안전안내", "수도", "긴급 복구 중이며, 정상화 즉시 재안내 드리겠습니다.").resolved, false, "'정상화 즉시 재안내'는 해제 아님");
   assert.equal(c("안전안내", "한파", "오늘 21시부터 한파주의보 발효. 외출 시 보온에 유의").preventive, false, "기상 안내는 보이게");
@@ -140,7 +143,9 @@ test("도로 돌발: 공사·정체는 빼고 사고·재난만", () => {
   assert.equal(classifyIncident("기타돌발", "차량증가/정체"), null);
   assert.equal(classifyIncident("교통사고", "화재사고")!.score, 6.5);
   assert.equal(classifyIncident("재난", "땅꺼짐")!.score, 6.5);
-  assert.equal(classifyIncident("기타돌발", "고장")!.category, "rally");
+  assert.equal(classifyIncident("기타돌발", "고장")!.category, "traffic");
+  assert.equal(classifyIncident("교통사고", "사고")!.category, "traffic");
+  assert.equal(classifyIncident("재난", "땅꺼짐")!.category, "disaster", "도로 재난은 재난/사고");
   const row = (id: string, eventType: string, detail: string): RawEventRow => ({
     id,
     provider: "its_incident",

@@ -75,8 +75,9 @@ const ETC_KEYWORDS: Keyword[] = [
   { re: /화재/, kind: "화재", category: "disaster" },
   { re: /정전/, kind: "정전", category: "disaster" },
   { re: /단수|수돗물|적수/, kind: "수도", category: "disaster" },
-  { re: /열차|경전철|지하철|운행/, kind: "교통 장애", category: "rally" },
-  { re: /통제|우회|혼잡|인파/, kind: "교통통제", category: "rally" },
+  { re: /인파|혼잡/, kind: "인파 혼잡", category: "rally" },
+  { re: /열차|경전철|지하철|운행/, kind: "교통 장애", category: "traffic" },
+  { re: /통제|우회/, kind: "교통통제", category: "traffic" },
 ];
 
 const KIND_SCORE: [string[], number][] = [
@@ -84,6 +85,7 @@ const KIND_SCORE: [string[], number][] = [
   [["화재", "산불", "붕괴", "환경오염사고", "폭발", "누출 사고", "싱크홀", "민방공"], 6.5],
   [["정전", "수도", "교통사고", "가축질병", "교통 장애"], 5.5],
   [["실종자 수색", "야생동물 출몰", "집회·행진"], 5.0],
+  [["인파 혼잡"], 4.5],
   [["행사·교통통제", "교통통제", "행사 비행"], 4.0],
   [["군 훈련"], 3.5],
 ];
@@ -102,7 +104,7 @@ export function classifySms(p: { step: string; kind: string; text: string }): Sm
   const level = p.step || "안전안내";
   const text = p.text;
   let kind = p.kind || "기타";
-  let category: Category = kind === "민방공" ? "security" : "disaster";
+  let category: Category = kind === "민방공" ? "security" : kind === "교통사고" ? "traffic" : "disaster";
   if (kind === "기타") {
     const hit = ETC_KEYWORDS.find((k) => k.re.test(text));
     if (hit) ({ kind, category } = hit);
@@ -369,19 +371,20 @@ function earthquakeIssues(rows: RawEventRow[], date: string): Issue[] {
 // ── 도로 돌발상황 (국가교통정보센터) ─────────────────────────
 /**
  * 화면에 보여줄 돌발상황만 고르고 점수를 매긴다. null 이면 화면에서 제외.
- * 공사·영업중단 같은 장기 안내(전체의 약 70%)는 지도를 덮어버려서 뺀다.
+ * 공사·영업중단 같은 장기 안내와 일상 정체(실측 158건 중 약 85%)는 지도를 덮어버려서 뺀다.
+ * 사고·고장·낙하물·도로 기상은 "교통", 땅꺼짐 같은 도로 재난은 "재난/사고"로 보낸다.
  */
 export function classifyIncident(eventType: string, detail: string): { score: number; category: Category; kind: string } | null {
   const d = detail || eventType;
   if (eventType === "공사" || eventType === "기타") return null;
-  if (eventType === "교통사고") return { score: /화재|다중|전복|사망/.test(d) ? 6.5 : 5.5, category: "disaster", kind: `교통사고${detail && detail !== "사고" ? `(${detail})` : ""}` };
+  if (eventType === "교통사고") return { score: /화재|다중|전복|사망/.test(d) ? 6.5 : 5.5, category: "traffic", kind: `교통사고${detail && detail !== "사고" ? `(${detail})` : ""}` };
   if (eventType === "재난") return { score: /땅꺼짐|싱크홀|붕괴|침수|산사태/.test(d) ? 6.5 : 4.0, category: "disaster", kind: `도로 ${d}` };
-  if (eventType === "기상") return { score: 4.0, category: "disaster", kind: `도로 ${d}` };
+  if (eventType === "기상") return { score: 4.0, category: "traffic", kind: `도로 ${d}` };
   if (eventType === "기타돌발") {
     if (/정체|차량증가/.test(d)) return null; // 일상 정체는 이슈가 아님
-    return { score: /낙하물|역주행/.test(d) ? 4.5 : 3.5, category: "rally", kind: d.split("/")[0] || "돌발" };
+    return { score: /낙하물|역주행/.test(d) ? 4.5 : 3.5, category: "traffic", kind: d.split("/")[0] || "돌발" };
   }
-  return { score: 3.5, category: "rally", kind: d };
+  return { score: 3.5, category: "traffic", kind: d };
 }
 
 function incidentIssues(rows: RawEventRow[], date: string): Issue[] {

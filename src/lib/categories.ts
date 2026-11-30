@@ -8,7 +8,7 @@ export interface CategoryMeta {
   icon: string;
 }
 
-export const CATEGORY_ORDER: Category[] = ["disaster", "rally", "security", "economy", "politics"];
+export const CATEGORY_ORDER: Category[] = ["disaster", "rally", "traffic", "security", "economy", "politics"];
 
 export const CATEGORIES: Record<Category, CategoryMeta> = {
   disaster: {
@@ -18,10 +18,17 @@ export const CATEGORIES: Record<Category, CategoryMeta> = {
     icon: "M12 3.5 2.5 20h19L12 3.5Z M12 10v4.5 M12 17.2v.3",
   },
   rally: {
-    label: "집회/교통통제",
-    short: "집회·교통",
+    label: "집회/행사",
+    short: "집회·행사",
     color: "#B87211",
     icon: "M5.5 21V4 M5.5 4.5h11.5l-2.5 4 2.5 4H5.5",
+  },
+  traffic: {
+    label: "교통/도로",
+    short: "교통",
+    color: "#1D78A8",
+    // 자동차 정면 라인 아이콘 (차체·창·전조등·바퀴)
+    icon: "M5 16.5v-4.3l1.7-4.6A2 2 0 0 1 8.6 6.3h6.8a2 2 0 0 1 1.9 1.3L19 12.2v4.3Z M5.2 12.2h13.6 M7.6 14.4h1.6 M14.8 14.4h1.6 M6.8 16.5v2.2 M17.2 16.5v2.2",
   },
   security: {
     label: "안보/외교",
