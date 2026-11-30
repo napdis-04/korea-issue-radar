@@ -208,4 +208,4 @@ npm run dev      # http://localhost:3000
 - `0001` + `0002_last_seen_db_clock.sql` 실행 완료. 0002: `last_seen_at` 도 DB 시계로 기록 (이 PC 시계가 DB보다 약 45초 느려 순서가 뒤집혔던 문제).
 - 실제 DB 검증 완료 (기상특보): 1차 신규 26 → 2차 신규 0/갱신 26, 잘못된 키로 실패 시 기존 26건 유지 + 실패 로그, 키 없는 REST 접근 401, 상태 API 정상·키 미노출.
 - 남은 키: UTIC(선택). 재난문자 키는 2026-11-30 입력·검증 완료.
-- 남은 일: GitHub 저장소 생성(아직 remote 없음) → Secrets 등록(`SAFETYDATA_SERVICE_KEY`, `DATA_GO_KR_SERVICE_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) → Actions 수동 실행.
+- 2026-11-30: 공개 저장소 https://github.com/napdis-04/korea-issue-radar 생성·push, Secrets 4종 등록(`SAFETYDATA_SERVICE_KEY`, `DATA_GO_KR_SERVICE_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`). gh 로그인에 `workflow` 권한 추가함.

@@ -3,6 +3,7 @@
 #   (API 갱신 지연과 구분하기 위해 collection_logs 에 실행 시각과 source_latest_at 을 따로 기록)
 # - UTIC 교통돌발정보는 IP 인증 때문에 여기서 수집하지 않는다 (고정 IP 서버 결정 후 추가).
 # - 키는 저장소 Settings > Secrets and variables > Actions 에 등록한다.
+# - 저장소에 60일간 변경이 없으면 GitHub 이 스케줄을 자동으로 멈춘다 (Actions 탭에서 다시 켜기).
 
 name: collect-official-data
 
