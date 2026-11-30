@@ -21,7 +21,7 @@ export function FlameIcon({ size = 14, className }: { size?: number; className?:
 export function ScoreBadge({ score, hot }: { score: number; hot: boolean }) {
   return (
     <span
-      className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
+      className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12.5px] font-bold tabular-nums ${
         hot ? "bg-hot/10 text-hot ring-1 ring-hot/25" : "bg-navy/[0.06] text-ink-2 ring-1 ring-line"
       }`}
     >
@@ -44,5 +44,5 @@ export function LevelBadge({ issue }: { issue: Issue }) {
           : issue.level === "주의보"
             ? "bg-[#b87211]/10 text-[#8a560c] ring-[#b87211]/30"
             : "bg-navy/[0.05] text-ink-2 ring-line";
-  return <span className={`rounded px-1.5 py-0.5 text-[10.5px] font-bold ring-1 ${tone}`}>{label}</span>;
+  return <span className={`rounded px-1.5 py-0.5 text-[12px] font-bold ring-1 ${tone}`}>{label}</span>;
 }

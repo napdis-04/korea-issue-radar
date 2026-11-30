@@ -31,8 +31,8 @@ async function loadInitial() {
 function Notice({ title, detail }: { title: string; detail?: string }) {
   return (
     <main className="flex h-full flex-col items-center justify-center gap-1.5 text-center">
-      <p className="text-[14px] font-semibold text-ink-2">{title}</p>
-      {detail && <p className="text-[12px] text-mute">{detail}</p>}
+      <p className="text-[15.5px] font-semibold text-ink-2">{title}</p>
+      {detail && <p className="text-[13.5px] text-mute">{detail}</p>}
     </main>
   );
 }

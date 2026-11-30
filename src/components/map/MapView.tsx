@@ -32,12 +32,12 @@ function Legend({ fallback }: { fallback: boolean }) {
       <div className="pointer-events-auto hidden rounded-lg border border-line bg-panel/95 px-3 py-2 shadow-md backdrop-blur sm:block">
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {CATEGORY_ORDER.map((c) => (
-            <span key={c} className="flex items-center gap-1.5 text-[11.5px] text-ink-2">
+            <span key={c} className="flex items-center gap-1.5 text-[13px] text-ink-2">
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORIES[c].color }} />
               {CATEGORIES[c].short}
             </span>
           ))}
-          <span className="flex items-center gap-1.5 text-[11.5px] text-ink-2">
+          <span className="flex items-center gap-1.5 text-[13px] text-ink-2">
             <span className="relative flex h-2.5 w-2.5">
               <span className="absolute inset-0 animate-ping rounded-full bg-hot/60" />
               <span className="relative h-2.5 w-2.5 rounded-full bg-hot" />
@@ -47,12 +47,12 @@ function Legend({ fallback }: { fallback: boolean }) {
         </div>
       </div>
       {/* 모바일: 핫이슈 표시만 짧게 */}
-      <div className="pointer-events-auto flex w-fit items-center gap-1.5 rounded-md border border-line bg-panel/95 px-2 py-1 text-[11px] text-ink-2 shadow sm:hidden">
+      <div className="pointer-events-auto flex w-fit items-center gap-1.5 rounded-md border border-line bg-panel/95 px-2 py-1 text-[12.5px] text-ink-2 shadow sm:hidden">
         <span className="h-2 w-2 rounded-full bg-hot" />
         8.5점 이상 핫이슈
       </div>
       {fallback && (
-        <div className="pointer-events-auto w-fit rounded-md bg-navy/85 px-2.5 py-1 text-[11px] text-white/90 shadow">
+        <div className="pointer-events-auto w-fit rounded-md bg-navy/85 px-2.5 py-1 text-[12.5px] text-white/90 shadow">
           (개발 화면에서만 보임) 임시 지도(OSM) 표시 중 · <code className="text-white">.env.local</code>에 카카오 키를 넣으면 카카오맵으로 전환됩니다
         </div>
       )}

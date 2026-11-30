@@ -39,8 +39,8 @@ export default function TopBar(p: Props) {
           </svg>
         </div>
         <div className="leading-tight">
-          <div className="text-[15px] font-extrabold tracking-tight text-navy">KOREA ISSUE RADAR</div>
-          <div className="hidden items-center gap-1.5 text-[11px] text-mute sm:flex">
+          <div className="text-[16.5px] font-extrabold tracking-tight text-navy">KOREA ISSUE RADAR</div>
+          <div className="hidden items-center gap-1.5 text-[12.5px] text-mute sm:flex">
             <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-hot" />
             실시간 재난·안전 이슈 지도
             <span className="ml-1 rounded bg-navy/[0.07] px-1.5 py-px font-semibold text-ink-2">공식 데이터</span>
@@ -59,7 +59,7 @@ export default function TopBar(p: Props) {
           <button
             key={v}
             onClick={() => p.onView(v)}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-semibold transition ${
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[14.5px] font-semibold transition ${
               p.view === v ? "bg-navy text-white shadow-sm" : "text-ink-2 hover:bg-panel-2"
             }`}
           >
@@ -77,7 +77,7 @@ export default function TopBar(p: Props) {
             <button
               key={c}
               onClick={() => p.onToggleCat(c)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium transition ${
+              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13.5px] font-medium transition ${
                 on ? "border-line bg-panel text-ink shadow-sm" : "border-transparent bg-transparent text-mute/70 line-through"
               }`}
               title={CATEGORIES[c].label}
@@ -93,13 +93,13 @@ export default function TopBar(p: Props) {
         {/* 핫이슈 토글 */}
         <button
           onClick={() => p.onHotOnly(!p.hotOnly)}
-          className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] font-semibold shadow-sm transition ${
+          className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[14.5px] font-semibold shadow-sm transition ${
             p.hotOnly ? "border-hot bg-hot text-white" : "border-line bg-panel text-ink-2 hover:border-hot/50"
           }`}
           aria-pressed={p.hotOnly}
         >
           <FlameIcon size={14} className={p.hotOnly ? "text-white" : "text-hot"} />
-          핫이슈만 <span className={`hidden text-[11px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
+          핫이슈만 <span className={`hidden text-[12.5px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
         </button>
 
         {/* 날짜 아카이브 */}
@@ -110,7 +110,7 @@ export default function TopBar(p: Props) {
           <select
             value={p.date}
             onChange={(e) => p.onDate(e.target.value)}
-            className="cursor-pointer appearance-none bg-transparent px-1 py-1.5 text-center text-[13px] font-semibold text-ink outline-none"
+            className="cursor-pointer appearance-none bg-transparent px-1 py-1.5 text-center text-[14.5px] font-semibold text-ink outline-none"
           >
             {p.dates.map((d, i) => (
               <option key={d} value={d}>
@@ -123,9 +123,9 @@ export default function TopBar(p: Props) {
           </button>
         </div>
         {p.loadingDate ? (
-          <span className="text-[12px] text-mute">불러오는 중…</span>
+          <span className="text-[13.5px] text-mute">불러오는 중…</span>
         ) : (
-          <span className={`hidden text-[11.5px] tabular-nums sm:inline ${p.refreshError ? "text-hot" : "text-mute"}`} title="2분마다 자동으로 새로 불러옵니다">
+          <span className={`hidden text-[13px] tabular-nums sm:inline ${p.refreshError ? "text-hot" : "text-mute"}`} title="2분마다 자동으로 새로 불러옵니다">
             {p.refreshError ? "새로고침 실패 · " : ""}업데이트 {formatTime(p.generatedAt)}
           </span>
         )}

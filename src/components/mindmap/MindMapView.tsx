@@ -11,10 +11,13 @@ import { nodeTypes, type MindNode } from "./nodes";
 
 const edgeTypes = { floating: FloatingEdge };
 
-const SIZE = { briefing: [260, 124], category: [150, 42], issue: [210, 62] } as const;
+const SIZE = { briefing: [288, 136], category: [166, 46], issue: [236, 68] } as const;
 const CAT_R = 270;
-const ISSUE_R = [560, 720];
+/** 이슈는 세 겹의 원에 번갈아 배치 (이웃한 노드가 다른 원에 오도록) */
+const ISSUE_R = [560, 770, 980];
 const SPREAD_DEG = 17;
+/** 한 분류의 이슈가 차지할 최대 각도 (분류 간격 72° 안에서 이웃 분류와 겹치지 않게) */
+const MAX_FAN_DEG = 60;
 /** 분류마다 중요도 상위 몇 건까지 그릴지 (많으면 노드가 겹친다) */
 const MAX_PER_CATEGORY = 8;
 
@@ -69,8 +72,9 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
     // 점수 높은 이슈가 가운데 오도록 좌우 번갈아 배치
     const order = list.map((_, k) => (k % 2 === 0 ? k / 2 : -(k + 1) / 2));
     list.forEach((issue, k) => {
-      const deg = angle + order[k] * SPREAD_DEG;
-      const r = ISSUE_R[Math.abs(order[k]) % 2];
+      const step = Math.min(SPREAD_DEG, MAX_FAN_DEG / Math.max(1, list.length - 1));
+      const deg = angle + order[k] * step;
+      const r = ISSUE_R[((order[k] % 3) + 3) % 3];
       nodes.push({
         id: issue.id,
         type: "issue",
@@ -135,7 +139,7 @@ export default function MindMapView({ briefing, issues, selectedId, onSelect }: 
         <Background color="#c3ccd8" gap={22} size={1.2} />
         <Controls showInteractive={false} position="bottom-left" />
       </ReactFlow>
-      <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-line bg-panel/95 px-3 py-2 text-[11.5px] text-ink-2 shadow-md">
+      <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-line bg-panel/95 px-3 py-2 text-[13px] text-ink-2 shadow-md">
         {briefing.relations.length > 0 ? (
           <>
             <div className="flex items-center gap-2">
