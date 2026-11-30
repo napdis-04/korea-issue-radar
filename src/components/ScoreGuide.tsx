@@ -1,8 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GUIDE_HOT_THRESHOLD, SCORE_GUIDE } from "@/lib/scoreGuide";
-import { FlameIcon, ScoreBadge } from "./CategoryIcon";
+import { GUIDE_HOT_THRESHOLD, SCORE_GUIDE, SCORE_TIERS, tierOf } from "@/lib/scoreGuide";
+import { FlameIcon } from "./CategoryIcon";
+
+/** 점수 구간별 색 배지 (설명 창 전용) */
+function TierBadge({ score }: { score: number }) {
+  const t = tierOf(score);
+  return (
+    <span
+      className="inline-flex min-w-[52px] items-center justify-center gap-0.5 rounded-md px-2 py-0.5 text-[13px] font-bold tabular-nums ring-1"
+      style={{ background: t.bg, color: t.fg, boxShadow: `inset 0 0 0 1px ${t.ring}` }}
+    >
+      {score >= GUIDE_HOT_THRESHOLD && <FlameIcon size={11} />}
+      {score.toFixed(1)}
+    </span>
+  );
+}
 
 /** 다른 곳(상세 패널 등)에서 열 때 쓰는 이벤트 이름 */
 export const OPEN_SCORE_GUIDE = "kir:open-score-guide";
@@ -65,44 +79,61 @@ export default function ScoreGuide() {
             </div>
 
             <div className="space-y-4 px-5 pb-5 pt-4">
-              <div className="flex items-center gap-2.5 rounded-lg bg-hot/[0.07] px-3 py-2.5 text-[13.5px] text-ink-2 ring-1 ring-hot/20">
-                <ScoreBadge score={GUIDE_HOT_THRESHOLD} hot />
-                <span>
-                  <b className="text-hot">{GUIDE_HOT_THRESHOLD}점 이상은 핫이슈</b>예요. 지도 핀이 <FlameIcon size={11} className="inline text-hot" /> 파동으로 깜빡이고,
-                  위쪽 &lsquo;핫이슈만&rsquo; 버튼으로 모아 볼 수 있어요.
-                </span>
+              <div className="rounded-lg bg-white/70 px-3 py-2.5 ring-1 ring-line-soft">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-ink-2">
+                  <span className="font-semibold text-ink">색 구분</span>
+                  {SCORE_TIERS.map((t, k) => (
+                    <span key={t.label} className="flex items-center gap-1.5">
+                      <span className="h-3.5 w-3.5 rounded" style={{ background: t.bg, boxShadow: `inset 0 0 0 1px ${t.ring}` }} />
+                      <b style={{ color: t.label === "핫이슈" ? "#D24A12" : t.fg }}>{t.label}</b>
+                      <span className="text-mute">
+                        {k === 0 ? `${t.min}점 이상` : `${t.min}~${(SCORE_TIERS[k - 1].min - 0.1).toFixed(1)}점`}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-mute">
+                  <b className="text-hot">핫이슈({GUIDE_HOT_THRESHOLD}점 이상)</b>는 지도 핀이 파동으로 깜빡이고, 위쪽 &lsquo;핫이슈만&rsquo; 버튼으로 모아 볼 수 있어요.
+                </p>
               </div>
 
               {SCORE_GUIDE.map((sec) => (
-                <section key={sec.title}>
-                  <div className="mb-1.5 flex items-baseline gap-2">
-                    <h3 className="text-[15px] font-bold text-ink">{sec.title}</h3>
-                    <span className="text-[12.5px] text-mute">{sec.source}</span>
+                <section key={sec.title} className="overflow-hidden rounded-xl ring-1 ring-line-soft" style={{ borderLeft: `4px solid ${sec.color}` }}>
+                  <div className="flex items-center gap-2 px-3 py-2" style={{ background: `${sec.color}14` }}>
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ background: sec.color }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={sec.icon} /></svg>
+                    </span>
+                    <h3 className="text-[15px] font-bold" style={{ color: sec.color }}>{sec.title}</h3>
+                    <span className="truncate text-[12.5px] text-mute">{sec.source}</span>
                   </div>
-                  <table className="w-full overflow-hidden rounded-lg text-[13.5px] ring-1 ring-line-soft">
+                  <table className="w-full text-[13.5px]">
                     <tbody>
                       {sec.rows.map((r) => (
-                        <tr key={r.label} className="border-b border-line-soft last:border-0 odd:bg-white/60">
+                        <tr key={r.label} className="border-t border-line-soft bg-white/80 even:bg-panel-2/60">
                           <td className="px-3 py-1.5 text-ink-2">
                             {r.label}
                             {r.note && <span className="ml-1.5 text-[12px] text-mute">· {r.note}</span>}
                           </td>
-                          <td className="w-[72px] px-3 py-1.5 text-right">
+                          <td className="w-[76px] px-3 py-1.5 text-right">
                             {r.score === null ? (
-                              <span className="text-[12.5px] text-mute">제외</span>
+                              <span className="inline-flex min-w-[52px] justify-center rounded-md border border-dashed border-line px-2 py-0.5 text-[12.5px] text-mute">제외</span>
                             ) : (
-                              <ScoreBadge score={r.score} hot={r.score >= GUIDE_HOT_THRESHOLD} />
+                              <TierBadge score={r.score} />
                             )}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  {sec.notes?.map((n) => (
-                    <p key={n} className="mt-1.5 text-[12.5px] leading-relaxed text-mute">
-                      · {n}
-                    </p>
-                  ))}
+                  {sec.notes && (
+                    <div className="space-y-0.5 border-t border-line-soft bg-white/60 px-3 py-2">
+                      {sec.notes.map((n) => (
+                        <p key={n} className="text-[12.5px] leading-relaxed text-mute">
+                          · {n}
+                        </p>
+                      ))}
+                    </div>
+                  )}
                 </section>
               ))}
 

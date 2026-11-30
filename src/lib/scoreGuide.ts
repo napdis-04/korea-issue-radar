@@ -14,6 +14,10 @@ export interface GuideRow {
 export interface GuideSection {
   title: string;
   source: string;
+  /** 표 머리 색 (출처 구분용) */
+  color: string;
+  /** 24x24 라인 아이콘 path */
+  icon: string;
   rows: GuideRow[];
   notes?: string[];
 }
@@ -22,6 +26,8 @@ export const SCORE_GUIDE: GuideSection[] = [
   {
     title: "긴급재난문자",
     source: "행정안전부",
+    color: "#C2412D",
+    icon: "M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 16.5H9l-4.5 3.5v-3.5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5Z M12 8v3.5 M12 13.6v.2",
     rows: [
       { label: "위급재난 문자", score: 9.5, note: "공습·전쟁 등 최고 단계" },
       { label: "긴급재난 문자", score: 9.0, note: "대피 명령, 큰 산불 등" },
@@ -46,6 +52,8 @@ export const SCORE_GUIDE: GuideSection[] = [
   {
     title: "기상특보",
     source: "기상청",
+    color: "#5B57B0",
+    icon: "M7 17.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1A3.5 3.5 0 0 0 7 17.5Z M9 20.5l1-1.5 M13 20.5l1-1.5",
     rows: [
       { label: "태풍경보", score: 9.0 },
       { label: "경보 (대설·호우·한파·강풍 등)", score: 8.5 },
@@ -60,6 +68,8 @@ export const SCORE_GUIDE: GuideSection[] = [
   {
     title: "지진",
     source: "기상청",
+    color: "#94612A",
+    icon: "M2.5 12h3l2-5 3.5 10 3-8 2 3h5.5",
     rows: [
       { label: "국내 규모 5.0 이상", score: 9.5 },
       { label: "국내 규모 4.0 이상", score: 8.5 },
@@ -72,6 +82,8 @@ export const SCORE_GUIDE: GuideSection[] = [
   {
     title: "도로 돌발상황",
     source: "한국도로공사(고속도로) · 국가교통정보센터(국도·시내 도로)",
+    color: "#1D78A8",
+    icon: "M5 16.5v-4.3l1.7-4.6A2 2 0 0 1 8.6 6.3h6.8a2 2 0 0 1 1.9 1.3L19 12.2v4.3Z M5.2 12.2h13.6 M7.6 14.4h1.6 M14.8 14.4h1.6 M6.8 16.5v2.2 M17.2 16.5v2.2",
     rows: [
       { label: "교통사고 (추돌·화재·전복 등)", score: 6.5 },
       { label: "교통사고", score: 5.5 },
@@ -86,3 +98,15 @@ export const SCORE_GUIDE: GuideSection[] = [
 ];
 
 export const GUIDE_HOT_THRESHOLD = HOT_THRESHOLD;
+
+/** 설명 창에서 점수를 구간별 색으로 보여주기 위한 구간 (높은 순) */
+export const SCORE_TIERS = [
+  { min: HOT_THRESHOLD, label: "핫이슈", bg: "#D24A12", fg: "#ffffff", ring: "#D24A12" },
+  { min: 6.5, label: "높음", bg: "#FBE4CF", fg: "#9A4A0C", ring: "#F0C49A" },
+  { min: 4.5, label: "보통", bg: "#DCEBF6", fg: "#1E5A86", ring: "#B5D2EA" },
+  { min: 0, label: "낮음", bg: "#ECEFF3", fg: "#5D6878", ring: "#D5DBE3" },
+] as const;
+
+export function tierOf(score: number) {
+  return SCORE_TIERS.find((t) => score >= t.min) ?? SCORE_TIERS[SCORE_TIERS.length - 1];
+}
