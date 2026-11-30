@@ -283,3 +283,10 @@ npm run dev      # http://localhost:3000
 - 2026-11-30 기준 호출 시 아직 "등록되지 않은 서비스키"(동기화 대기). `0003_kma_earthquake.sql` 실행 완료.
 - `src/lib/collectors/earthquake.ts` 는 공식 문서 필드 기준 → **실제 응답 받은 뒤 확인하고 collect.yml 에 `earthquake` 추가**할 것.
 - 점수: 국내 규모 5.0+ 9.5, 4.0+ 8.5, 3.0+ 6.5, 그 미만 4.5 / 국외 3.0 (7.0+ 6.0, 지도 표시 안 함).
+
+## 19. 방문 시 수집 (2026-11-30) — GitHub 예약 실행이 안 돌아서 추가
+
+- GitHub Actions `schedule` 이 저장소 생성 후 수 시간째 한 번도 실행되지 않음(수동 실행은 성공). 원인 불명 → 보조 장치 추가.
+- `src/lib/refresh.ts`: 페이지 요청·`/api/briefing`(화면이 2분마다 호출) 때 `after()` 로 응답 뒤 수집. `collection_logs` 마지막 시도 기준 재난문자·기상특보 5분, 도로 돌발 60분 지나면 실행(trigger `api`). 인스턴스당 1분에 한 번만 확인.
+- Vercel Production 환경 변수에 `SAFETYDATA_SERVICE_KEY`, `DATA_GO_KR_SERVICE_KEY`, `ITS_API_KEY` 추가 (사용자 승인).
+- 한계: 아무도 사이트를 안 보면 수집 안 됨 → GitHub 예약이 살아나면 그쪽이 채움.

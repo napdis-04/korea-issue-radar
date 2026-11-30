@@ -1,7 +1,8 @@
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { Suspense } from "react";
 import RadarApp from "@/components/RadarApp";
 import { DataUnavailableError, getAvailableDates, getBriefing } from "@/lib/briefing";
+import { refreshIfStale } from "@/lib/refresh";
 
 export default function Home() {
   return (
@@ -13,6 +14,7 @@ export default function Home() {
 
 async function Radar() {
   await connection(); // 매 요청마다 DB 에서 최신 데이터를 읽는다 (사전 렌더링 안 함)
+  after(() => refreshIfStale()); // 데이터가 오래됐으면 화면을 보낸 뒤 뒤에서 수집
   const data = await loadInitial();
   if ("error" in data) return <Notice title="데이터베이스에 연결할 수 없습니다." detail={data.error} />;
   return <RadarApp initialDates={data.dates} initialBriefing={data.briefing} />;

@@ -33,6 +33,11 @@ function cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T>
   return value;
 }
 
+/** 방문 수집으로 새 데이터가 들어온 뒤, 이 인스턴스의 캐시를 비운다 */
+export function clearBriefingCache(): void {
+  cache.clear();
+}
+
 function db() {
   const client = getSupabase();
   if (!client) throw new DataUnavailableError("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 가 설정되지 않았습니다.");
