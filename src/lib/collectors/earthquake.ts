@@ -2,8 +2,7 @@
 //   https://apis.data.go.kr/1360000/EqkInfoService/getEqkMsg
 // 진앙 위경도(lat, lon)를 주므로 지도에 그대로 찍는다. 국외 지진은 좌표를 버리고 피드에만 보낸다.
 //
-// ⚠️ 2026-11-30 작성 시점에는 키 동기화 대기 중이라, 응답 필드는 공식 문서(lat, lon, mt, inT, loc, tmEqk, tmFc, tmSeq, fcTp)
-//    기준. 실제 응답을 받은 뒤 확인할 것.
+// 2026-11-30 실제 키로 확인: getEqkMsg, 최대 조회 기간 3일. 키는 DATA_GO_KR_SERVICE_KEY 와 같음.
 
 import { XMLParser } from "fast-xml-parser";
 import { z } from "zod";
@@ -14,6 +13,7 @@ import { CollectorError, type Collector, type RawEvent } from "./types";
 const ENDPOINT = "https://apis.data.go.kr/1360000/EqkInfoService/getEqkMsg";
 const PAGE_SIZE = 100;
 const BACKFILL_MAX_PAGES = 10;
+const MAX_LOOKBACK_DAYS = 3;
 
 /** 한반도 주변(국내 지진 + 인근 해역). 이 밖이면 국외 지진으로 본다 */
 const KOREA_BOX = { south: 32, north: 40, west: 123, east: 133 };
@@ -104,7 +104,9 @@ export const earthquakeCollector: Collector = {
   async collect(now, options) {
     const key = serviceKey();
     const collectedAt = now.toISOString();
-    const from = options?.since ?? kstYmd(now, -1);
+    // 기상청 지진 API 는 오늘 기준 3일 전까지만 조회된다 (더 이르면 오류 99) → 과거 채우기도 3일 전까지로 자른다
+    const earliest = kstYmd(now, -MAX_LOOKBACK_DAYS);
+    const from = options?.since ? (options.since < earliest ? earliest : options.since) : kstYmd(now, -1);
     const maxPages = options?.since ? BACKFILL_MAX_PAGES : 1;
 
     const items: unknown[] = [];

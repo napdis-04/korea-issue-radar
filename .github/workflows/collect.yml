@@ -33,8 +33,8 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      - name: Collect (disaster SMS + weather warnings + expressway incidents)
-        run: npm run collect -- disaster weather expressway --trigger=schedule
+      - name: Collect (disaster SMS + weather warnings + earthquakes + expressway incidents)
+        run: npm run collect -- disaster weather earthquake expressway --trigger=schedule
         env:
           SAFETYDATA_SERVICE_KEY: ${{ secrets.SAFETYDATA_SERVICE_KEY }}
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}

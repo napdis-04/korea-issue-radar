@@ -21,6 +21,7 @@ interface Plan {
 const PLANS: Plan[] = [
   { collector: "disaster", provider: "safetydata_sms", everyMs: 5 * 60_000 },
   { collector: "weather", provider: "kma_warning", everyMs: 5 * 60_000 },
+  { collector: "earthquake", provider: "kma_earthquake", everyMs: 5 * 60_000 },
   // 고속도로 돌발(한국도로공사)은 클라우드에서도 연결됨. 한 번에 2번 호출이라 10분 간격
   { collector: "expressway", provider: "ex_incident", everyMs: 10 * 60_000 },
   // 도로 돌발(ITS)은 클라우드 서버(Vercel·GitHub)에서 접속이 막혀(fetch failed) 여기서는 수집하지 않는다.

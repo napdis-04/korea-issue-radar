@@ -80,8 +80,8 @@ export async function getBriefing(date: string, now = new Date()): Promise<Daily
   return { ...briefing, lastCollected };
 }
 
-/** 화면 상단 "마지막 수집" 표시에 쓰는 출처 (지진은 수집 시작 후 추가) */
-const STATUS_PROVIDERS: Provider[] = ["safetydata_sms", "kma_warning", "ex_incident", "its_incident"];
+/** 화면 상단 "마지막 수집" 표시에 쓰는 출처 */
+const STATUS_PROVIDERS: Provider[] = ["safetydata_sms", "kma_warning", "kma_earthquake", "ex_incident", "its_incident"];
 const STATUS_TTL_MS = 30_000;
 
 /** 출처별 마지막 수집 성공 시각. 수집 상태는 날짜와 상관없이 같으므로 따로 짧게 캐시한다 */
