@@ -11,20 +11,20 @@ import { nodeTypes, type MindNode } from "./nodes";
 
 const edgeTypes = { floating: FloatingEdge };
 
-const SIZE = { briefing: [288, 136], category: [166, 46], issue: [236, 68] } as const;
-const CAT_R = 270;
-/** 이슈는 세 겹의 원에 번갈아 배치 (이웃한 노드가 다른 원에 오도록) */
-const ISSUE_R = [560, 770, 980];
-const SPREAD_DEG = 17;
-/** 한 분류의 이슈가 차지할 최대 각도 (분류 간격 72° 안에서 이웃 분류와 겹치지 않게) */
-const MAX_FAN_DEG = 60;
+const SIZE = { briefing: [340, 170], category: [200, 56], issue: [290, 86] } as const;
+const CAT_R = 250;
+/** 이슈는 두 겹의 원에 번갈아 배치 (이웃한 노드가 다른 원에 오도록) */
+const ISSUE_R = [550, 740];
+const SPREAD_DEG = 24;
+/** 한 분류의 이슈가 차지할 최대 각도 (실제로는 분류 간 간격에서 20°를 뺀 값과 비교해 작은 쪽) */
+const MAX_FAN_DEG = 150;
 /** 분류마다 중요도 상위 몇 건까지 그릴지 (많으면 노드가 겹친다) */
 const MAX_PER_CATEGORY = 8;
 
 const rad = (d: number) => (d * Math.PI) / 180;
 const at = (r: number, deg: number, [w, h]: readonly [number, number]) => ({
   x: r * Math.cos(rad(deg)) - w / 2,
-  y: r * Math.sin(rad(deg)) * 0.78 - h / 2, // 화면 비율에 맞게 세로 압축
+  y: r * Math.sin(rad(deg)) * 0.6 - h / 2, // 가로로 긴 화면에 맞게 세로 압축 (덜 축소돼 글자가 커 보임)
 });
 
 interface Props {
@@ -60,8 +60,15 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
   ];
   const edges: MindEdge[] = [];
 
-  CATEGORY_ORDER.forEach((cat, ci) => {
-    const angle = -90 + ci * (360 / CATEGORY_ORDER.length);
+  // 이슈가 있는 분류만 원 위에 놓고, 그 분류들이 각도를 나눠 쓴다 (빈 분류가 자리를 차지하지 않게)
+  const cats = CATEGORY_ORDER.filter((c) => issues.some((i) => i.category === c));
+  const span = 360 / Math.max(1, cats.length);
+  // 분류가 둘이면 좌우로 (가로로 긴 화면을 넓게 쓴다)
+  const start = cats.length === 2 ? 180 : cats.length === 1 ? 0 : -90;
+  const fan = Math.min(MAX_FAN_DEG, span - 20);
+
+  cats.forEach((cat, ci) => {
+    const angle = start + ci * span;
     const all = issues.filter((i) => i.category === cat).sort((a, b) => b.score - a.score || b.publishedAt.localeCompare(a.publishedAt));
     const list = all.slice(0, MAX_PER_CATEGORY);
     const catId = `cat-${cat}`;
@@ -72,9 +79,9 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
     // 점수 높은 이슈가 가운데 오도록 좌우 번갈아 배치
     const order = list.map((_, k) => (k % 2 === 0 ? k / 2 : -(k + 1) / 2));
     list.forEach((issue, k) => {
-      const step = Math.min(SPREAD_DEG, MAX_FAN_DEG / Math.max(1, list.length - 1));
+      const step = Math.min(SPREAD_DEG, fan / Math.max(1, list.length - 1));
       const deg = angle + order[k] * step;
-      const r = ISSUE_R[((order[k] % 3) + 3) % 3];
+      const r = ISSUE_R[Math.abs(order[k]) % 2];
       nodes.push({
         id: issue.id,
         type: "issue",
