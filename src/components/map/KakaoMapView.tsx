@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CustomOverlayMap, Map, useKakaoLoader } from "react-kakao-maps-sdk";
 import { pinHtml } from "@/lib/format";
 import type { MapViewProps } from "./MapView";
@@ -9,6 +9,15 @@ import { KOREA_CENTER } from "./MapView";
 export default function KakaoMapView({ appKey, issues, selectedId, onSelect, onBounds }: MapViewProps & { appKey: string }) {
   const [loading, error] = useKakaoLoader({ appkey: appKey, libraries: ["services"] });
   const [map, setMap] = useState<kakao.maps.Map | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  // 지도 영역 크기가 바뀌면(목록 칸 너비 조절 등) 다시 그린다
+  useEffect(() => {
+    if (!map || !boxRef.current) return;
+    const ro = new ResizeObserver(() => map.relayout());
+    ro.observe(boxRef.current);
+    return () => ro.disconnect();
+  }, [map]);
 
   const emitBounds = (m: kakao.maps.Map) => {
     const b = m.getBounds();
@@ -35,6 +44,7 @@ export default function KakaoMapView({ appKey, issues, selectedId, onSelect, onB
   if (loading) return <div className="flex h-full items-center justify-center text-sm text-mute">카카오맵 불러오는 중…</div>;
 
   return (
+    <div ref={boxRef} className="h-full w-full">
     <Map
       center={KOREA_CENTER}
       level={12}
@@ -62,5 +72,6 @@ export default function KakaoMapView({ appKey, issues, selectedId, onSelect, onB
         ) : null,
       )}
     </Map>
+    </div>
   );
 }

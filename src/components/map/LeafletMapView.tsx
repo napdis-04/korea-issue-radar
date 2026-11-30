@@ -25,6 +25,17 @@ function BoundsWatcher({ onBounds, onClear }: { onBounds: (b: MapBounds) => void
   return null;
 }
 
+/** 목록 칸 너비를 바꾸는 등 지도 영역 크기가 바뀌면 타일을 다시 맞춘다 */
+function AutoResize() {
+  const map = useMap();
+  useEffect(() => {
+    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    ro.observe(map.getContainer());
+    return () => ro.disconnect();
+  }, [map]);
+  return null;
+}
+
 function PanToSelected({ issue }: { issue: Issue | undefined }) {
   const map = useMap();
   useEffect(() => {
@@ -59,6 +70,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds 
       />
       <BoundsWatcher onBounds={onBounds} onClear={() => onSelect(null)} />
       <PanToSelected issue={selected} />
+      <AutoResize />
       {issues.filter((i) => i.location).map((i) => (
         <IssueMarker key={i.id} issue={i} selected={i.id === selectedId} onSelect={onSelect} />
       ))}
