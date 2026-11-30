@@ -98,9 +98,11 @@ body {
 
 /* Leaflet divIcon 기본 스타일 제거 */
 .leaflet-div-icon.kir-icon { background: transparent; border: 0; }
-.leaflet-container { background: #d8e8ef; font-family: var(--font-sans); }
-/* OSM 기본 타일: 너무 칙칙하지 않게 밝게, 바다는 맑은 하늘색 쪽으로 (빨간 핀이 잘 보이도록 채도는 살짝만 낮춤) */
-.kir-tiles { filter: saturate(0.6) brightness(1.07) contrast(0.97) hue-rotate(-8deg); }
+/* leaflet.css 의 기본 회색(#ddd)이 나중에 로드되며 덮어쓰므로 선택자를 두 번 써서 우선순위를 높인다.
+   (지도 이동·확대 중 타일이 비는 순간 회색이 보이면 지도가 어둡게 느껴짐) */
+.leaflet-container.leaflet-container { background: #d6eaf1; font-family: var(--font-sans); }
+/* OSM 기본 타일: 밝게, 바다는 맑은 하늘색 쪽으로 (빨간 핀이 잘 보이도록 채도는 살짝만 낮춤) */
+.kir-tiles { filter: saturate(0.62) brightness(1.1) contrast(0.96) hue-rotate(-8deg); }
 
 /* React Flow */
 .react-flow__attribution { background: transparent !important; }
