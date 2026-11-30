@@ -251,3 +251,11 @@ npm run dev      # http://localhost:3000
 - 해둔 것: DB 조회 메모리 캐시(오늘 60초·지난 날 10분, `src/lib/briefing.ts`), `vercel.json` 서울 리전, 보안 헤더(`next.config.ts`), `src/app/error.tsx`(`retry` 사용 — Next 16 방식), 메타데이터·viewport, 모바일 레이아웃(지도 위/타임라인 아래, 카테고리 칩 가로 스크롤), 개발용 OSM 안내 문구는 development 에서만 표시.
 - 확인: `next build` 통과, `next start` 로 운영 모드 확인 (헤더 적용, `/api/admin/collector-status` 토큰 없으면 401).
 - Vercel 에는 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` 만 필수. 수집 키는 GitHub Actions 쪽에만 있으면 됨.
+
+## 16. Vercel 배포 완료 (2026-11-30)
+
+- 운영 주소: **https://korea-issue-radar.vercel.app** (Vercel 팀 `dgx10`, 프로젝트 `korea-issue-radar`, 서울 `icn1`)
+- 환경 변수(Production): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. 테스트로 넣은 `TEST_PROBE_DO_NOT_USE`(값 "x") 는 Vercel 이 삭제에 사용자 승인을 요구해 남아 있음 → 대시보드에서 지우면 됨.
+- 배포 방법(현재): 이 PC에서 `vercel deploy --prod` (CLI 68, `%APPDATA%\npm`). `.vercelignore` 로 `.env*` 업로드 차단.
+- GitHub 자동 배포는 아직 미연결: Vercel GitHub App 에 저장소 접근 허용 후 `vercel git connect`.
+- Claude Code 용 `vercel-plugin` 설치됨 (재시작 후 `/mcp` 에서 vercel 인증 시 MCP 사용 가능).

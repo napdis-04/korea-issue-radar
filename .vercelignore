@@ -1,0 +1,7 @@
+# 비밀값·로컬 파일은 Vercel 로 올리지 않는다 (키는 Vercel 환경 변수로만 넣는다)
+.env*
+!.env.example
+.vercel
+.next
+node_modules
+*.tsbuildinfo
