@@ -7,6 +7,7 @@ import { BOUNDARY_CREDIT, SOURCES } from "@/lib/sources";
 import type { DailyBriefing, Issue } from "@/lib/types";
 import { CategoryIcon, LevelBadge, ScoreBadge } from "./CategoryIcon";
 import type { SortMode, ViewMode } from "./RadarApp";
+import { openScoreGuide } from "./ScoreGuide";
 
 interface Props {
   view: ViewMode;
@@ -300,7 +301,12 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
           </a>
         </div>
         <div>{src.license}</div>
-        <div>중요도 점수는 문자 단계·재난 종류에 따른 자동 산정값입니다.</div>
+        <div>
+          중요도 점수는 문자 단계·재난 종류에 따른 자동 산정값입니다.{" "}
+          <button onClick={openScoreGuide} className="font-semibold text-accent hover:underline">
+            점수 기준 보기
+          </button>
+        </div>
         {i.location && <div>{BOUNDARY_CREDIT}</div>}
       </div>
     </section>

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { buildBriefing, classifyEarthquake, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
 import { locateRegion, locateWarningAreas, representativePoint } from "@/lib/regions";
+import { SCORE_GUIDE } from "@/lib/scoreGuide";
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -203,6 +204,57 @@ test("고속도로 돌발: 홍보·작업 제외, 고속도로는 ITS 와 중복
   assert.deepEqual(ids, ["ex-e1", "its-i2"], "ITS 고속도로는 빠지고 국도는 남음");
   const e = b.issues.find((i) => i.id === "ex-e1")!;
   assert.deepEqual([e.category, e.title, e.regionLabel], ["traffic", "고속도로 동해선 교통사고", "고속도로 동해선 (속초방향)"]);
+});
+
+test("점수 기준표: 화면 설명과 실제 규칙이 같음", () => {
+  const g = (title: string, label: string) => {
+    const row = SCORE_GUIDE.find((s) => s.title === title)!.rows.find((r) => r.label === label);
+    assert.ok(row, `기준표에 '${label}' 없음`);
+    return row!.score;
+  };
+  const c = (step: string, kind: string, text: string) => classifySms({ step, kind, text }).score;
+  const S = "긴급재난문자";
+  assert.equal(g(S, "위급재난 문자"), c("위급재난", "기타", "경계경보 발령"));
+  assert.equal(g(S, "긴급재난 문자"), c("긴급재난", "산불", "산불 발생 대피"));
+  assert.equal(g(S, "안전안내 · 지진"), c("안전안내", "지진", "규모 2.5 지진 발생"));
+  assert.equal(g(S, "안전안내 · 화재·산불·붕괴·폭발·누출·싱크홀·환경오염·민방공"), c("안전안내", "화재", "공장 화재 발생"));
+  assert.equal(g(S, "안전안내 · 정전·수도·교통사고·열차 장애·가축질병"), c("안전안내", "정전", "정전 발생"));
+  assert.equal(g(S, "안전안내 · 북한 관련(오물풍선·GPS 교란 등)"), c("안전안내", "기타", "북한 대남 풍선 낙하 주의"));
+  assert.equal(g(S, "안전안내 · 실종자 수색·야생동물 출몰·집회"), c("안전안내", "기타", "실종자를 찾습니다"));
+  assert.equal(g(S, "안전안내 · 기상 안내(한파·대설·강풍 등)"), c("안전안내", "한파", "한파주의보 발효"));
+  assert.equal(g(S, "안전안내 · 인파 혼잡, 그 밖의 안내"), c("안전안내", "기타", "광장 인파 혼잡이 예상됩니다"));
+  assert.equal(g(S, "안전안내 · 행사·교통통제"), c("안전안내", "기타", "마라톤 개최로 전면 통제"));
+  assert.equal(g(S, "안전안내 · 군 훈련"), c("안전안내", "기타", "공군 비행훈련 실시"));
+  assert.equal(g(S, "해제·복구 완료 안내"), c("안전안내", "산불", "주불 진화 완료"));
+  assert.equal(g(S, "시험 발송(TEST ALERT)"), c("위급재난", "기타", "(TEST ALERT) 시험 문자"));
+  assert.equal(g(S, "예방·홍보 문자"), c("안전안내", "산불", "산불 예방 수칙을 지켜주세요"));
+  const W = "기상특보";
+  assert.equal(g(W, "태풍경보"), classifyWarning("태풍경보 발표").score);
+  assert.equal(g(W, "경보 (대설·호우·한파·강풍 등)"), classifyWarning("대설경보 발표").score);
+  assert.equal(g(W, "풍랑경보 (바다)"), classifyWarning("풍랑경보 발표").score);
+  assert.equal(g(W, "태풍주의보"), classifyWarning("태풍주의보 발표").score);
+  assert.equal(g(W, "주의보"), classifyWarning("강풍주의보 발표").score);
+  assert.equal(g(W, "해제 예고·연장"), classifyWarning("풍랑주의보 해제예고연장").score);
+  assert.equal(g(W, "해제"), classifyWarning("강풍주의보 해제").score);
+  const E = "지진";
+  assert.equal(g(E, "국내 규모 5.0 이상"), classifyEarthquake(5.2, true).score);
+  assert.equal(g(E, "국내 규모 4.0 이상"), classifyEarthquake(4.1, true).score);
+  assert.equal(g(E, "국내 규모 3.0 이상"), classifyEarthquake(3.3, true).score);
+  assert.equal(g(E, "국내 규모 3.0 미만"), classifyEarthquake(2.2, true).score);
+  assert.equal(g(E, "국외 규모 7.0 이상"), classifyEarthquake(7.4, false).score);
+  assert.equal(g(E, "국외 규모 7.0 미만"), classifyEarthquake(6.8, false).score);
+  const R = "도로 돌발상황";
+  assert.equal(g(R, "교통사고 (추돌·화재·전복 등)"), classifyExpressway("사고", "2중추돌사고")!.score);
+  assert.equal(g(R, "교통사고 (추돌·화재·전복 등)"), classifyIncident("교통사고", "화재사고")!.score);
+  assert.equal(g(R, "교통사고"), classifyExpressway("사고", "사고 처리중")!.score);
+  assert.equal(g(R, "교통사고"), classifyIncident("교통사고", "사고")!.score);
+  assert.equal(g(R, "도로 재난 (땅꺼짐·침수·산사태 등)"), classifyIncident("재난", "땅꺼짐")!.score);
+  assert.equal(g(R, "낙하물·역주행"), classifyExpressway("낙하물", "")!.score);
+  assert.equal(g(R, "도로 기상 (강풍·강설·안개 등)"), classifyExpressway("강풍", "")!.score);
+  assert.equal(g(R, "도로 기상 (강풍·강설·안개 등)"), classifyIncident("기상", "강설")!.score);
+  assert.equal(g(R, "차량 고장 등 그 밖의 돌발"), classifyIncident("기타돌발", "고장")!.score);
+  assert.equal(g(R, "공사·홍보 안내, 일상 정체"), null);
+  assert.equal(classifyIncident("공사", "작업"), null);
 });
 
 console.log(`\n화면 변환 ${passed}개 통과${process.exitCode ? " (실패 있음)" : ""}`);

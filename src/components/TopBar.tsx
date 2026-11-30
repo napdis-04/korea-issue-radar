@@ -6,6 +6,7 @@ import { formatDateLabel, formatTime } from "@/lib/format";
 import { SOURCES } from "@/lib/sources";
 import type { Category, CollectedAt } from "@/lib/types";
 import { CategoryIcon, FlameIcon } from "./CategoryIcon";
+import ScoreGuide from "./ScoreGuide";
 import type { ViewMode } from "./RadarApp";
 
 interface Props {
@@ -143,6 +144,7 @@ export default function TopBar(p: Props) {
       </div>
 
       <div className="ml-auto flex items-center gap-2 md:gap-3">
+        <ScoreGuide />
         {/* 핫이슈 토글 */}
         <button
           onClick={() => p.onHotOnly(!p.hotOnly)}
