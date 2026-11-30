@@ -1,0 +1,211 @@
+# KOREA ISSUE RADAR — 작업 인수인계 문서
+
+작성일: 2026-11-28 · 프로젝트 경로: `C:\Users\a0104\korea-issue-radar`
+
+---
+
+## 1. 서비스 개요
+
+한국형 실시간 이슈 지도 + AI 마인드맵 웹.
+뉴스 중 파급력이 큰 핫이슈만 골라 **지도(위치)** 와 **마인드맵(인과관계)** 으로 보여준다.
+
+- 지도 뷰(기본): 카테고리별 아이콘 핀, 중요도 8.5점 이상은 파동(Pulse) 애니메이션, 지도 영역 ↔ 우측 피드 연동
+- 마인드맵 뷰: 오늘의 브리핑 → 카테고리 → 이슈 계층, 이슈 간 인과관계 화살표 + 사유 라벨
+- 우측 사이드바: 시간순/중요도순 피드, 클릭 시 AI 3줄 요약 + 기사 수 + 원문 링크
+- 상단 바: 핫이슈만 보기(8.5+), 카테고리 필터, 날짜 아카이브
+- 카테고리 5종: 긴급재난/사고(disaster), 집회/교통통제(rally), 안보/외교(security), 경제/산업(economy), 정치/정책(politics)
+
+## 2. 기술 스택 (설치된 실제 버전)
+
+| 영역 | 사용 기술 |
+|---|---|
+| 프레임워크 | Next.js 16.4 (App Router, TypeScript, `src/` 디렉터리) |
+| 스타일 | Tailwind CSS 4.3 (`globals.css`의 `@theme` 토큰) |
+| 지도 | react-kakao-maps-sdk 1.2 (카카오 키 있을 때) / Leaflet + react-leaflet 5 (키 없을 때 OSM 대체 지도) |
+| 마인드맵 | @xyflow/react (React Flow) 13.0 |
+| AI (예정) | Gemini 2.5 Flash, Structured Output JSON |
+| DB (예정) | Supabase (PostGIS는 필요할 때 도입, 초기엔 위경도 범위 조회로 충분) |
+| 배포/스케줄 (예정) | Vercel + GitHub Actions 크론 (Vercel 무료 크론은 하루 1회라 수집은 Actions로) |
+| 런타임 | Node.js v26 LTS (winget으로 `C:\Program Files\nodejs`에 설치) |
+
+## 3. 진행 단계
+
+- [x] **1단계 — MVP 화면 (완료, 사용자 확인 완료 "바꿀 부분 없음")**
+  - 가상 샘플 데이터(11/26~11/28)로 지도·마인드맵·피드·상세 패널·필터·날짜 아카이브 전부 동작
+  - `GET /api/briefing?date=YYYY-MM-DD` API 라우트
+  - `npx tsc --noEmit`, `npx eslint src` 통과, 브라우저에서 동작 확인
+- [x] **2단계-1차 — 국내 공식 데이터 수집 (코드 완료, 실제 키 연결 테스트 대기)** → 아래 13장 참고
+- [ ] ~~2단계 — 데이터 파이프라인~~ (아래 원안은 변경됨: 네이버 뉴스 검색 API는 사용하지 않음. 뉴스/RSS·BIG Kinds는 라이선스 확인 후 별도 단계)
+  1. 네이버 뉴스 검색으로 수집
+  2. 동일 사건 기사 군집화 → 기사 수 산출, 단신/가십 제외
+  3. Gemini로 중요도(1~10) 채점, 3줄 요약, 장소명 추출(전국 이슈는 null), 이슈 간 relations 추출 → JSON
+  4. 카카오 로컬 REST API로 장소명 → 위경도
+  5. Supabase 저장, `src/lib/briefing.ts` 내부를 Supabase 조회로 교체
+- [ ] **3단계** — 공공데이터(재난문자·기상특보·교통) 연동, GitHub Actions 스케줄(10~30분 주기), Vercel 배포
+
+## 4. 폴더 구조
+
+```
+src/
+  app/
+    layout.tsx               Pretendard 폰트(CDN), lang="ko"
+    page.tsx                 서버 컴포넌트: 최신 브리핑 로드 → RadarApp
+    globals.css              색상 토큰, 지도 핀/파동 애니메이션 CSS
+    api/briefing/route.ts    GET /api/briefing?date=YYYY-MM-DD
+  lib/
+    types.ts                 Issue / DailyBriefing / IssueRelation / MapBounds, HOT_THRESHOLD=8.5
+    briefing.ts              데이터 접근 계층 (현재 mock → 2단계에서 Supabase로 교체)
+    categories.ts            카테고리 라벨·색상·아이콘 path
+    format.ts                시간/날짜 포맷, 지도 영역 판정, 핀 HTML 생성(카카오·Leaflet 공용)
+  data/mock.ts               가상 샘플 데이터 (실제 사건 아님, 언론사·링크도 가짜)
+  components/
+    RadarApp.tsx             전체 상태: 뷰, 핫이슈 필터, 카테고리, 정렬, 선택, 지도 영역
+    TopBar.tsx               로고, 뷰 전환, 카테고리 칩, 핫이슈 토글, 날짜 선택
+    Sidebar.tsx              타임라인 피드 + 상세 패널(AI 요약, 연관 이슈, 원문)
+    CategoryIcon.tsx         아이콘, 점수 배지
+    map/MapView.tsx          카카오 키 유무로 지도 선택 + 범례
+    map/KakaoMapView.tsx     카카오맵 (CustomOverlayMap 핀, onIdle로 영역 전달)
+    map/LeafletMapView.tsx   OSM 대체 지도 (divIcon 핀, moveend로 영역 전달)
+    mindmap/MindMapView.tsx  방사형 레이아웃 계산, 선택 시 연관 노드만 강조
+    mindmap/nodes.tsx        브리핑/카테고리/이슈 커스텀 노드
+    mindmap/FloatingEdge.tsx 노드 경계 기준 엣지, 인과관계는 곡선 점선 + 화살표 + 라벨
+```
+
+## 5. 핵심 데이터 타입 (`src/lib/types.ts`)
+
+Gemini 출력 스키마와 Supabase 테이블은 이 구조를 그대로 따를 예정.
+
+```ts
+type Category = "disaster" | "rally" | "security" | "economy" | "politics";
+
+interface Issue {
+  id: string;                 // 예: "20261128-06"
+  date: string;               // KST YYYY-MM-DD
+  title: string;
+  category: Category;
+  score: number;              // 1~10, 소수 1자리
+  summary: [string, string, string];
+  articleCount: number;
+  sources: { title: string; press: string; url: string }[];
+  location: { name: string; lat: number; lng: number } | null;  // 전국 이슈는 null
+  publishedAt: string;        // ISO 8601, +09:00
+}
+
+interface IssueRelation { from: string; to: string; label: string; }  // 인과관계/파급효과
+interface DailyBriefing { date: string; headline: string; issues: Issue[]; relations: IssueRelation[]; }
+```
+
+## 6. 환경 변수 (`.env.local`, git 제외)
+
+키 값은 채팅에 붙이지 않고 사용자가 `.env.local`에 직접 입력한다. 현재 모두 비어 있다.
+템플릿은 `.env.example`.
+
+| 변수 | 용도 | 발급처 |
+|---|---|---|
+| `NEXT_PUBLIC_KAKAO_MAP_KEY` | 카카오맵 JS 키 (비면 OSM 대체 지도) | developers.kakao.com, 앱 키 화면. Web 플랫폼에 `http://localhost:3000` 등록 필수 |
+| `KAKAO_REST_API_KEY` | 카카오 로컬 Geocoding | 같은 카카오 앱의 REST API 키 |
+| `NAVER_CLIENT_ID` | 네이버 검색 (API HUB Client ID / API 키 ID) | 네이버 클라우드 플랫폼 → NAVER API HUB |
+| `NAVER_CLIENT_SECRET` | 네이버 검색 (API HUB Client Secret / API 키) | 위와 같음 |
+| `GEMINI_API_KEY` | AI 채점·요약 | aistudio.google.com/apikey |
+| `SUPABASE_URL` | DB | Supabase Project Settings → API (지역: Seoul 권장) |
+| `SUPABASE_SERVICE_ROLE_KEY` | DB 서버용 관리자 키 (외부 노출 금지) | 위와 같음 |
+
+## 7. ⚠️ 중요: 네이버 검색 API 변경 사항
+
+- 검색 API는 **네이버 개발자센터 → NAVER API HUB(네이버 클라우드 플랫폼)** 로 이관됨.
+  (블로그 정리 기준: 2026-07-31 개발자센터 신규 검색 앱 등록 차단, 2027-06-30 개발자센터 검색 API 종료 예정)
+- 기존 개발자센터 Client ID/Secret은 API HUB에서 사용 불가.
+- 신청 순서: NCP 가입 → 콘솔 Application Services → NAVER API HUB → 이용약관 동의 → 검색 API 구독 → Application 등록 → [인증 정보]에서 Client ID/Secret 확인
+- **호출 방식 (코드 작성 시 이 방식으로):**
+  - URL: `https://naverapihub.apigw.ntruss.com/search/v1/news`
+  - 헤더: `X-NCP-APIGW-API-KEY-ID: <NAVER_CLIENT_ID>`, `X-NCP-APIGW-API-KEY: <NAVER_CLIENT_SECRET>`
+  - (구 방식 `openapi.naver.com/v1/search/news.json` + `X-Naver-Client-Id` 헤더는 사용하지 않음)
+- 요금: 블로그 기준 "현재 한시적 무료, 유료화 전 사전 공지". 공식 확인 필요.
+- 참고 문서: https://api.ncloud-docs.com/docs/naver-api-hub-search-news , https://guide.ncloud-docs.com/docs/apihub-application
+- 뉴스 검색 결과는 제목·짧은 설명·링크만 제공(본문 없음) → AI 요약은 여러 기사의 제목+스니펫을 묶어서 생성.
+
+## 8. 개발 시 주의사항 (실제로 겪은 것)
+
+- **Node PATH:** PowerShell 세션에 따라 `node`가 안 잡힐 수 있음 → `$env:Path = "C:\Program Files\nodejs;" + $env:Path` 먼저 실행.
+- **Next.js 16은 학습 데이터와 API가 다를 수 있음:** 프로젝트의 `AGENTS.md` 지시대로 `node_modules/next/dist/docs/`를 먼저 확인할 것.
+- **React Flow 13은 OS 다크모드를 따라 배경이 검게 나옴** → `<ReactFlow forceColorMode="light">` 사용 (`colorMode` prop은 v13에 없음). `globals.css`에도 `:root { color-scheme: light; }`.
+- **CARTO 지도 타일은 이제 API 키가 필요** → 대체 지도는 `tile.openstreetmap.org` + CSS 필터로 톤 다운.
+- `ssr: false` dynamic import는 Client Component 안에서만 가능 (RadarApp에서 지도/마인드맵 로드).
+- React Flow 저작권 표시(attribution)는 숨기지 않음.
+
+## 9. 디자인 원칙 (사용자 취향)
+
+- 고급스럽고 전문적인 느낌, **미드톤 라이트 테마** (배경 `#E3E8EF`, 패널 `#F7F9FC`)
+- 메인 강조색 하나(네이비 `#1F2A44`), 핫이슈만 주황 `#D24A12`
+- 이모지·장난감 같은 아이콘 금지 → 얇은 라인 SVG 아이콘
+- 사용자와는 한국어로, 쉬운 설명으로 소통
+
+## 10. 알려진 개선 과제
+
+- 전국이 보이는 축척에서 서울 핀들이 겹침 → 실제 데이터 연결 시 클러스터링 검토
+- 마인드맵에서 가까운 노드 사이 엣지 라벨 겹침 → 레이아웃 개선 여지
+- git: 저장소만 초기화된 상태, 아직 커밋 없음
+
+## 11. 실행 방법
+
+```bash
+cd C:\Users\a0104\korea-issue-radar
+npm install
+npm run dev      # http://localhost:3000
+```
+
+## 12. 바로 다음 할 일
+
+1. 사용자가 `.env.local`에 키 입력 (네이버 API HUB 신청 진행 중)
+2. 키 입력 여부만 확인(값은 보지 않음) → 각 API 연결 테스트
+3. 2단계 파이프라인 구현 시작 (네이버 키가 늦어지면 Gemini·카카오 부분 먼저)
+
+---
+
+## 13. 국내 공식 데이터 수집 시스템 (2026-11-28, 1차 구현)
+
+사용자 지시서 기준. **화면(지도·마인드맵·피드)은 아직 샘플 데이터 그대로**이며, 수집 데이터를 화면에 연결하는 것은 다음 단계(승인 후).
+
+### 출처와 확인된 사양
+| provider | 출처 | 형식/인증 | 좌표 | 이용조건 |
+|---|---|---|---|---|
+| `safetydata_sms` | 재난안전데이터공유플랫폼 `https://www.safetydata.go.kr/V2/api/DSSP-IF-00247` | JSON, `serviceKey` | 없음(지역명만) | 공공누리 3유형(출처표시·**변경금지**) → 본문 원문 그대로, Gemini 전달 금지 |
+| `utic_incident` | UTIC `http://www.utic.go.kr/guide/imsOpenData.do?key=` | XML, **키 + 신청 IP 인증** | `locationDataX/Y` (WGS84 추정, 국내 범위 밖은 null) | 『경찰청 도시교통정보센터(UTIC)』 출처 표기 의무, 목적 외 사용 금지 |
+| `kma_warning` | 공공데이터포털 `https://apis.data.go.kr/1360000/WthrWrnInfoService/getWthrWrnMsg` (stnId=108) | JSON, `serviceKey` | 없음(특보구역명만) | 공공누리 1유형(출처표시) |
+
+- 실제 서버 접속 확인 완료(가짜 키로 호출 → 세 곳 모두 "등록되지 않은 키" 응답을 정상 처리).
+- ✅ 기상특보(kma_warning): 2026-11-29 실제 키로 수집 + Supabase 저장 확인 (t2·t3의 "(n) 특보명 : " 머리말 제거 처리).
+- ✅ 재난문자(safetydata_sms): 2026-11-30 실제 키로 확인. `crtDt`=그 날짜 이후 전체(전날부터 조회 시 약 20건), 필드명 파서와 일치, `CRT_DT` KST→UTC 변환 정상. Supabase 저장 1차 신규 20 → 2차 갱신 20(중복 없음).
+- ⚠️ UTIC 좌표계는 **실제 키로 응답을 받아 확정해야 함**.
+- 결정 사항: UTIC 는 IP 인증 때문에 GitHub Actions 에서 수집하지 않음(이 PC에서 수동 테스트만). 고정 IP 서버 결정 시 추가.
+- 결정 사항: GitHub 저장소는 **공개**(무료 실행시간 무제한) + 5분 스케줄. 키는 GitHub Secrets.
+
+### 파일
+- `src/lib/collectors/{types,http,disaster,traffic,weather,index}.ts` — 수집·검증(zod)·정규화, 키 마스킹, 타임아웃/재시도
+- `src/lib/time.ts` — KST 문자열 → UTC ISO (해석 불가 시 null)
+- `src/lib/store.ts` — Supabase upsert(`provider, external_id` 고유), 수집 로그, 상태 조회
+- `supabase/migrations/0001_raw_events.sql` — `raw_events`, `collection_logs` (RLS 켜짐, service_role 전용)
+- `scripts/collect.ts` — `npm run collect [-- disaster|traffic|weather] [--dry-run] [--trigger=schedule]`
+- `scripts/selftest.ts` — `npm run selftest` (키 없이 11개 테스트: 정규화, 시간 변환, 마스킹, 중복 방지, 오류 시 데이터 보존)
+- `src/app/api/admin/collector-status/route.ts` — `Authorization: Bearer <ADMIN_STATUS_TOKEN>` 필요
+- `.github/workflows/collect.yml` — 5분 cron, disaster + weather
+
+### 저장 원칙
+- 검증 통과 데이터만 upsert, **삭제 코드 없음**. API 오류·형식 오류 시 DB 미변경 + 실패 로그만 기록.
+- `collected_at` = 최초 수집 시각(갱신 시 유지), `last_seen_at` = 마지막 확인 시각, `source_latest_at`(로그) = 응답 내 최신 출처 시각 → API 지연과 Actions 지연 구분.
+- 환경 변수: `SAFETYDATA_SERVICE_KEY`, `UTIC_API_KEY`, `DATA_GO_KR_SERVICE_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_STATUS_TOKEN`(자동 생성됨). Naver/Gemini/Kakao REST 변수는 제거함.
+
+### 남은 작업
+1. 사용자: 키 3종 + Supabase 발급, SQL 실행, GitHub 저장소 생성
+2. 실제 키로 `npm run collect -- --dry-run` → 응답 필드 확정 후 필요 시 파서 보정
+3. Supabase 저장·중복 방지·오류 보존을 실제 DB로 재확인
+4. GitHub Secrets 등록 후 Actions 수동 실행으로 확인
+5. (다음 단계, 승인 필요) raw_events → 화면 Issue 변환, 출처 표기 UI
+
+### 진행 기록 (2026-11-29)
+- Supabase 프로젝트 `korea-issue-radar` (Free, Seoul `ap-northeast-2`) 생성. 같은 조직의 기존 `napdis-04's Project`(Sydney)는 건드리지 않음 → 무료 활성 프로젝트 2/2.
+- 프로젝트 생성 시 "Grant API access to new tables automatically" 꺼짐 → SQL 에 service_role 전용 grant 명시 (delete 권한 없음).
+- `0001` + `0002_last_seen_db_clock.sql` 실행 완료. 0002: `last_seen_at` 도 DB 시계로 기록 (이 PC 시계가 DB보다 약 45초 느려 순서가 뒤집혔던 문제).
+- 실제 DB 검증 완료 (기상특보): 1차 신규 26 → 2차 신규 0/갱신 26, 잘못된 키로 실패 시 기존 26건 유지 + 실패 로그, 키 없는 REST 접근 401, 상태 API 정상·키 미노출.
+- 남은 키: UTIC(선택). 재난문자 키는 2026-11-30 입력·검증 완료.
+- 남은 일: GitHub 저장소 생성(아직 remote 없음) → Secrets 등록(`SAFETYDATA_SERVICE_KEY`, `DATA_GO_KR_SERVICE_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) → Actions 수동 실행.

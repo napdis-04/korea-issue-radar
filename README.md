@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KOREA ISSUE RADAR
 
-## Getting Started
+한국 실시간 이슈 지도 + AI 브리핑 마인드맵.
 
-First, run the development server:
+## 실행
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+카카오맵을 쓰려면 `.env.example`을 `.env.local`로 복사하고 `NEXT_PUBLIC_KAKAO_MAP_KEY`를 채우세요.
+키가 없으면 OpenStreetMap 임시 지도로 표시됩니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 진행 단계
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- [x] **1단계 (MVP 화면)** — 샘플 데이터로 지도/마인드맵/피드/상세 패널/필터/날짜 아카이브
+- [ ] **2단계 (파이프라인)** — 네이버 뉴스 수집 → 군집화 → Gemini 채점·요약·관계 추출 → 카카오 지오코딩 → Supabase
+- [ ] **3단계** — 공공데이터(재난문자·기상특보) 연동, GitHub Actions 스케줄, Vercel 배포
 
-## Learn More
+## 구조
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+  app/
+    page.tsx                 서버에서 최신 브리핑 로드
+    api/briefing/route.ts    GET /api/briefing?date=YYYY-MM-DD
+  lib/
+    types.ts                 Issue / DailyBriefing 타입 (Gemini 스키마의 기준)
+    briefing.ts              데이터 접근 계층 — 2단계에서 Supabase로 교체
+    categories.ts            카테고리 라벨·색상·아이콘
+  data/mock.ts               가상 샘플 데이터 (실제 사건 아님)
+  components/
+    RadarApp.tsx             전체 상태(뷰·필터·선택·지도 영역)
+    TopBar.tsx / Sidebar.tsx
+    map/                     카카오맵 + Leaflet 대체 지도, 공용 핀
+    mindmap/                 React Flow 방사형 마인드맵, 인과관계 엣지
+```

@@ -1,0 +1,66 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { CustomOverlayMap, Map, useKakaoLoader } from "react-kakao-maps-sdk";
+import { pinHtml } from "@/lib/format";
+import type { MapViewProps } from "./MapView";
+import { KOREA_CENTER } from "./MapView";
+
+export default function KakaoMapView({ appKey, issues, selectedId, onSelect, onBounds }: MapViewProps & { appKey: string }) {
+  const [loading, error] = useKakaoLoader({ appkey: appKey, libraries: ["services"] });
+  const [map, setMap] = useState<kakao.maps.Map | null>(null);
+
+  const emitBounds = (m: kakao.maps.Map) => {
+    const b = m.getBounds();
+    const sw = b.getSouthWest();
+    const ne = b.getNorthEast();
+    onBounds({ south: sw.getLat(), west: sw.getLng(), north: ne.getLat(), east: ne.getLng() });
+  };
+
+  // 피드에서 선택 시 해당 위치로 이동
+  useEffect(() => {
+    if (!map || !selectedId) return;
+    const loc = issues.find((i) => i.id === selectedId)?.location;
+    if (loc) map.panTo(new kakao.maps.LatLng(loc.lat, loc.lng));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, selectedId]);
+
+  if (error) {
+    return (
+      <div className="flex h-full items-center justify-center p-6 text-center text-sm text-mute">
+        카카오맵을 불러오지 못했습니다. JS 키와 카카오 개발자 콘솔의 Web 플랫폼 도메인(http://localhost:3000) 등록을 확인하세요.
+      </div>
+    );
+  }
+  if (loading) return <div className="flex h-full items-center justify-center text-sm text-mute">카카오맵 불러오는 중…</div>;
+
+  return (
+    <Map
+      center={KOREA_CENTER}
+      level={12}
+      style={{ width: "100%", height: "100%" }}
+      onCreate={(m) => {
+        if (m !== map) {
+          setMap(m);
+          emitBounds(m);
+        }
+      }}
+      onIdle={emitBounds}
+      onClick={() => onSelect(null)}
+    >
+      {issues.map((i) =>
+        i.location ? (
+          <CustomOverlayMap key={i.id} position={{ lat: i.location.lat, lng: i.location.lng }} zIndex={i.id === selectedId ? 10 : i.score >= 8.5 ? 5 : 1} clickable>
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(i.id);
+              }}
+              dangerouslySetInnerHTML={{ __html: pinHtml(i, i.id === selectedId) }}
+            />
+          </CustomOverlayMap>
+        ) : null,
+      )}
+    </Map>
+  );
+}
