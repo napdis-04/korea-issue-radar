@@ -35,6 +35,12 @@ export const SOURCES: Record<Provider, SourceMeta> = {
     license: "국가교통정보센터 오픈데이터 (출처 표시)",
     url: "https://www.its.go.kr/opendata/",
   },
+  ex_incident: {
+    short: "고속도로",
+    credit: "한국도로공사 「고속도로 실시간 문자정보」 · 고속도로 공공데이터 포털",
+    license: "고속도로 공공데이터 포털 이용정책 (출처 표시)",
+    url: "https://data.ex.co.kr",
+  },
 };
 
 export const BOUNDARY_CREDIT = "지역 위치: 통계청 SGIS 행정동 경계(공공누리 제1유형) · vuski/admdongkor (CC BY 4.0)";

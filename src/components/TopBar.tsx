@@ -41,9 +41,9 @@ function LastCollected({ items, refreshError }: { items?: CollectedAt[]; refresh
     return () => clearInterval(t);
   }, []);
 
-  // 재난문자·기상특보 중 가장 최근 수집 (도로 돌발은 1시간 주기라 기준에서 뺀다)
+  // 재난문자·기상특보 중 가장 최근 수집 (도로 정보는 주기가 달라 기준에서 뺀다)
   const main = (items ?? [])
-    .filter((c) => c.provider !== "its_incident" && c.at)
+    .filter((c) => (c.provider === "safetydata_sms" || c.provider === "kma_warning") && c.at)
     .map((c) => c.at!)
     .sort()
     .at(-1);
@@ -52,7 +52,8 @@ function LastCollected({ items, refreshError }: { items?: CollectedAt[]; refresh
   const detail = [
     ...(items ?? []).map((c) => `${SOURCES[c.provider].short}: ${c.at ? collectedLabel(c.at, nowMs) : "기록 없음"}`),
     "",
-    "사이트를 보는 사람이 있으면 약 5분마다 새로 수집해요 (도로 돌발은 1시간마다).",
+    "사이트를 보는 사람이 있으면 재난문자·기상특보는 약 5분, 고속도로는 10분마다 새로 수집해요.",
+    "국도·시내 도로 돌발은 운영 PC 가 켜져 있을 때 1시간마다 수집해요.",
   ].join("\n");
 
   return (

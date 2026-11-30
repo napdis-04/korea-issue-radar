@@ -312,3 +312,12 @@ npm run dev      # http://localhost:3000
 - 공개 사이트는 DB 를 읽기만 하므로 Vercel 이 ITS 에 직접 연결할 필요 없음.
 - 지우기: `schtasks /Delete /TN "KoreaIssueRadar\CollectRoadIncidents" /F`
 - UTIC 키가 오면 같은 cmd 에 `traffic` 수집기를 추가하면 됨.
+
+## 23. 고속도로 돌발 (한국도로공사) — PC 꺼져도 수집 (2026-11-30)
+
+- 국토교통부 돌발상황정보(data.go.kr 15040465)는 활용신청 없이 ITS 로 "바로가기"만 있는 LINK 형 → ITS 와 같음(클라우드 차단).
+- **한국도로공사 `https://data.ex.co.kr/openapi/burstInfo/realTimeSms`** (키 `EX_API_KEY`, data.ex.co.kr 에서 이메일로 즉시 발급): GitHub 러너에서 연결 성공 확인 → 클라우드 수집 가능.
+- 응답 `realTimeSMSList`, 한 페이지 최대 99건(전체 약 165건 → 2회 호출). 좌표 `latitude`/`altitude`(=경도). 좌표 없는 건 피드만.
+- 화면: 이벤트/홍보·작업·정체 제외, 사고 5.5(추돌·화재 6.5), 강풍·강설 등 4.0, 종료 3.0(해제 표시). 모두 "교통" 분류.
+- 중복 방지: 그날 한국도로공사 자료가 있으면 ITS 의 `type=고속도로` 는 화면에서 뺌 (ITS 는 국도·지방도·시군도 담당).
+- 수집: 방문 시 10분 간격(`refresh.ts`), GitHub `collect.yml` 에 `expressway` 추가, Vercel·GitHub Secret 에 `EX_API_KEY` 등록. DB `0005_ex_incident.sql` 실행 완료.

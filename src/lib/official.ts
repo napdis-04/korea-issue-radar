@@ -431,6 +431,59 @@ function incidentIssues(rows: RawEventRow[], date: string): Issue[] {
   return out;
 }
 
+// ── 고속도로 돌발 (한국도로공사) ─────────────────────────────
+/** 고속도로 문자정보 분류. null 이면 화면에서 제외 (홍보·작업·일상 정체) */
+export function classifyExpressway(accType: string, text: string): { score: number; kind: string } | null {
+  if (/이벤트|홍보|작업|공사/.test(accType)) return null;
+  if (/정체|차량증가/.test(accType)) return null;
+  if (/사고/.test(accType)) return { score: /화재|다중|추돌|전복|사망/.test(text) ? 6.5 : 5.5, kind: "교통사고" };
+  if (/강우|강설|안개|강풍|결빙|기상/.test(accType)) return { score: 4.0, kind: `도로 ${accType}` };
+  if (/낙하물|역주행/.test(accType)) return { score: 4.5, kind: accType };
+  return { score: 3.5, kind: accType };
+}
+
+function expresswayIssues(rows: RawEventRow[], date: string): Issue[] {
+  const out: Issue[] = [];
+  for (const row of rows) {
+    if (!row.published_at) continue;
+    const p = row.raw_payload;
+    const accType = str(p.accType);
+    const text = str(p.smsText) || row.content || "";
+    const cls = classifyExpressway(accType, text);
+    if (!cls) continue;
+    const ended = str(p.accProcessNM) === "종료";
+    const road = `고속도로 ${str(p.roadNM) || ""}`.trim();
+    const dir = str(p.startEndTypeCode);
+    const lat = row.latitude ?? null;
+    const lng = row.longitude ?? null;
+    const sentAt = toKstIso(row.published_at);
+    const lines = [
+      text,
+      dir && `[방향] ${dir}`,
+      str(p.lateLength) && str(p.lateLength) !== "0" && `[정체] ${str(p.lateLength)}km`,
+      `[상태] ${str(p.accProcessNM) || "진행"}`,
+    ].filter(Boolean);
+    out.push({
+      id: `ex-${row.external_id}`,
+      date,
+      title: `${road} ${cls.kind}`,
+      category: "traffic",
+      score: ended ? 3.0 : cls.score,
+      provider: "ex_incident",
+      level: accType,
+      kind: cls.kind,
+      preventive: false,
+      test: false,
+      resolved: ended,
+      regionLabel: dir ? `${road} (${dir})` : road,
+      location: lat !== null && lng !== null ? { name: road, lat, lng } : null,
+      publishedAt: sentAt,
+      messages: [{ id: row.id, sentAt, level: "고속도로 돌발", region: road, text: lines.join("\n") }],
+    });
+  }
+  return out;
+}
+
 /** "20261130101530" → "11월 30일 10:15:30" (KST 원문 그대로 표시용) */
 function parseKstLoose(v: unknown): string | null {
   const s = str(v).replace(/\D/g, "");
@@ -446,7 +499,7 @@ function makeHeadline(issues: Issue[]): string {
   const kma = visible.filter((i) => i.provider === "kma_warning");
   const warnings = kma.filter((i) => i.level === "경보").length;
   const quakes = visible.filter((i) => i.provider === "kma_earthquake" && i.location).length;
-  const roads = visible.filter((i) => i.provider === "its_incident").length;
+  const roads = visible.filter((i) => i.provider === "its_incident" || i.provider === "ex_incident").length;
   const parts = [
     quakes && `국내 지진 ${quakes}건`,
     urgent && `위급·긴급재난 ${urgent}건`,
@@ -458,11 +511,17 @@ function makeHeadline(issues: Issue[]): string {
 }
 
 export function buildBriefing(date: string, rows: RawEventRow[], now: Date): DailyBriefing {
+  const expressway = expresswayIssues(rows.filter((r) => r.provider === "ex_incident"), date);
   const issues = [
     ...smsIssues(rows.filter((r) => r.provider === "safetydata_sms"), date),
     ...warningIssues(rows.filter((r) => r.provider === "kma_warning"), date),
     ...earthquakeIssues(rows.filter((r) => r.provider === "kma_earthquake"), date),
-    ...incidentIssues(rows.filter((r) => r.provider === "its_incident"), date),
+    ...expressway,
+    // 고속도로는 한국도로공사 자료가 있으면 그쪽을 쓰고, ITS 는 국도·지방도·시군도만 (같은 사고 중복 표시 방지)
+    ...incidentIssues(
+      rows.filter((r) => r.provider === "its_incident" && !(expressway.length > 0 && str(r.raw_payload.type) === "고속도로")),
+      date,
+    ),
   ].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   return { date, headline: makeHeadline(issues), issues, relations: [], generatedAt: toKstIso(now.toISOString()) };
 }

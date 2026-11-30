@@ -2,7 +2,7 @@
 // - 재난문자·기상특보 분류/점수, 지역 좌표, 같은 사건 묶기 — 실제 문자 문구를 바탕으로 한 샘플
 
 import assert from "node:assert/strict";
-import { buildBriefing, classifyEarthquake, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
+import { buildBriefing, classifyEarthquake, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
 import { locateRegion, locateWarningAreas, representativePoint } from "@/lib/regions";
 
 let passed = 0;
@@ -166,6 +166,43 @@ test("도로 돌발: 공사·정체는 빼고 사고·재난만", () => {
   assert.equal(b.issues[0].title, "고속도로 경부선 교통사고");
   assert.ok(b.issues[0].messages[0].text.includes("서울방향"));
   assert.ok(b.headline.includes("도로 사고·돌발 1건"));
+});
+
+test("고속도로 돌발: 홍보·작업 제외, 고속도로는 ITS 와 중복 표시 안 함", () => {
+  assert.equal(classifyExpressway("이벤트/홍보", "상황실 문의"), null);
+  assert.equal(classifyExpressway("작업", "2차로 작업중"), null);
+  assert.equal(classifyExpressway("차량증가/정체", ""), null);
+  assert.equal(classifyExpressway("사고", "2차로 2중추돌사고")!.score, 6.5);
+  assert.equal(classifyExpressway("강풍", "\"강풍\"주의")!.kind, "도로 강풍");
+  const ex: RawEventRow = {
+    id: "e1",
+    provider: "ex_incident",
+    external_id: "e1",
+    title: "",
+    content: null,
+    published_at: "2026-11-30T05:27:38Z",
+    location_name: "고속도로 동해선",
+    latitude: 37.39,
+    longitude: 129.2,
+    raw_payload: { accType: "사고", accProcessNM: "진행", roadNM: "동해선", startEndTypeCode: "속초방향", smsText: "1차로 사고 처리중" },
+  };
+  const its = (id: string, type: string): RawEventRow => ({
+    id,
+    provider: "its_incident",
+    external_id: id,
+    title: "",
+    content: null,
+    published_at: "2026-11-30T05:00:00Z",
+    location_name: null,
+    latitude: 36,
+    longitude: 127,
+    raw_payload: { type, eventType: "교통사고", eventDetailType: "사고", roadName: "가상로" },
+  });
+  const b = buildBriefing("2026-11-30", [ex, its("i1", "고속도로"), its("i2", "국도")], NOW);
+  const ids = b.issues.map((i) => i.id).sort();
+  assert.deepEqual(ids, ["ex-e1", "its-i2"], "ITS 고속도로는 빠지고 국도는 남음");
+  const e = b.issues.find((i) => i.id === "ex-e1")!;
+  assert.deepEqual([e.category, e.title, e.regionLabel], ["traffic", "고속도로 동해선 교통사고", "고속도로 동해선 (속초방향)"]);
 });
 
 console.log(`\n화면 변환 ${passed}개 통과${process.exitCode ? " (실패 있음)" : ""}`);
