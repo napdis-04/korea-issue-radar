@@ -304,3 +304,11 @@ npm run dev      # http://localhost:3000
 - 상단 "업데이트 HH:MM"(화면 생성 시각) → **"마지막 수집 HH:MM"** (재난문자·기상특보 중 최근 성공 수집). 15분 넘게 지나면 주황색 + "n분 전". 마우스를 올리면 출처별 시각. `getLastCollected()` 30초 캐시.
 - **ITS 돌발상황 API 는 클라우드에서 접속 불가**: Vercel(서울)·GitHub Actions 모두 `fetch failed`(10초). 이 PC 에서는 성공. → 방문 수집 목록에서 ITS 제외, `collect-its.yml` 워크플로 비활성화(disabled_manually).
 - 도로 돌발 데이터를 계속 받으려면 국내 회선 PC/서버에서 `npm run collect -- its` 를 1시간마다 실행해야 함 (예: 이 PC 의 작업 스케줄러 — 사용자 승인 필요).
+
+## 22. 이 PC 작업 스케줄러로 도로 돌발 수집 (2026-11-30, 사용자 승인)
+
+- 작업: `KoreaIssueRadar\CollectRoadIncidents` — 매시 23분, `wscript.exe scripts\windows\collect-local.vbs`(창 숨김) → `collect-local.cmd` → `npm run collect -- its --trigger=schedule`.
+- 기록: `logs\collect-local.log` (git 제외). PC 가 켜져 있고 로그인된 동안만 실행.
+- 공개 사이트는 DB 를 읽기만 하므로 Vercel 이 ITS 에 직접 연결할 필요 없음.
+- 지우기: `schtasks /Delete /TN "KoreaIssueRadar\CollectRoadIncidents" /F`
+- UTIC 키가 오면 같은 cmd 에 `traffic` 수집기를 추가하면 됨.
