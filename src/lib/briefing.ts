@@ -1,9 +1,9 @@
 // 데이터 접근 계층 (서버 전용). Supabase raw_events 를 읽어 화면용 브리핑으로 변환한다.
 // service_role 키를 쓰므로 클라이언트 컴포넌트에서 import 하지 말 것.
 
-import { buildBriefing, kstDate, kstDayRange, type RawEventRow } from "./official";
+import { buildBriefing, kstDate, kstDayRange, toKstIso, type RawEventRow } from "./official";
 import { getSupabase } from "./store";
-import type { DailyBriefing } from "./types";
+import type { CollectedAt, DailyBriefing, Provider } from "./types";
 
 const PROVIDERS = ["safetydata_sms", "kma_warning", "kma_earthquake", "its_incident"];
 /** 날짜 목록 계산용. 도로 돌발은 몇 달 전에 시작한 장기 공사가 섞여 있어 제외한다 */
@@ -71,9 +71,37 @@ async function loadDates(now: Date): Promise<string[]> {
   return dates;
 }
 
-export function getBriefing(date: string, now = new Date()): Promise<DailyBriefing> {
+export async function getBriefing(date: string, now = new Date()): Promise<DailyBriefing> {
   const ttl = date === kstDate(now) ? TODAY_TTL_MS : PAST_TTL_MS;
-  return cached(`briefing:${date}`, ttl, () => loadBriefing(date, now));
+  const [briefing, lastCollected] = await Promise.all([
+    cached(`briefing:${date}`, ttl, () => loadBriefing(date, now)),
+    getLastCollected(),
+  ]);
+  return { ...briefing, lastCollected };
+}
+
+/** 화면 상단 "마지막 수집" 표시에 쓰는 출처 (지진은 수집 시작 후 추가) */
+const STATUS_PROVIDERS: Provider[] = ["safetydata_sms", "kma_warning", "its_incident"];
+const STATUS_TTL_MS = 30_000;
+
+/** 출처별 마지막 수집 성공 시각. 수집 상태는 날짜와 상관없이 같으므로 따로 짧게 캐시한다 */
+export function getLastCollected(): Promise<CollectedAt[]> {
+  return cached("last-collected", STATUS_TTL_MS, async () =>
+    Promise.all(
+      STATUS_PROVIDERS.map(async (provider) => {
+        const { data } = await db()
+          .from("collection_logs")
+          .select("finished_at")
+          .eq("provider", provider)
+          .eq("success", true)
+          .order("finished_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const at = (data?.finished_at as string | undefined) ?? null;
+        return { provider, at: at ? toKstIso(at) : null };
+      }),
+    ),
+  );
 }
 
 async function loadBriefing(date: string, now: Date): Promise<DailyBriefing> {

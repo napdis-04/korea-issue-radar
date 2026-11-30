@@ -59,6 +59,11 @@ export interface IssueRelation {
   label: string;
 }
 
+export interface CollectedAt {
+  provider: Provider;
+  at: string | null;
+}
+
 export interface DailyBriefing {
   date: string;
   headline: string;
@@ -67,6 +72,8 @@ export interface DailyBriefing {
   relations: IssueRelation[];
   /** 서버가 이 데이터를 만든 시각 (ISO, +09:00) */
   generatedAt: string;
+  /** 출처별 마지막 수집 성공 시각 (ISO, +09:00). 수집 기록이 없으면 null */
+  lastCollected?: CollectedAt[];
 }
 
 export interface MapBounds {

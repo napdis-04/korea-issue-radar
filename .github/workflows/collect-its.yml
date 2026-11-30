@@ -1,4 +1,6 @@
 # 국가교통정보센터 돌발상황 — 1시간에 1번 수집
+# ⚠️ 2026-11-30: ITS 서버가 GitHub 러너에서의 접속을 막아(fetch failed) 워크플로를 비활성화해 둠.
+#    국내 회선(이 PC 등)에서만 수집 가능. 다시 쓰려면 Actions 탭에서 Enable.
 # - 운영용 키의 월 호출 한도가 1,000건이라 5분 수집(collect.yml)과 분리한다. (24회 × 31일 = 744건)
 # - 키는 저장소 Settings > Secrets and variables > Actions 의 ITS_API_KEY.
 

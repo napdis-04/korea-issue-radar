@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
 import { formatDateLabel, formatTime } from "@/lib/format";
-import type { Category } from "@/lib/types";
+import { SOURCES } from "@/lib/sources";
+import type { Category, CollectedAt } from "@/lib/types";
 import { CategoryIcon, FlameIcon } from "./CategoryIcon";
 import type { ViewMode } from "./RadarApp";
 
@@ -17,8 +19,58 @@ interface Props {
   date: string;
   loadingDate: string | null;
   onDate: (d: string) => void;
-  generatedAt: string;
+  lastCollected?: CollectedAt[];
   refreshError: boolean;
+}
+
+/** 이보다 오래되면 "마지막 수집"을 주황색으로 표시 (수집 주기 5분 + 여유) */
+const STALE_MIN = 15;
+
+/** "2026-11-30T21:35:10+09:00" → "21:35" (오늘) / "11/29 21:35" (다른 날) */
+function collectedLabel(iso: string, nowMs: number): string {
+  const today = new Date(nowMs + 9 * 3600_000).toISOString().slice(0, 10);
+  const [, m, d] = iso.slice(0, 10).split("-");
+  return iso.slice(0, 10) === today ? formatTime(iso) : `${Number(m)}/${Number(d)} ${formatTime(iso)}`;
+}
+
+function LastCollected({ items, refreshError }: { items?: CollectedAt[]; refreshError: boolean }) {
+  // 몇 분 전인지 계산용 현재 시각 (1분마다 갱신)
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  // 재난문자·기상특보 중 가장 최근 수집 (도로 돌발은 1시간 주기라 기준에서 뺀다)
+  const main = (items ?? [])
+    .filter((c) => c.provider !== "its_incident" && c.at)
+    .map((c) => c.at!)
+    .sort()
+    .at(-1);
+  const minutes = main ? Math.max(0, Math.floor((nowMs - Date.parse(main)) / 60_000)) : null;
+  const stale = minutes !== null && minutes >= STALE_MIN;
+  const detail = [
+    ...(items ?? []).map((c) => `${SOURCES[c.provider].short}: ${c.at ? collectedLabel(c.at, nowMs) : "기록 없음"}`),
+    "",
+    "사이트를 보는 사람이 있으면 약 5분마다 새로 수집해요 (도로 돌발은 1시간마다).",
+  ].join("\n");
+
+  return (
+    <span
+      className={`hidden text-[13px] tabular-nums sm:inline ${refreshError ? "text-hot" : stale ? "text-[#a8620c]" : "text-mute"}`}
+      title={detail}
+    >
+      {refreshError ? "새로고침 실패 · " : ""}
+      {main ? (
+        <>
+          마지막 수집 {collectedLabel(main, nowMs)}
+          {stale && minutes !== null && <> ({minutes >= 60 ? `${Math.floor(minutes / 60)}시간 전` : `${minutes}분 전`})</>}
+        </>
+      ) : (
+        "수집 기록 없음"
+      )}
+    </span>
+  );
 }
 
 export default function TopBar(p: Props) {
@@ -125,9 +177,7 @@ export default function TopBar(p: Props) {
         {p.loadingDate ? (
           <span className="text-[13.5px] text-mute">불러오는 중…</span>
         ) : (
-          <span className={`hidden text-[13px] tabular-nums sm:inline ${p.refreshError ? "text-hot" : "text-mute"}`} title="2분마다 자동으로 새로 불러옵니다">
-            {p.refreshError ? "새로고침 실패 · " : ""}업데이트 {formatTime(p.generatedAt)}
-          </span>
+          <LastCollected items={p.lastCollected} refreshError={p.refreshError} />
         )}
       </div>
     </header>

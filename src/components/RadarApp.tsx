@@ -147,7 +147,7 @@ export default function RadarApp({ initialDates, initialBriefing }: { initialDat
         date={briefing.date}
         loadingDate={loadingDate}
         onDate={changeDate}
-        generatedAt={briefing.generatedAt}
+        lastCollected={briefing.lastCollected}
         refreshError={refreshError}
       />
       <div className="flex min-h-0 flex-1 flex-col gap-2 p-2 pt-0 md:flex-row md:gap-3 md:p-3 md:pt-0">

@@ -21,7 +21,8 @@ interface Plan {
 const PLANS: Plan[] = [
   { collector: "disaster", provider: "safetydata_sms", everyMs: 5 * 60_000 },
   { collector: "weather", provider: "kma_warning", everyMs: 5 * 60_000 },
-  { collector: "its", provider: "its_incident", everyMs: 60 * 60_000 },
+  // 도로 돌발(ITS)은 클라우드 서버(Vercel·GitHub)에서 접속이 막혀(fetch failed) 여기서는 수집하지 않는다.
+  // 2026-11-30 확인: 이 PC(국내 가정 회선)에서는 성공, Vercel 서울·GitHub 에서는 10초 후 연결 실패.
 ];
 
 /** 같은 서버 인스턴스에서는 1분에 한 번만 DB 를 확인한다 */
