@@ -31,12 +31,17 @@ export interface CollectOutput {
   skippedCount: number;
 }
 
+export interface CollectOptions {
+  /** 과거 데이터 채우기: 이 날짜(KST, YYYYMMDD)부터 조회. 없으면 평소처럼 전날부터 */
+  since?: string;
+}
+
 export interface Collector {
   provider: Provider;
   label: string;
   /** 이 수집기가 필요로 하는 서버 전용 환경 변수 */
   requiredEnv: string[];
-  collect(now: Date): Promise<CollectOutput>;
+  collect(now: Date, options?: CollectOptions): Promise<CollectOutput>;
 }
 
 export interface CollectorResult extends CollectOutput {

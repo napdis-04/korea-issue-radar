@@ -13,6 +13,8 @@ import { CollectorError, type Collector, type RawEvent } from "./types";
 const ENDPOINT = "https://www.safetydata.go.kr/V2/api/DSSP-IF-00247";
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
+/** 과거 데이터 채우기(--since)일 때 최대 페이지 (100건 × 50 = 5,000건) */
+const BACKFILL_MAX_PAGES = 50;
 
 const Envelope = z.object({
   header: z.object({
@@ -51,17 +53,18 @@ export const disasterCollector: Collector = {
   label: "긴급재난문자",
   requiredEnv: ["SAFETYDATA_SERVICE_KEY"],
 
-  async collect(now) {
+  async collect(now, options) {
     const key = requireEnv("SAFETYDATA_SERVICE_KEY");
     const collectedAt = now.toISOString();
     // 자정 직후 누락을 막기 위해 전날(KST)부터 조회
-    const fromDate = kstYmd(now, -1);
+    const fromDate = options?.since ?? kstYmd(now, -1);
+    const maxPages = options?.since ? BACKFILL_MAX_PAGES : MAX_PAGES;
 
     const events: RawEvent[] = [];
     let fetchedCount = 0;
     let skippedCount = 0;
 
-    for (let page = 1; page <= MAX_PAGES; page++) {
+    for (let page = 1; page <= maxPages; page++) {
       const url =
         `${ENDPOINT}?serviceKey=${encodeKey(key)}&returnType=json` +
         `&pageNo=${page}&numOfRows=${PAGE_SIZE}&crtDt=${fromDate}`;

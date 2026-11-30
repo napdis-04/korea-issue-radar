@@ -75,37 +75,59 @@ function xmlErrorMessage(text: string): string | null {
   return text.trim().slice(0, 200);
 }
 
+const BACKFILL_MAX_PAGES = 20;
+const MAX_LOOKBACK_DAYS = 6;
+
+/** 통보문 한 페이지. 데이터 없음(03)이면 null */
+async function fetchPage(key: string, page: number, from: string, to: string): Promise<{ items: unknown[]; totalCount: number } | null> {
+  const url =
+    `${ENDPOINT}?serviceKey=${encodeKey(key)}&dataType=JSON&pageNo=${page}&numOfRows=${PAGE_SIZE}` +
+    `&stnId=${STN_ID}&fromTmFc=${from}&toTmFc=${to}`;
+  const text = await fetchText(url);
+
+  const xmlErr = xmlErrorMessage(text);
+  if (xmlErr) throw new CollectorError(maskSecrets(`API 오류: ${xmlErr}`));
+
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new CollectorError(maskSecrets(`JSON 이 아닌 응답: ${text.trim().slice(0, 200)}`));
+  }
+  const parsed = Envelope.safeParse(json);
+  if (!parsed.success) throw new CollectorError(`응답 형식이 예상과 다릅니다: ${parsed.error.issues[0]?.message ?? ""}`);
+
+  const { header, body } = parsed.data.response;
+  if (header.resultCode === "03") return null;
+  if (header.resultCode !== "00") throw new CollectorError(`API 오류 ${header.resultCode}: ${header.resultMsg ?? ""}`);
+
+  const rawItems = body?.items && typeof body.items === "object" ? body.items.item : [];
+  const items = Array.isArray(rawItems) ? rawItems : rawItems ? [rawItems] : [];
+  return { items, totalCount: body?.totalCount ?? items.length };
+}
+
 export const weatherCollector: Collector = {
   provider: "kma_warning",
   label: "기상특보",
   requiredEnv: ["DATA_GO_KR_SERVICE_KEY"],
 
-  async collect(now) {
+  async collect(now, options) {
     const key = requireEnv("DATA_GO_KR_SERVICE_KEY");
     const collectedAt = now.toISOString();
-    const url =
-      `${ENDPOINT}?serviceKey=${encodeKey(key)}&dataType=JSON&pageNo=1&numOfRows=${PAGE_SIZE}` +
-      `&stnId=${STN_ID}&fromTmFc=${kstYmd(now, -1)}&toTmFc=${kstYmd(now)}`;
-    const text = await fetchText(url);
+    // 기상청 API 는 오늘 기준 6일 전까지만 조회된다 (그보다 이르면 오류 99) → 과거 채우기는 6일 전까지로 자른다
+    const earliest = kstYmd(now, -MAX_LOOKBACK_DAYS);
+    const from = options?.since ? (options.since < earliest ? earliest : options.since) : kstYmd(now, -1);
+    const maxPages = options?.since ? BACKFILL_MAX_PAGES : 1;
 
-    const xmlErr = xmlErrorMessage(text);
-    if (xmlErr) throw new CollectorError(maskSecrets(`API 오류: ${xmlErr}`));
-
-    let json: unknown;
-    try {
-      json = JSON.parse(text);
-    } catch {
-      throw new CollectorError(maskSecrets(`JSON 이 아닌 응답: ${text.trim().slice(0, 200)}`));
+    const items: unknown[] = [];
+    let totalCount = 0;
+    for (let page = 1; page <= maxPages; page++) {
+      const res = await fetchPage(key, page, from, kstYmd(now));
+      if (!res) break; // NO_DATA
+      items.push(...res.items);
+      totalCount = res.totalCount;
+      if (items.length >= totalCount || res.items.length < PAGE_SIZE) break;
     }
-    const parsed = Envelope.safeParse(json);
-    if (!parsed.success) throw new CollectorError(`응답 형식이 예상과 다릅니다: ${parsed.error.issues[0]?.message ?? ""}`);
-
-    const { header, body } = parsed.data.response;
-    if (header.resultCode === "03") return { events: [], fetchedCount: 0, skippedCount: 0 }; // NO_DATA
-    if (header.resultCode !== "00") throw new CollectorError(`API 오류 ${header.resultCode}: ${header.resultMsg ?? ""}`);
-
-    const rawItems = body?.items && typeof body.items === "object" ? body.items.item : [];
-    const items = Array.isArray(rawItems) ? rawItems : rawItems ? [rawItems] : [];
 
     const events: RawEvent[] = [];
     let skippedCount = 0;
@@ -133,9 +155,9 @@ export const weatherCollector: Collector = {
       });
     }
 
-    if (body?.totalCount && body.totalCount > PAGE_SIZE) {
-      // 하루 통보문이 100건을 넘는 경우는 드물지만, 넘으면 로그에서 알 수 있게 남긴다
-      console.warn(`[kma_warning] totalCount ${body.totalCount} > ${PAGE_SIZE}, 첫 페이지만 수집`);
+    if (totalCount > items.length) {
+      // 평소(하루치)에 100건을 넘는 경우는 드물지만, 넘으면 로그에서 알 수 있게 남긴다
+      console.warn(`[kma_warning] totalCount ${totalCount} > 받은 ${items.length}건`);
     }
     return { events, fetchedCount: items.length, skippedCount };
   },

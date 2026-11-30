@@ -3,6 +3,7 @@
 //   npm run collect -- disaster weather     → 일부만
 //   npm run collect -- traffic --dry-run    → 저장 없이 연결·정규화만 확인
 //   --trigger=schedule                      → GitHub Actions 에서 사용
+//   --since=20261101                        → 과거 데이터 채우기 (그 날짜부터 조회, 이미 있는 건 갱신만)
 // 하나라도 실패하면 종료 코드 1 (Actions 화면에 실패로 표시됨)
 
 import { randomUUID } from "node:crypto";
@@ -14,6 +15,11 @@ async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
   const trigger = (args.find((a) => a.startsWith("--trigger="))?.split("=")[1] ?? "manual") as Trigger;
+  const since = args.find((a) => a.startsWith("--since="))?.split("=")[1];
+  if (since !== undefined && !/^\d{8}$/.test(since)) {
+    console.error("--since 는 YYYYMMDD 형식이어야 합니다 (예: --since=20261101)");
+    process.exit(2);
+  }
   const names = args.filter((a) => !a.startsWith("--"));
   const unknown = names.filter((n) => !COLLECTORS[n]);
   if (unknown.length) {
@@ -30,9 +36,9 @@ async function main() {
 
   const runId = randomUUID();
   const now = new Date();
-  console.log(`[collect] run=${runId.slice(0, 8)} trigger=${trigger}${dryRun ? " (dry-run)" : ""} ${now.toISOString()}`);
+  console.log(`[collect] run=${runId.slice(0, 8)} trigger=${trigger}${since ? ` since=${since}` : ""}${dryRun ? " (dry-run)" : ""} ${now.toISOString()}`);
 
-  const results = await Promise.all(targets.map((c) => runCollector(c, now)));
+  const results = await Promise.all(targets.map((c) => runCollector(c, now, since ? { since } : undefined)));
   let failed = 0;
 
   for (const r of results) {

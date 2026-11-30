@@ -3,7 +3,7 @@ import { disasterCollector } from "./disaster";
 import { maskSecrets } from "./http";
 import { trafficCollector } from "./traffic";
 import { weatherCollector } from "./weather";
-import type { Collector, CollectorResult, Provider } from "./types";
+import type { CollectOptions, Collector, CollectorResult, Provider } from "./types";
 
 export const COLLECTORS: Record<string, Collector> = {
   disaster: disasterCollector,
@@ -16,11 +16,11 @@ export const PROVIDER_LABEL: Record<Provider, string> = Object.fromEntries(
 ) as Record<Provider, string>;
 
 /** 수집기 하나 실행. 예외는 결과 객체로 바꿔 다른 수집기에 영향을 주지 않는다. */
-export async function runCollector(c: Collector, now = new Date()): Promise<CollectorResult> {
+export async function runCollector(c: Collector, now = new Date(), options?: CollectOptions): Promise<CollectorResult> {
   const started = Date.now();
   const base = { provider: c.provider, label: c.label, startedAt: new Date(started).toISOString() };
   try {
-    const out = await c.collect(now);
+    const out = await c.collect(now, options);
     return {
       ...base,
       ...out,
@@ -45,4 +45,4 @@ export async function runCollector(c: Collector, now = new Date()): Promise<Coll
   }
 }
 
-export type { Collector, CollectorResult, Provider, RawEvent } from "./types";
+export type { CollectOptions, Collector, CollectorResult, Provider, RawEvent } from "./types";

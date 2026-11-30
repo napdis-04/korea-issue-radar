@@ -259,3 +259,11 @@ npm run dev      # http://localhost:3000
 - 배포 방법(현재): 이 PC에서 `vercel deploy --prod` (CLI 68, `%APPDATA%\npm`). `.vercelignore` 로 `.env*` 업로드 차단.
 - GitHub 자동 배포는 아직 미연결: Vercel GitHub App 에 저장소 접근 허용 후 `vercel git connect`.
 - Claude Code 용 `vercel-plugin` 설치됨 (재시작 후 `/mcp` 에서 vercel 인증 시 MCP 사용 가능).
+
+## 17. 과거 데이터 채우기 (2026-11-30)
+
+- `npm run collect -- disaster weather --since=YYYYMMDD` 추가. 이미 있는 건 갱신만 (중복 없음).
+- 실행 결과: 재난문자 11/1~ 504건 (신규 478), 기상특보 44건 신규.
+- **기상특보 API 는 오늘 기준 6일 전까지만 조회 가능** (그 이전 요청은 오류 99) → 수집기가 자동으로 6일 전으로 자름. 그래서 11/24 이전 날짜는 재난문자만 있음.
+- 재난문자 과거 채우기는 최대 5,000건(50페이지).
+- 같은 날 GitHub ↔ Vercel 자동 배포 연결 완료 (`vercel git connect`). `master` push → 자동 배포.
