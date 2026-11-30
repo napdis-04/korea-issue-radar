@@ -13,6 +13,24 @@ const MAX_DAYS = 60;
 
 export class DataUnavailableError extends Error {}
 
+// ── 짧은 메모리 캐시 ──
+// 공개 사이트에서 방문자가 몰려도 DB 조회는 서버 인스턴스당 짧은 간격에 한 번만 한다.
+// 수집 주기가 5분이라 1분 캐시는 체감 지연이 없다. 지난 날짜는 바뀔 일이 적어 더 오래 둔다.
+const TODAY_TTL_MS = 60_000;
+const PAST_TTL_MS = 10 * 60_000;
+const cache = new Map<string, { at: number; value: Promise<unknown> }>();
+
+function cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const hit = cache.get(key);
+  if (hit && now - hit.at < ttl) return hit.value as Promise<T>;
+  const value = load();
+  cache.set(key, { at: now, value });
+  value.catch(() => cache.delete(key)); // 실패는 캐시하지 않는다
+  if (cache.size > 100) cache.delete(cache.keys().next().value!);
+  return value;
+}
+
 function db() {
   const client = getSupabase();
   if (!client) throw new DataUnavailableError("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 가 설정되지 않았습니다.");
@@ -20,7 +38,11 @@ function db() {
 }
 
 /** 데이터가 있는 가장 이른 날부터 오늘(KST)까지, 최신순 */
-export async function getAvailableDates(now = new Date()): Promise<string[]> {
+export function getAvailableDates(now = new Date()): Promise<string[]> {
+  return cached(`dates:${kstDate(now)}`, TODAY_TTL_MS, () => loadDates(now));
+}
+
+async function loadDates(now: Date): Promise<string[]> {
   const { data, error } = await db()
     .from("raw_events")
     .select("published_at")
@@ -42,7 +64,12 @@ export async function getAvailableDates(now = new Date()): Promise<string[]> {
   return dates;
 }
 
-export async function getBriefing(date: string, now = new Date()): Promise<DailyBriefing> {
+export function getBriefing(date: string, now = new Date()): Promise<DailyBriefing> {
+  const ttl = date === kstDate(now) ? TODAY_TTL_MS : PAST_TTL_MS;
+  return cached(`briefing:${date}`, ttl, () => loadBriefing(date, now));
+}
+
+async function loadBriefing(date: string, now: Date): Promise<DailyBriefing> {
   const { from, to } = kstDayRange(date);
   const rows: RawEventRow[] = [];
   for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {

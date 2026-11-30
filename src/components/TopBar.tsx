@@ -27,7 +27,7 @@ export default function TopBar(p: Props) {
   const newer = p.dates[idx - 1];
 
   return (
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
+    <header className="flex flex-wrap items-center gap-x-5 gap-y-2 px-3 py-2.5 md:px-4 md:py-3">
       {/* 로고 */}
       <div className="flex items-center gap-2.5">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy">
@@ -40,7 +40,7 @@ export default function TopBar(p: Props) {
         </div>
         <div className="leading-tight">
           <div className="text-[15px] font-extrabold tracking-tight text-navy">KOREA ISSUE RADAR</div>
-          <div className="flex items-center gap-1.5 text-[11px] text-mute">
+          <div className="hidden items-center gap-1.5 text-[11px] text-mute sm:flex">
             <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-hot" />
             실시간 재난·안전 이슈 지도
             <span className="ml-1 rounded bg-navy/[0.07] px-1.5 py-px font-semibold text-ink-2">공식 데이터</span>
@@ -70,14 +70,14 @@ export default function TopBar(p: Props) {
       </div>
 
       {/* 카테고리 필터 */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="thin-scroll order-last -mx-1 flex w-full items-center gap-1.5 overflow-x-auto px-1 pb-0.5 lg:order-none lg:mx-0 lg:w-auto lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0">
         {CATEGORY_ORDER.map((c) => {
           const on = p.activeCats.has(c);
           return (
             <button
               key={c}
               onClick={() => p.onToggleCat(c)}
-              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium transition ${
+              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium transition ${
                 on ? "border-line bg-panel text-ink shadow-sm" : "border-transparent bg-transparent text-mute/70 line-through"
               }`}
               title={CATEGORIES[c].label}
@@ -89,7 +89,7 @@ export default function TopBar(p: Props) {
         })}
       </div>
 
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-2 md:gap-3">
         {/* 핫이슈 토글 */}
         <button
           onClick={() => p.onHotOnly(!p.hotOnly)}
@@ -99,7 +99,7 @@ export default function TopBar(p: Props) {
           aria-pressed={p.hotOnly}
         >
           <FlameIcon size={14} className={p.hotOnly ? "text-white" : "text-hot"} />
-          핫이슈만 <span className={`text-[11px] font-medium ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
+          핫이슈만 <span className={`hidden text-[11px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
         </button>
 
         {/* 날짜 아카이브 */}
@@ -125,7 +125,7 @@ export default function TopBar(p: Props) {
         {p.loadingDate ? (
           <span className="text-[12px] text-mute">불러오는 중…</span>
         ) : (
-          <span className={`text-[11.5px] tabular-nums ${p.refreshError ? "text-hot" : "text-mute"}`} title="2분마다 자동으로 새로 불러옵니다">
+          <span className={`hidden text-[11.5px] tabular-nums sm:inline ${p.refreshError ? "text-hot" : "text-mute"}`} title="2분마다 자동으로 새로 불러옵니다">
             {p.refreshError ? "새로고침 실패 · " : ""}업데이트 {formatTime(p.generatedAt)}
           </span>
         )}

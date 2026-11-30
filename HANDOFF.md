@@ -244,3 +244,10 @@ npm run dev      # http://localhost:3000
 - 마인드맵은 분류별 중요도 상위 8건만 그림 (많으면 겹침). 인과관계 화살표는 AI 단계에서.
 - 과거 아카이브 채우기: 재난문자 API 는 `crtDt` 로 과거 조회 가능 (11월 1일~ 약 500건) → 한 번 가져오기(backfill) 하면 날짜 선택이 풍부해짐. 승인 후 진행.
 - 배포(Vercel) 전 `next build` 확인 필요.
+
+## 15. 인터넷 공개 준비 (2026-11-30, 사용자 부재 중 진행)
+
+- 배포 절차는 `DEPLOY.md` (Vercel 가입·GitHub 연결·환경 변수 입력은 사용자 승인/직접 입력 필요라 남겨둠).
+- 해둔 것: DB 조회 메모리 캐시(오늘 60초·지난 날 10분, `src/lib/briefing.ts`), `vercel.json` 서울 리전, 보안 헤더(`next.config.ts`), `src/app/error.tsx`(`retry` 사용 — Next 16 방식), 메타데이터·viewport, 모바일 레이아웃(지도 위/타임라인 아래, 카테고리 칩 가로 스크롤), 개발용 OSM 안내 문구는 development 에서만 표시.
+- 확인: `next build` 통과, `next start` 로 운영 모드 확인 (헤더 적용, `/api/admin/collector-status` 토큰 없으면 401).
+- Vercel 에는 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` 만 필수. 수집 키는 GitHub Actions 쪽에만 있으면 됨.

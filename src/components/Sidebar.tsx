@@ -34,7 +34,7 @@ export default function Sidebar(p: Props) {
   }, [p.selected]);
 
   return (
-    <aside className="flex w-[380px] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
+    <aside className="flex h-[52%] w-full shrink-0 flex-col md:h-auto md:w-[380px] overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
       {/* 헤더 */}
       <div className="border-b border-line-soft px-4 pb-3 pt-3.5">
         <div className="flex items-center justify-between">

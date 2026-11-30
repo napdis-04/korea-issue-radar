@@ -150,8 +150,8 @@ export default function RadarApp({ initialDates, initialBriefing }: { initialDat
         generatedAt={briefing.generatedAt}
         refreshError={refreshError}
       />
-      <div className="flex min-h-0 flex-1 gap-3 p-3 pt-0">
-        <main className="relative min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-panel-2 shadow-sm">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 p-2 pt-0 md:flex-row md:gap-3 md:p-3 md:pt-0">
+        <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-panel-2 shadow-sm">
           {view === "map" ? (
             <MapView issues={visibleIssues} selectedId={selectedId} onSelect={setSelectedId} onBounds={setBounds} />
           ) : (
