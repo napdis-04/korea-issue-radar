@@ -2,7 +2,7 @@
 // - 재난문자·기상특보 분류/점수, 지역 좌표, 같은 사건 묶기 — 실제 문자 문구를 바탕으로 한 샘플
 
 import assert from "node:assert/strict";
-import { buildBriefing, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
+import { buildBriefing, classifyEarthquake, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
 import { locateRegion, locateWarningAreas, representativePoint } from "@/lib/regions";
 
 let passed = 0;
@@ -103,6 +103,61 @@ test("브리핑 변환: 같은 사건 묶기·원문 보존·날짜 범위", () 
   assert.equal(b.issues.find((i) => i.kind === "산불")!.preventive, true);
   assert.ok(!b.headline.includes("예방"), "헤드라인은 예방 문자 제외하고 셈");
   assert.deepEqual(kstDayRange("2026-11-29"), { from: "2026-11-28T15:00:00.000Z", to: "2026-11-29T15:00:00.000Z" });
+});
+
+test("지진: 국내·국외 구분과 규모별 점수", () => {
+  assert.equal(classifyEarthquake(4.2, true).score, 8.5, "국내 4.0 이상 핫이슈");
+  assert.equal(classifyEarthquake(2.3, true).score, 4.5);
+  assert.ok(classifyEarthquake(6.5, false).score < 8.5, "국외는 핫이슈 아님");
+  const row = (id: string, lat: number | null, lng: number | null, mt: string, loc: string): RawEventRow => ({
+    id,
+    provider: "kma_earthquake",
+    external_id: id,
+    title: "",
+    content: null,
+    published_at: "2026-11-29T01:20:00Z",
+    location_name: loc,
+    latitude: lat,
+    longitude: lng,
+    raw_payload: { tmFc: "202611291020", tmEqk: "20261129101530", mt, loc, inT: "III", lat, lon: lng },
+  });
+  const b = buildBriefing(
+    "2026-11-29",
+    [row("a", 35.8, 129.2, "3.1", "경북 경주시 남남서쪽 9km"), row("b", null, null, "6.8", "일본 홋카이도 남쪽 해역")],
+    NOW,
+  );
+  const dom = b.issues.find((i) => i.id === "eqk-a")!;
+  assert.deepEqual([dom.score, dom.location?.lat, dom.title], [6.5, 35.8, "규모 3.1 지진 · 경북 경주시 남남서쪽 9km"]);
+  assert.ok(dom.messages[0].text.includes("11월 29일 10:15:30"), "발생시각 표시");
+  const abroad = b.issues.find((i) => i.id === "eqk-b")!;
+  assert.equal(abroad.location, null, "국외 지진은 지도에 안 찍음");
+  assert.ok(b.headline.includes("국내 지진 1건"));
+});
+
+test("도로 돌발: 공사·정체는 빼고 사고·재난만", () => {
+  assert.equal(classifyIncident("공사", "시설물보수작업"), null);
+  assert.equal(classifyIncident("기타", "이벤트/홍보"), null);
+  assert.equal(classifyIncident("기타돌발", "차량증가/정체"), null);
+  assert.equal(classifyIncident("교통사고", "화재사고")!.score, 6.5);
+  assert.equal(classifyIncident("재난", "땅꺼짐")!.score, 6.5);
+  assert.equal(classifyIncident("기타돌발", "고장")!.category, "rally");
+  const row = (id: string, eventType: string, detail: string): RawEventRow => ({
+    id,
+    provider: "its_incident",
+    external_id: id,
+    title: "",
+    content: null,
+    published_at: "2026-11-30T09:31:00Z",
+    location_name: "고속도로 경부선",
+    latitude: 36.08,
+    longitude: 127.1,
+    raw_payload: { type: "고속도로", eventType, eventDetailType: detail, roadName: "경부선", message: "1차로 사고 처리 중", roadDrcType: "서울방향" },
+  });
+  const b = buildBriefing("2026-11-30", [row("a", "교통사고", "사고"), row("b", "공사", "작업")], NOW);
+  assert.equal(b.issues.length, 1, "공사는 화면에서 제외");
+  assert.equal(b.issues[0].title, "고속도로 경부선 교통사고");
+  assert.ok(b.issues[0].messages[0].text.includes("서울방향"));
+  assert.ok(b.headline.includes("도로 사고·돌발 1건"));
 });
 
 console.log(`\n화면 변환 ${passed}개 통과${process.exitCode ? " (실패 있음)" : ""}`);

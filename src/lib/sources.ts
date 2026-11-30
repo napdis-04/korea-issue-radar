@@ -23,6 +23,18 @@ export const SOURCES: Record<Provider, SourceMeta> = {
     license: "공공누리 제1유형(출처표시)",
     url: "https://www.data.go.kr",
   },
+  kma_earthquake: {
+    short: "지진정보",
+    credit: "기상청 「지진정보 조회서비스」 · 공공데이터포털",
+    license: "이용허락범위 제한 없음 (출처: 기상청)",
+    url: "https://www.data.go.kr/data/15000420/openapi.do",
+  },
+  its_incident: {
+    short: "도로 돌발",
+    credit: "국토교통부 국가교통정보센터 「돌발상황정보」",
+    license: "국가교통정보센터 오픈데이터 (출처 표시)",
+    url: "https://www.its.go.kr/opendata/",
+  },
 };
 
 export const BOUNDARY_CREDIT = "지역 위치: 통계청 SGIS 행정동 경계(공공누리 제1유형) · vuski/admdongkor (CC BY 4.0)";

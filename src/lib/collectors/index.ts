@@ -1,5 +1,7 @@
 import { latestIso } from "../time";
 import { disasterCollector } from "./disaster";
+import { earthquakeCollector } from "./earthquake";
+import { itsCollector } from "./its";
 import { maskSecrets } from "./http";
 import { trafficCollector } from "./traffic";
 import { weatherCollector } from "./weather";
@@ -9,6 +11,8 @@ export const COLLECTORS: Record<string, Collector> = {
   disaster: disasterCollector,
   traffic: trafficCollector,
   weather: weatherCollector,
+  earthquake: earthquakeCollector,
+  its: itsCollector,
 };
 
 export const PROVIDER_LABEL: Record<Provider, string> = Object.fromEntries(

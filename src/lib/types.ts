@@ -2,7 +2,7 @@
 
 export type Category = "disaster" | "rally" | "security" | "economy" | "politics";
 
-export type Provider = "safetydata_sms" | "kma_warning";
+export type Provider = "safetydata_sms" | "kma_warning" | "kma_earthquake" | "its_incident";
 
 export interface IssueLocation {
   /** 지도에 표시할 지역 이름 (예: "경북 경산시 진량읍") */

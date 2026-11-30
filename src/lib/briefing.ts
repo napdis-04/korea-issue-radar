@@ -5,7 +5,9 @@ import { buildBriefing, kstDate, kstDayRange, type RawEventRow } from "./officia
 import { getSupabase } from "./store";
 import type { DailyBriefing } from "./types";
 
-const PROVIDERS = ["safetydata_sms", "kma_warning"];
+const PROVIDERS = ["safetydata_sms", "kma_warning", "kma_earthquake", "its_incident"];
+/** 날짜 목록 계산용. 도로 돌발은 몇 달 전에 시작한 장기 공사가 섞여 있어 제외한다 */
+const DATE_PROVIDERS = ["safetydata_sms", "kma_warning", "kma_earthquake"];
 const PAGE = 1000;
 const MAX_ROWS = 5000;
 /** 날짜 선택 목록에 보여줄 최대 일수 */
@@ -46,7 +48,7 @@ async function loadDates(now: Date): Promise<string[]> {
   const { data, error } = await db()
     .from("raw_events")
     .select("published_at")
-    .in("provider", PROVIDERS)
+    .in("provider", DATE_PROVIDERS)
     .not("published_at", "is", null)
     .order("published_at", { ascending: true })
     .limit(1);
@@ -75,7 +77,7 @@ async function loadBriefing(date: string, now: Date): Promise<DailyBriefing> {
   for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
     const { data, error } = await db()
       .from("raw_events")
-      .select("id, provider, external_id, title, content, published_at, location_name, raw_payload")
+      .select("id, provider, external_id, title, content, published_at, location_name, latitude, longitude, raw_payload")
       .in("provider", PROVIDERS)
       .gte("published_at", from)
       .lt("published_at", to)

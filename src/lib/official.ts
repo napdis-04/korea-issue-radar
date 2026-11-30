@@ -12,6 +12,8 @@ export interface RawEventRow {
   content: string | null;
   published_at: string | null;
   location_name: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   raw_payload: Record<string, unknown>;
 }
 
@@ -310,6 +312,127 @@ function warningIssues(rows: RawEventRow[], date: string): Issue[] {
     });
 }
 
+// ── 지진 ──────────────────────────────────────────────────
+/** 규모·국내외에 따른 점수. 국내 규모 4.0 이상은 핫이슈(8.5+) */
+export function classifyEarthquake(mt: number | null, domestic: boolean): { score: number; level: string } {
+  const m = mt ?? 0;
+  if (!domestic) return m >= 7 ? { score: 6.0, level: "국외" } : { score: 3.0, level: "국외" };
+  if (m >= 5) return { score: 9.5, level: "규모 5.0+" };
+  if (m >= 4) return { score: 8.5, level: "규모 4.0+" };
+  if (m >= 3) return { score: 6.5, level: "규모 3.0+" };
+  return { score: 4.5, level: "규모 3.0 미만" };
+}
+
+function earthquakeIssues(rows: RawEventRow[], date: string): Issue[] {
+  return rows
+    .filter((r) => r.published_at)
+    .map((row) => {
+      const p = row.raw_payload;
+      const mtNum = Number(p.mt);
+      const mt = p.mt !== undefined && p.mt !== "" && Number.isFinite(mtNum) ? mtNum : null;
+      const lat = row.latitude ?? null;
+      const lng = row.longitude ?? null;
+      const domestic = lat !== null && lng !== null;
+      const cls = classifyEarthquake(mt, domestic);
+      const loc = str(p.loc) || row.location_name || "위치 미상";
+      const label = domestic ? loc : `국외 · ${loc}`;
+      const sentAt = toKstIso(row.published_at!);
+      const occurred = parseKstLoose(p.tmEqk);
+      const lines = [
+        `[발생시각] ${occurred ?? "-"}`,
+        `[진앙] ${loc}${lat !== null && lng !== null ? ` (${lat.toFixed(2)}, ${lng.toFixed(2)})` : ""}`,
+        `[규모] ${mt !== null ? mt.toFixed(1) : "-"}`,
+        str(p.inT) && `[최대진도] ${str(p.inT)}`,
+        str(p.dep) && `[깊이] ${str(p.dep)}km`,
+        str(p.rem) && `[참고] ${str(p.rem)}`,
+      ].filter(Boolean);
+      return {
+        id: `eqk-${row.external_id}`,
+        date,
+        title: `${mt !== null ? `규모 ${mt.toFixed(1)} ` : ""}지진 · ${loc}`,
+        category: "disaster",
+        score: cls.score,
+        provider: "kma_earthquake",
+        level: cls.level,
+        kind: "지진",
+        preventive: false,
+        test: false,
+        resolved: false,
+        regionLabel: label,
+        location: domestic ? { name: loc, lat: lat!, lng: lng! } : null,
+        publishedAt: sentAt,
+        messages: [{ id: row.id, sentAt, level: "지진정보", region: loc, text: lines.join("\n") }],
+      } satisfies Issue;
+    });
+}
+
+// ── 도로 돌발상황 (국가교통정보센터) ─────────────────────────
+/**
+ * 화면에 보여줄 돌발상황만 고르고 점수를 매긴다. null 이면 화면에서 제외.
+ * 공사·영업중단 같은 장기 안내(전체의 약 70%)는 지도를 덮어버려서 뺀다.
+ */
+export function classifyIncident(eventType: string, detail: string): { score: number; category: Category; kind: string } | null {
+  const d = detail || eventType;
+  if (eventType === "공사" || eventType === "기타") return null;
+  if (eventType === "교통사고") return { score: /화재|다중|전복|사망/.test(d) ? 6.5 : 5.5, category: "disaster", kind: `교통사고${detail && detail !== "사고" ? `(${detail})` : ""}` };
+  if (eventType === "재난") return { score: /땅꺼짐|싱크홀|붕괴|침수|산사태/.test(d) ? 6.5 : 4.0, category: "disaster", kind: `도로 ${d}` };
+  if (eventType === "기상") return { score: 4.0, category: "disaster", kind: `도로 ${d}` };
+  if (eventType === "기타돌발") {
+    if (/정체|차량증가/.test(d)) return null; // 일상 정체는 이슈가 아님
+    return { score: /낙하물|역주행/.test(d) ? 4.5 : 3.5, category: "rally", kind: d.split("/")[0] || "돌발" };
+  }
+  return { score: 3.5, category: "rally", kind: d };
+}
+
+function incidentIssues(rows: RawEventRow[], date: string): Issue[] {
+  const out: Issue[] = [];
+  for (const row of rows) {
+    if (!row.published_at) continue;
+    const p = row.raw_payload;
+    const eventType = str(p.eventType);
+    const detail = str(p.eventDetailType);
+    const cls = classifyIncident(eventType, detail);
+    if (!cls) continue;
+    const road = [str(p.type), str(p.roadName)].filter(Boolean).join(" ") || "도로";
+    const lat = row.latitude ?? null;
+    const lng = row.longitude ?? null;
+    const sentAt = toKstIso(row.published_at);
+    const text = [
+      str(p.message) || `${eventType} ${detail}`.trim(),
+      str(p.roadDrcType) && `[방향] ${str(p.roadDrcType)}`,
+      str(p.lanesBlocked) && `[차단 차로] ${str(p.lanesBlocked)}`,
+      str(p.endDate) && `[종료 예정] ${parseKstLoose(p.endDate) ?? str(p.endDate)}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    out.push({
+      id: `its-${row.id}`,
+      date,
+      title: `${road} ${cls.kind}`,
+      category: cls.category,
+      score: cls.score,
+      provider: "its_incident",
+      level: eventType,
+      kind: cls.kind,
+      preventive: false,
+      test: false,
+      resolved: false,
+      regionLabel: road,
+      location: lat !== null && lng !== null ? { name: road, lat, lng } : null,
+      publishedAt: sentAt,
+      messages: [{ id: row.id, sentAt, level: "도로 돌발", region: road, text }],
+    });
+  }
+  return out;
+}
+
+/** "20261130101530" → "11월 30일 10:15:30" (KST 원문 그대로 표시용) */
+function parseKstLoose(v: unknown): string | null {
+  const s = str(v).replace(/\D/g, "");
+  if (s.length < 12) return null;
+  return `${Number(s.slice(4, 6))}월 ${Number(s.slice(6, 8))}일 ${s.slice(8, 10)}:${s.slice(10, 12)}${s.length >= 14 ? `:${s.slice(12, 14)}` : ""}`;
+}
+
 function makeHeadline(issues: Issue[]): string {
   const visible = issues.filter((i) => !i.preventive);
   if (visible.length === 0) return "아직 수집된 재난문자·기상특보가 없습니다.";
@@ -317,10 +440,14 @@ function makeHeadline(issues: Issue[]): string {
   const urgent = sms.filter((i) => (i.level === "위급재난" || i.level === "긴급재난") && !i.test).length;
   const kma = visible.filter((i) => i.provider === "kma_warning");
   const warnings = kma.filter((i) => i.level === "경보").length;
+  const quakes = visible.filter((i) => i.provider === "kma_earthquake" && i.location).length;
+  const roads = visible.filter((i) => i.provider === "its_incident").length;
   const parts = [
+    quakes && `국내 지진 ${quakes}건`,
     urgent && `위급·긴급재난 ${urgent}건`,
     sms.length - urgent && `안전안내 ${sms.length - urgent}건`,
     kma.length && `기상특보 ${kma.length}건${warnings ? `(경보 ${warnings})` : ""}`,
+    roads && `도로 사고·돌발 ${roads}건`,
   ].filter(Boolean);
   return parts.join(" · ");
 }
@@ -329,6 +456,8 @@ export function buildBriefing(date: string, rows: RawEventRow[], now: Date): Dai
   const issues = [
     ...smsIssues(rows.filter((r) => r.provider === "safetydata_sms"), date),
     ...warningIssues(rows.filter((r) => r.provider === "kma_warning"), date),
+    ...earthquakeIssues(rows.filter((r) => r.provider === "kma_earthquake"), date),
+    ...incidentIssues(rows.filter((r) => r.provider === "its_incident"), date),
   ].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   return { date, headline: makeHeadline(issues), issues, relations: [], generatedAt: toKstIso(now.toISOString()) };
 }

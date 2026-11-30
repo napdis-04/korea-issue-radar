@@ -267,3 +267,19 @@ npm run dev      # http://localhost:3000
 - **기상특보 API 는 오늘 기준 6일 전까지만 조회 가능** (그 이전 요청은 오류 99) → 수집기가 자동으로 6일 전으로 자름. 그래서 11/24 이전 날짜는 재난문자만 있음.
 - 재난문자 과거 채우기는 최대 5,000건(50페이지).
 - 같은 날 GitHub ↔ Vercel 자동 배포 연결 완료 (`vercel git connect`). `master` push → 자동 배포.
+
+## 18. 지진·도로 돌발상황 추가 (2026-11-30)
+
+### 도로 돌발상황 (국가교통정보센터 ITS) — 운영 중
+- 키: `ITS_API_KEY` (its.go.kr 오픈데이터, **월 1,000건 운영용**, 서비스 "돌발상황정보"). GitHub Secret 등록됨.
+- `src/lib/collectors/its.ts` → `https://openapi.its.go.kr:9443/eventInfo` 전국 범위 1회 호출 = 전국 진행 중 돌발상황 전체(약 150건). 재시도 안 함(한도 보호).
+- 별도 워크플로 `.github/workflows/collect-its.yml` 매시 23분 (월 744건). 5분 수집과 분리.
+- 화면: 공사·영업중단 안내·일상 정체는 제외(전체의 약 70%). 교통사고 5.5(화재·전복 6.5), 땅꺼짐 등 재난 6.5, 강풍·기상 4.0, 고장 3.5(집회/교통), 낙하물 4.5.
+- 장기 공사가 몇 달 전 날짜로 들어오므로 날짜 목록 계산에서는 ITS 제외 (`DATE_PROVIDERS`).
+- DB: `0004_its_incident.sql` 실행 완료 (Supabase SQL Editor).
+
+### 지진 (기상청 지진정보 조회서비스) — 코드 준비, API 동기화 대기
+- 공공데이터포털 활용신청 승인 완료, 키는 `DATA_GO_KR_SERVICE_KEY` 와 동일 (`EARTHQUAKE_SERVICE_KEY` 비우면 자동 사용).
+- 2026-11-30 기준 호출 시 아직 "등록되지 않은 서비스키"(동기화 대기). `0003_kma_earthquake.sql` 실행 완료.
+- `src/lib/collectors/earthquake.ts` 는 공식 문서 필드 기준 → **실제 응답 받은 뒤 확인하고 collect.yml 에 `earthquake` 추가**할 것.
+- 점수: 국내 규모 5.0+ 9.5, 4.0+ 8.5, 3.0+ 6.5, 그 미만 4.5 / 국외 3.0 (7.0+ 6.0, 지도 표시 안 함).

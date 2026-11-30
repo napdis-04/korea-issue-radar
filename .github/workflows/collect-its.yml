@@ -1,0 +1,38 @@
+# 국가교통정보센터 돌발상황 — 1시간에 1번 수집
+# - 운영용 키의 월 호출 한도가 1,000건이라 5분 수집(collect.yml)과 분리한다. (24회 × 31일 = 744건)
+# - 키는 저장소 Settings > Secrets and variables > Actions 의 ITS_API_KEY.
+
+name: collect-road-incidents
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: collect-road-incidents
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Collect (road incidents)
+        run: npm run collect -- its --trigger=schedule
+        env:
+          ITS_API_KEY: ${{ secrets.ITS_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
