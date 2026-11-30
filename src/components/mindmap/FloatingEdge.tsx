@@ -41,12 +41,26 @@ export default function FloatingEdge({ id, source, target, markerEnd, data }: Ed
     const dx = p2.x - p1.x;
     const dy = p2.y - p1.y;
     const len = Math.hypot(dx, dy) || 1;
-    const bend = Math.min(80, len * 0.22);
-    const cx = lx - (dy / len) * bend;
-    const cy = ly + (dx / len) * bend;
+    // 기본은 살짝 휘게. 다른 분류끼리 이어져 직선이 가운데 브리핑 상자(원점)를 지나면, 상자를 피해 바깥쪽으로 크게 돌린다
+    let nx = -dy / len;
+    let ny = dx / len;
+    let bend = Math.min(80, len * 0.22);
+    const nearCenter = Math.hypot(lx, ly) < 260;
+    if (nearCenter) {
+      if (nx * lx + ny * ly < 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+      // 이차 곡선의 꼭짓점은 제어점까지 거리의 절반만큼 나가므로 2배로 잡는다
+      bend = Math.max(2 * (300 - (nx * lx + ny * ly)), len * 0.35);
+    }
+    const cx = lx + nx * bend;
+    const cy = ly + ny * bend;
     path = `M ${p1.x},${p1.y} Q ${cx},${cy} ${p2.x},${p2.y}`;
-    lx = 0.25 * p1.x + 0.5 * cx + 0.25 * p2.x;
-    ly = 0.25 * p1.y + 0.5 * cy + 0.25 * p2.y;
+    // 라벨은 선이 시작하는 쪽(곡선의 20% 지점)에 둔다 — 가운데는 다른 상자와 겹치기 쉽다
+    const t = 0.2;
+    lx = (1 - t) * (1 - t) * p1.x + 2 * (1 - t) * t * cx + t * t * p2.x;
+    ly = (1 - t) * (1 - t) * p1.y + 2 * (1 - t) * t * cy + t * t * p2.y;
   } else {
     path = `M ${p1.x},${p1.y} L ${p2.x},${p2.y}`;
   }
@@ -70,7 +84,7 @@ export default function FloatingEdge({ id, source, target, markerEnd, data }: Ed
             className={`nodrag nopan pointer-events-none absolute whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[12.5px] font-semibold shadow-sm ${
               data.highlight ? "border-hot/40 bg-[#fff4ee] text-hot" : "border-line bg-white text-ink-2"
             }`}
-            style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, opacity }}
+            style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, opacity, zIndex: 1000 }}
           >
             {data.label}
           </div>

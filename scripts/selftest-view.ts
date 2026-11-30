@@ -2,9 +2,10 @@
 // - 재난문자·기상특보 분류/점수, 지역 좌표, 같은 사건 묶기 — 실제 문자 문구를 바탕으로 한 샘플
 
 import assert from "node:assert/strict";
-import { buildBriefing, classifyEarthquake, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
+import { buildBriefing, buildRelations, classifyEarthquake, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
 import { locateRegion, locateWarningAreas, representativePoint } from "@/lib/regions";
 import { SCORE_GUIDE } from "@/lib/scoreGuide";
+import type { Issue } from "@/lib/types";
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -204,6 +205,38 @@ test("고속도로 돌발: 홍보·작업 제외, 고속도로는 ITS 와 중복
   assert.deepEqual(ids, ["ex-e1", "its-i2"], "ITS 고속도로는 빠지고 국도는 남음");
   const e = b.issues.find((i) => i.id === "ex-e1")!;
   assert.deepEqual([e.category, e.title, e.regionLabel], ["traffic", "고속도로 동해선 교통사고", "고속도로 동해선 (속초방향)"]);
+});
+
+test("마인드맵 연결: 종류·거리·시간이 맞는 다른 분류끼리만 잇기", () => {
+  const base = { date: "2026-11-30", provider: "safetydata_sms" as const, preventive: false, test: false, resolved: false, messages: [] };
+  const mk = (o: Partial<Issue> & Pick<Issue, "id" | "category" | "kind" | "provider">, lat: number, lng: number, at = "2026-11-30T12:00:00+09:00"): Issue => ({
+    ...base,
+    title: o.id,
+    score: 5,
+    level: "주의보",
+    regionLabel: "",
+    location: { name: "", lat, lng },
+    publishedAt: at,
+    ...o,
+  });
+  const wind = mk({ id: "w", category: "disaster", kind: "강풍 특보", provider: "kma_warning", level: "주의보" }, 37.7, 128.9);
+  const sea = mk({ id: "s", category: "disaster", kind: "풍랑 특보", provider: "kma_warning", level: "주의보" }, 37.7, 128.9);
+  const roadWind = mk({ id: "r1", category: "traffic", kind: "도로 강풍", provider: "ex_incident" }, 37.6, 128.7);
+  const roadWind2 = mk({ id: "r2", category: "traffic", kind: "도로 강풍", provider: "ex_incident" }, 37.65, 128.75);
+  const crash = mk({ id: "c", category: "traffic", kind: "교통사고", provider: "its_incident" }, 37.6, 128.7);
+  const farRoad = mk({ id: "far", category: "traffic", kind: "도로 강풍", provider: "ex_incident" }, 35.1, 129.0);
+  const festival = mk({ id: "f", category: "rally", kind: "행사·교통통제", provider: "safetydata_sms" }, 37.5665, 126.978);
+  const closure = mk({ id: "t", category: "traffic", kind: "교통통제", provider: "safetydata_sms" }, 37.57, 126.99);
+  const rel = buildRelations([wind, sea, roadWind, roadWind2, crash, farRoad, festival, closure]);
+  const pairs = rel.map((r) => `${r.from}>${r.to}`).sort();
+  assert.ok(pairs.includes("w>r1") && pairs.includes("w>r2"), "강풍 → 도로 강풍");
+  assert.ok(!pairs.some((p) => p.startsWith("s>")), "풍랑(바다)은 도로와 안 엮음");
+  assert.ok(!pairs.includes("w>c"), "강풍과 일반 교통사고는 종류가 안 맞음");
+  assert.ok(!pairs.includes("w>far"), "100km 넘게 떨어지면 안 엮음");
+  assert.ok(pairs.includes("f>t"), "행사 → 근처 교통통제");
+  const wind2 = { ...wind, id: "w2" };
+  const twice = buildRelations([wind, wind2, roadWind]);
+  assert.equal(twice.length, 1, "같은 영향 이슈엔 원인 하나만");
 });
 
 test("점수 기준표: 화면 설명과 실제 규칙이 같음", () => {

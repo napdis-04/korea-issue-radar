@@ -37,6 +37,7 @@ interface Props {
 function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string | null) {
   const visible = new Set(issues.map((i) => i.id));
   const relations = briefing.relations.filter((r) => visible.has(r.from) && visible.has(r.to));
+  const linked = new Set(relations.flatMap((r) => [r.from, r.to]));
 
   // 선택 시 연관된 노드만 강조
   const focus = new Set<string>();
@@ -69,7 +70,10 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
 
   cats.forEach((cat, ci) => {
     const angle = start + ci * span;
-    const all = issues.filter((i) => i.category === cat).sort((a, b) => b.score - a.score || b.publishedAt.localeCompare(a.publishedAt));
+    // 다른 분류와 엮인(점선) 이슈를 먼저 그린 뒤 점수순 — 상위 8건만 그려도 연결선이 사라지지 않게
+    const all = issues
+      .filter((i) => i.category === cat)
+      .sort((a, b) => Number(linked.has(b.id)) - Number(linked.has(a.id)) || b.score - a.score || b.publishedAt.localeCompare(a.publishedAt));
     const list = all.slice(0, MAX_PER_CATEGORY);
     const catId = `cat-${cat}`;
     const catDim = list.length === 0 || (focus.size > 0 && !list.some((i) => focus.has(i.id)));
@@ -92,7 +96,14 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
     });
   });
 
-  relations.forEach((r) => {
+  // 실제로 그려진 노드끼리만 점선을 잇는다 (분류별 상위 8건 밖의 이슈는 그리지 않으므로)
+  const drawn = new Set(nodes.map((n) => n.id));
+  // 같은 이슈에서 같은 이유로 여러 줄이 나가면 라벨은 첫 줄에만 단다 (겹침 방지)
+  const labeled = new Set<string>();
+  relations.filter((r) => drawn.has(r.from) && drawn.has(r.to)).forEach((r) => {
+    const labelKey = `${r.from}|${r.label}`;
+    const showLabel = !labeled.has(labelKey);
+    labeled.add(labelKey);
     const highlight = focus.size > 0 && (r.from === selectedId || r.to === selectedId);
     edges.push({
       id: `rel-${r.from}-${r.to}`,
@@ -101,7 +112,7 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
       type: "floating",
       zIndex: 5,
       markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: highlight ? "#d24a12" : "#1f2a44" },
-      data: { kind: "relation", label: r.label, highlight, dim: focus.size > 0 && !highlight },
+      data: { kind: "relation", label: showLabel ? r.label : undefined, highlight, dim: focus.size > 0 && !highlight },
     });
   });
 

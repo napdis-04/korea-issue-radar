@@ -2,7 +2,7 @@
 // 원문(MSG_CN, 기상특보 t2~t4)은 바꾸지 않고 messages[].text 에 그대로 담는다.
 
 import { locateRegion, locateWarningAreas, representativePoint, shortRegion, splitTopLevel, type Point } from "./regions";
-import type { Category, DailyBriefing, Issue, IssueLocation, OfficialMessage } from "./types";
+import type { Category, DailyBriefing, Issue, IssueLocation, IssueRelation, OfficialMessage } from "./types";
 
 export interface RawEventRow {
   id: string;
@@ -484,6 +484,105 @@ function expresswayIssues(rows: RawEventRow[], date: string): Issue[] {
   return out;
 }
 
+// ── 이슈 간 연관 (마인드맵 점선) ──────────────────────────────
+// AI 없이, 서로 다른 분류의 이슈 중 "원인 → 영향"이 분명하고 위치·시간이 가까운 것만 잇는다.
+
+function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+interface RelationRule {
+  label: string;
+  /** 원인 이슈 조건 */
+  cause: (i: Issue) => boolean;
+  /** 영향 이슈 조건 (원인과 다른 분류여야 함) */
+  effect: (i: Issue, cause: Issue) => boolean;
+  /** 두 지점 최대 거리(km) */
+  maxKm: number;
+  /** 두 시각 최대 차이(시간) */
+  maxHours: number;
+}
+
+const isActiveWarning = (i: Issue) => i.provider === "kma_warning" && !i.resolved && (i.level === "경보" || i.level === "주의보");
+/** 재난문자의 기상 안내(강풍·대설 등)도 원인이 될 수 있다 */
+const isWeatherNotice = (i: Issue) => i.provider === "safetydata_sms" && !i.preventive && !i.resolved && /강풍|대설|한파|호우|태풍|안개/.test(i.kind);
+
+/** 특보·안내 종류 → 그에 맞는 도로 상황 (종류가 맞을 때만 잇는다) */
+const WEATHER_TO_ROAD: [RegExp, RegExp][] = [
+  [/강풍|태풍/, /강풍/],
+  [/대설|한파/, /강설|대설|결빙/],
+  [/호우|태풍/, /강우|호우|침수/],
+  [/안개/, /안개/],
+];
+function weatherMatchesRoad(cause: Issue, road: Issue): boolean {
+  return WEATHER_TO_ROAD.some(([c, r]) => c.test(cause.kind) && r.test(road.kind));
+}
+
+export const RELATION_RULES: RelationRule[] = [
+  {
+    label: "기상 → 도로 영향",
+    cause: (i) => isActiveWarning(i) || isWeatherNotice(i),
+    effect: (i, cause) => i.category === "traffic" && weatherMatchesRoad(cause, i),
+    maxKm: 100,
+    maxHours: 12,
+  },
+  {
+    label: "사고 현장 주변 통제",
+    cause: (i) =>
+      i.category === "disaster" && i.provider === "safetydata_sms" && !i.preventive && !i.resolved && /화재|산불|폭발|누출|붕괴|싱크홀/.test(i.kind),
+    effect: (i) => i.category === "traffic",
+    maxKm: 15,
+    maxHours: 6,
+  },
+  {
+    label: "행사·집회 → 교통 혼잡",
+    cause: (i) => i.category === "rally" && !i.preventive,
+    effect: (i) => i.category === "traffic",
+    maxKm: 10,
+    maxHours: 6,
+  },
+  {
+    label: "지진 → 도로 점검",
+    cause: (i) => i.provider === "kma_earthquake" && !!i.location,
+    effect: (i) => i.category === "traffic",
+    maxKm: 50,
+    maxHours: 6,
+  },
+];
+
+/** 원인 하나에 이어 줄 최대 영향 수 / 하루 전체 최대 연결 수 (마인드맵이 거미줄이 되지 않게) */
+const MAX_PER_CAUSE = 2;
+const MAX_RELATIONS = 12;
+
+export function buildRelations(issues: Issue[]): IssueRelation[] {
+  const out: IssueRelation[] = [];
+  /** 영향 이슈 하나에는 원인을 하나만 잇는다 (같은 특보가 여러 번 발표돼도 선 하나) */
+  const linkedEffects = new Set<string>();
+  const causes = issues.filter((i) => i.location).sort((a, b) => b.score - a.score);
+  for (const cause of causes) {
+    for (const rule of RELATION_RULES) {
+      if (!rule.cause(cause)) continue;
+      const t0 = Date.parse(cause.publishedAt);
+      const effects = issues
+        .filter((e) => e.id !== cause.id && e.category !== cause.category && e.location && !linkedEffects.has(e.id) && rule.effect(e, cause))
+        .map((e) => ({ e, km: kmBetween(cause.location!, e.location!), h: Math.abs(Date.parse(e.publishedAt) - t0) / 3_600_000 }))
+        .filter((x) => x.km <= rule.maxKm && x.h <= rule.maxHours)
+        .sort((a, b) => b.e.score - a.e.score || a.km - b.km)
+        .slice(0, MAX_PER_CAUSE);
+      for (const { e } of effects) {
+        linkedEffects.add(e.id);
+        out.push({ from: cause.id, to: e.id, label: rule.label });
+        if (out.length >= MAX_RELATIONS) return out;
+      }
+    }
+  }
+  return out;
+}
+
 /** "20261130101530" → "11월 30일 10:15:30" (KST 원문 그대로 표시용) */
 function parseKstLoose(v: unknown): string | null {
   const s = str(v).replace(/\D/g, "");
@@ -523,5 +622,5 @@ export function buildBriefing(date: string, rows: RawEventRow[], now: Date): Dai
       date,
     ),
   ].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-  return { date, headline: makeHeadline(issues), issues, relations: [], generatedAt: toKstIso(now.toISOString()) };
+  return { date, headline: makeHeadline(issues), issues, relations: buildRelations(issues), generatedAt: toKstIso(now.toISOString()) };
 }
