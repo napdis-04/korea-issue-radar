@@ -8,7 +8,7 @@ export interface CategoryMeta {
   icon: string;
 }
 
-export const CATEGORY_ORDER: Category[] = ["disaster", "weather", "flood", "rally", "traffic", "security"];
+export const CATEGORY_ORDER: Category[] = ["disaster", "weather", "flood", "dust", "rally", "traffic", "security"];
 
 export const CATEGORIES: Record<Category, CategoryMeta> = {
   disaster: {
@@ -30,6 +30,13 @@ export const CATEGORIES: Record<Category, CategoryMeta> = {
     color: "#0E8A8C",
     // 물결 세 줄
     icon: "M3 8.5c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0 M3 13c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0 M3 17.5c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0",
+  },
+  dust: {
+    label: "미세먼지/대기",
+    short: "미세먼지",
+    color: "#6A7586",
+    // 바람결 + 먼지 알갱이
+    icon: "M3 9h9.5a2.5 2.5 0 1 0-2.5-2.5 M3 13h14.5a2.5 2.5 0 1 1-2.5 2.5 M3 17h6 M18 7.5h.01 M20.5 11h.01 M12.5 18.5h.01",
   },
   rally: {
     label: "집회/행사",
@@ -73,6 +80,8 @@ export const QUAKE_MARK = {
   // 지진파
   icon: "M2.5 12h3l2-5 3.5 10 3-8 2 3h5.5",
 };
+
+export const DUST_MARK = { label: CATEGORIES.dust.label, short: CATEGORIES.dust.short, color: CATEGORIES.dust.color, icon: CATEGORIES.dust.icon };
 
 export const FLOOD_MARK = { label: CATEGORIES.flood.label, short: CATEGORIES.flood.short, color: CATEGORIES.flood.color, icon: CATEGORIES.flood.icon };
 

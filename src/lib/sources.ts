@@ -47,6 +47,12 @@ export const SOURCES: Record<Provider, SourceMeta> = {
     license: "한강홍수통제소 오픈 API 이용약관 (출처 표시 조건 자유이용)",
     url: "https://www.hrfco.go.kr",
   },
+  airkorea_dust: {
+    short: "미세먼지",
+    credit: "한국환경공단 에어코리아 「미세먼지 경보 발령 현황」 · 공공데이터포털",
+    license: "공공데이터포털 이용허락 (출처: 한국환경공단 에어코리아)",
+    url: "https://www.airkorea.or.kr",
+  },
   utic_incident: {
     short: "도시 교통",
     credit: "『경찰청 도시교통정보센터(UTIC)』 제공 교통정보",

@@ -2,7 +2,7 @@
 // ⚠️ 실제 점수 규칙은 src/lib/official.ts. 규칙을 바꾸면 이 표도 바꿀 것
 //    (scripts/selftest-view.ts 의 "점수 기준표" 테스트가 둘이 어긋나면 실패한다).
 
-import { FLOOD_MARK, QUAKE_MARK, WEATHER_MARK } from "./categories";
+import { DUST_MARK, FLOOD_MARK, QUAKE_MARK, WEATHER_MARK } from "./categories";
 import { HOT_THRESHOLD } from "./types";
 
 export interface GuideRow {
@@ -77,6 +77,18 @@ export const SCORE_GUIDE: GuideSection[] = [
       { label: "해제", score: 3.0 },
     ],
     notes: ["강 수위 관측 지점에 발령돼요. 같은 지점의 하루 발표는 한 이슈로 묶고, 가장 최근 발표로 매겨요."],
+  },
+  {
+    title: "미세먼지 경보",
+    source: "한국환경공단 에어코리아",
+    color: DUST_MARK.color,
+    icon: DUST_MARK.icon,
+    rows: [
+      { label: "미세먼지·초미세먼지 경보", score: 7.0 },
+      { label: "미세먼지·초미세먼지 주의보", score: 5.0 },
+      { label: "해제된 발령", score: 3.0 },
+    ],
+    notes: ["시·도의 권역 단위로 발령돼요. 권역 경계 자료가 없어 지도 핀은 권역 이름으로 짐작한 대략 위치예요."],
   },
   {
     title: "지진",

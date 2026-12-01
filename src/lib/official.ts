@@ -3,6 +3,7 @@
 
 import { locateRegion, locateWarningAreas, representativePoint, shortRegion, splitTopLevel, type Point } from "./regions";
 import { WEATHER_KINDS } from "./categories";
+import { parseDustTime } from "./collectors/dust";
 import type { Category, DailyBriefing, Issue, IssueLocation, IssueRelation, OfficialMessage } from "./types";
 
 export interface RawEventRow {
@@ -429,6 +430,51 @@ function floodIssues(rows: RawEventRow[], date: string): Issue[] {
   });
 }
 
+// ── 미세먼지 경보 (에어코리아) ───────────────────────────────
+export function classifyDust(issueGbn: string, cleared: boolean): { level: string; score: number } {
+  const level = /경보/.test(issueGbn) ? "경보" : "주의보";
+  if (cleared) return { level, score: 3.0 };
+  return { level, score: level === "경보" ? 7.0 : 5.0 };
+}
+
+function dustIssues(rows: RawEventRow[], date: string, now: Date): Issue[] {
+  return rows
+    .filter((r) => r.published_at)
+    .map((row) => {
+      const p = row.raw_payload;
+      const item = str(p.itemCode) === "PM25" ? "초미세먼지" : "미세먼지";
+      const clearedAt = parseDustTime(str(p.clearDate), str(p.clearTime));
+      const cleared = !!clearedAt && new Date(clearedAt) <= now;
+      const cls = classifyDust(str(p.issueGbn), cleared);
+      const area = row.location_name || str(p.districtName);
+      const approx = p.approxLocation === true;
+      const ug = (v: unknown) => (str(v) ? ` · 농도 ${str(v)}㎍/㎥` : "");
+      const sentAt = toKstIso(row.published_at!);
+      const text = [
+        `[${item} ${cls.level} 발령] ${str(p.issueDate)} ${str(p.issueTime)}${ug(p.issueVal)}`,
+        clearedAt ? `[해제] ${str(p.clearDate)} ${str(p.clearTime)}${ug(p.clearVal)}` : "[해제] 아직 발령 중",
+        `[권역] ${area}`,
+      ].join("\n");
+      return {
+        id: `dust-${row.external_id}`,
+        date,
+        title: `${area} ${item} ${cls.level}`,
+        category: "dust",
+        score: cls.score,
+        provider: "airkorea_dust",
+        level: cls.level,
+        kind: `${item} ${cls.level}`,
+        preventive: false,
+        test: false,
+        resolved: cleared,
+        regionLabel: approx ? `${area} (권역 대략 위치)` : area,
+        location: row.latitude !== null && row.longitude !== null ? { name: area, lat: row.latitude!, lng: row.longitude! } : null,
+        publishedAt: sentAt,
+        messages: [{ id: row.id, sentAt, level: "미세먼지 경보", region: area, text }],
+      } satisfies Issue;
+    });
+}
+
 // ── 도로 돌발상황 (국가교통정보센터) ─────────────────────────
 /**
  * 화면에 보여줄 돌발상황만 고르고 점수를 매긴다. null 이면 화면에서 제외.
@@ -730,10 +776,12 @@ function makeHeadline(issues: Issue[]): string {
   const warnings = kma.filter((i) => i.level === "경보").length;
   const quakes = visible.filter((i) => i.provider === "kma_earthquake" && i.location).length;
   const floods = visible.filter((i) => i.provider === "hrfco_flood" && !i.resolved).length;
+  const dusts = visible.filter((i) => i.provider === "airkorea_dust" && !i.resolved).length;
   const roads = visible.filter((i) => i.provider === "its_incident" || i.provider === "ex_incident" || (i.provider === "utic_incident" && i.category === "traffic")).length;
   const parts = [
     quakes && `국내 지진 ${quakes}건`,
     floods && `홍수예보 ${floods}건`,
+    dusts && `미세먼지 경보·주의보 ${dusts}건`,
     urgent && `위급·긴급재난 ${urgent}건`,
     sms.length - urgent && `안전안내 ${sms.length - urgent}건`,
     kma.length && `기상특보 ${kma.length}건${warnings ? `(경보 ${warnings})` : ""}`,
@@ -749,6 +797,7 @@ export function buildBriefing(date: string, rows: RawEventRow[], now: Date): Dai
     ...warningIssues(rows.filter((r) => r.provider === "kma_warning"), date),
     ...earthquakeIssues(rows.filter((r) => r.provider === "kma_earthquake"), date),
     ...floodIssues(rows.filter((r) => r.provider === "hrfco_flood"), date),
+    ...dustIssues(rows.filter((r) => r.provider === "airkorea_dust"), date, now),
     ...expressway,
     // 고속도로는 한국도로공사 자료가 있으면 그쪽을 쓰고, ITS 는 국도·지방도·시군도만 (같은 사고 중복 표시 방지)
     ...incidentIssues(

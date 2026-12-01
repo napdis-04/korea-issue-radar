@@ -2,6 +2,7 @@ import { latestIso } from "../time";
 import { disasterCollector } from "./disaster";
 import { earthquakeCollector } from "./earthquake";
 import { expresswayCollector } from "./expressway";
+import { dustCollector } from "./dust";
 import { floodCollector } from "./flood";
 import { itsCollector } from "./its";
 import { maskSecrets } from "./http";
@@ -17,6 +18,7 @@ export const COLLECTORS: Record<string, Collector> = {
   its: itsCollector,
   expressway: expresswayCollector,
   flood: floodCollector,
+  dust: dustCollector,
 };
 
 export const PROVIDER_LABEL: Record<Provider, string> = Object.fromEntries(

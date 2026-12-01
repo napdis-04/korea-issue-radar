@@ -2,9 +2,10 @@
 // - 재난문자·기상특보 분류/점수, 지역 좌표, 같은 사건 묶기 — 실제 문자 문구를 바탕으로 한 샘플
 
 import assert from "node:assert/strict";
-import { buildBriefing, buildRelations, classifyEarthquake, classifyFlood, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
+import { buildBriefing, buildRelations, classifyDust, classifyEarthquake, classifyFlood, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
 import { locateRegion, locateWarningAreas, representativePoint } from "@/lib/regions";
-import { CATEGORIES, FLOOD_MARK, QUAKE_MARK, WEATHER_MARK, markOf } from "@/lib/categories";
+import { CATEGORIES, DUST_MARK, FLOOD_MARK, QUAKE_MARK, WEATHER_MARK, markOf } from "@/lib/categories";
+import { locateDustArea, parseDustTime } from "@/lib/collectors/dust";
 import { dmsToDeg } from "@/lib/collectors/flood";
 import { SCORE_GUIDE } from "@/lib/scoreGuide";
 import type { Issue } from "@/lib/types";
@@ -326,6 +327,44 @@ test("홍수예보: 관측소별 묶음, 최근 발표로 단계, 홍수 분류"
   assert.equal(g("홍수경보 (발령·변경)"), classifyFlood("홍수경보 발령").score);
   assert.equal(g("홍수주의보 (발령·변경)"), classifyFlood("홍수주의보 변경발령").score);
   assert.equal(g("해제"), classifyFlood("홍수경보 해제").score);
+});
+
+test("미세먼지 경보: 권역 위치, 해제 여부, 미세먼지 분류", () => {
+  assert.equal(parseDustTime("2026-02-22", "24:00"), "2026-02-22T15:00:00.000Z", "24:00 은 다음 날 0시");
+  const seoul = locateRegion("서울")!;
+  assert.deepEqual(locateDustArea("서울", "서울권역"), { point: seoul, approx: false });
+  const gimhae = locateDustArea("경남", "김해·양산권역")!;
+  assert.deepEqual([gimhae.point, gimhae.approx], [locateRegion("경남 김해시"), false]);
+  const north = locateDustArea("경기", "북부권역")!;
+  assert.ok(north.approx && north.point.lat > locateRegion("경기")!.lat, "북부권은 위쪽(대략)");
+  const yd = locateDustArea("강원", "영동북부권역")!;
+  assert.ok(yd.point.lng > locateRegion("강원")!.lng && yd.point.lat > locateRegion("강원")!.lat, "영동북부 = 동·북");
+  assert.ok(Math.abs(locateDustArea("광주", "광주권역")!.point.lat - 35.16) < 0.01);
+
+  const row = (id: string, issueGbn: string, clearDate: string, clearTime: string): RawEventRow => ({
+    id,
+    provider: "airkorea_dust",
+    external_id: id,
+    title: "",
+    content: null,
+    published_at: "2026-11-30T05:00:00Z",
+    location_name: "경기 북부권역",
+    latitude: 37.84,
+    longitude: 127.18,
+    raw_payload: { districtName: "경기", moveName: "북부권역", itemCode: "PM25", issueGbn, issueDate: "2026-11-30", issueTime: "14:00", issueVal: "78", clearDate, clearTime, clearVal: "30", approxLocation: true },
+  });
+  const b = buildBriefing("2026-11-30", [row("a", "주의보", "", ""), row("b", "경보", "2026-11-30", "10:00")], NOW);
+  const on = b.issues.find((i) => i.id === "dust-a")!;
+  assert.deepEqual([on.category, on.level, on.score, on.resolved, on.title], ["dust", "주의보", 5.0, false, "경기 북부권역 초미세먼지 주의보"]);
+  assert.ok(on.regionLabel.includes("대략 위치"));
+  const off = b.issues.find((i) => i.id === "dust-b")!;
+  assert.deepEqual([off.resolved, off.score], [true, 3.0]);
+  assert.ok(b.headline.includes("미세먼지 경보·주의보 1건"));
+  assert.equal(markOf(on).color, DUST_MARK.color);
+  const g = (label: string) => SCORE_GUIDE.find((s) => s.title === "미세먼지 경보")!.rows.find((r) => r.label === label)!.score;
+  assert.equal(g("미세먼지·초미세먼지 경보"), classifyDust("경보", false).score);
+  assert.equal(g("미세먼지·초미세먼지 주의보"), classifyDust("주의보", false).score);
+  assert.equal(g("해제된 발령"), classifyDust("경보", true).score);
 });
 
 test("기상 분류·표시 모양: 기상은 구름, 지진은 지진파, 나머지는 분류 아이콘", () => {
