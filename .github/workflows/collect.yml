@@ -1,7 +1,9 @@
 # 공식 데이터 5분 주기 수집
 # - GitHub 스케줄은 최소 5분이며, 실제 실행은 수 분~15분 이상 늦어지거나 건너뛸 수 있다.
 #   (API 갱신 지연과 구분하기 위해 collection_logs 에 실행 시각과 source_latest_at 을 따로 기록)
-# - UTIC 교통돌발정보는 IP 인증 때문에 여기서 수집하지 않는다 (고정 IP 서버 결정 후 추가).
+# - UTIC 교통돌발정보는 IP 인증 때문에 여기서 수집하지 않는다 (운영 PC 작업 스케줄러가 수집).
+# - 고속도로(한국도로공사)는 GitHub 서버에서 접속이 자주 끊겨(fetch failed) 여기서 뺐다.
+#   Vercel 방문 수집이 10분마다 가져온다. (2026-12-01)
 # - 키는 저장소 Settings > Secrets and variables > Actions 에 등록한다.
 # - 저장소에 60일간 변경이 없으면 GitHub 이 스케줄을 자동으로 멈춘다 (Actions 탭에서 다시 켜기).
 
@@ -33,11 +35,10 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      - name: Collect (disaster SMS + weather warnings + earthquakes + expressway incidents)
-        run: npm run collect -- disaster weather earthquake expressway --trigger=schedule
+      - name: Collect (disaster SMS + weather warnings + earthquakes)
+        run: npm run collect -- disaster weather earthquake --trigger=schedule
         env:
           SAFETYDATA_SERVICE_KEY: ${{ secrets.SAFETYDATA_SERVICE_KEY }}
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
-          EX_API_KEY: ${{ secrets.EX_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

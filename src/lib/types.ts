@@ -3,7 +3,7 @@
 /** 지도에 위치가 찍히는 이슈만 다룬다 (경제·정치처럼 위치 없는 분류는 2026-11-30 에 제외) */
 export type Category = "disaster" | "rally" | "traffic" | "security";
 
-export type Provider = "safetydata_sms" | "kma_warning" | "kma_earthquake" | "its_incident" | "ex_incident";
+export type Provider = "safetydata_sms" | "kma_warning" | "kma_earthquake" | "its_incident" | "ex_incident" | "utic_incident";
 
 export interface IssueLocation {
   /** 지도에 표시할 지역 이름 (예: "경북 경산시 진량읍") */

@@ -54,7 +54,7 @@ function LastCollected({ items, refreshError }: { items?: CollectedAt[]; refresh
     ...(items ?? []).map((c) => `${SOURCES[c.provider].short}: ${c.at ? collectedLabel(c.at, nowMs) : "기록 없음"}`),
     "",
     "사이트를 보는 사람이 있으면 재난문자·기상특보는 약 5분, 고속도로는 10분마다 새로 수집해요.",
-    "국도·시내 도로 돌발은 운영 PC 가 켜져 있을 때 1시간마다 수집해요.",
+    "국도·시내 도로 돌발과 경찰청 도시 교통(UTIC)은 운영 PC 가 켜져 있을 때 1시간마다 수집해요.",
   ].join("\n");
 
   return (

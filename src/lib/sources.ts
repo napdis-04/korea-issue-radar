@@ -41,6 +41,12 @@ export const SOURCES: Record<Provider, SourceMeta> = {
     license: "고속도로 공공데이터 포털 이용정책 (출처 표시)",
     url: "https://data.ex.co.kr",
   },
+  utic_incident: {
+    short: "도시 교통",
+    credit: "『경찰청 도시교통정보센터(UTIC)』 제공 교통정보",
+    license: "UTIC 오픈데이터 이용약관 (출처 표시 의무)",
+    url: "https://www.utic.go.kr",
+  },
 };
 
 export const BOUNDARY_CREDIT = "지역 위치: 통계청 SGIS 행정동 경계(공공누리 제1유형) · vuski/admdongkor (CC BY 4.0)";

@@ -484,6 +484,77 @@ function expresswayIssues(rows: RawEventRow[], date: string): Issue[] {
   return out;
 }
 
+// ── 도시 교통 돌발 (경찰청 UTIC) ─────────────────────────────
+/**
+ * UTIC 유형: 1 사고(고장·장애물 포함), 2 공사, 3 행사(집회 포함), 5 통제(대부분 공사 통제).
+ * 공사·공사 통제는 장기 안내라 지도를 덮어서 뺀다 (실측 152건 중 약 87%).
+ */
+export function classifyUtic(typeCd: string, title: string): { score: number; category: Category; kind: string } | null {
+  if (typeCd === "1") {
+    if (/고장/.test(title)) return { score: 3.5, category: "traffic", kind: "고장 차량" };
+    if (/장애물|낙하물/.test(title)) return { score: 4.5, category: "traffic", kind: "낙하물·장애물" };
+    return { score: /화재|다중|전복|사망/.test(title) ? 6.5 : 5.5, category: "traffic", kind: "교통사고" };
+  }
+  if (typeCd === "3" || (typeCd === "5" && /집회|행진|행사|축제|마라톤/.test(title))) {
+    if (/집회|행진|시위/.test(title)) return { score: 4.5, category: "rally", kind: "집회·행진" };
+    return { score: 4.0, category: "rally", kind: "행사·교통통제" };
+  }
+  return null;
+}
+
+/** 경찰청 원문 제목에서 앞의 [유형] 과 여러 칸 공백을 정리 */
+function tidyUticTitle(t: string): string {
+  return t.replace(/^\[[^\]]+\]\s*/, "").replace(/\s{2,}/g, " ").trim();
+}
+
+function uticIssues(rows: RawEventRow[], date: string, others: Issue[], hasExpressway: boolean): Issue[] {
+  const roadsNearby = others.filter((i) => (i.provider === "its_incident" || i.provider === "ex_incident") && i.location);
+  const out: Issue[] = [];
+  for (const row of rows) {
+    if (!row.published_at) continue;
+    const p = row.raw_payload;
+    const cls = classifyUtic(str(p.incidenteTypeCd), row.title);
+    if (!cls) continue;
+    const road = str(p.roadName) || row.location_name || "도로";
+    // 고속도로는 한국도로공사 자료가 담당 (같은 사고 중복 방지)
+    if (hasExpressway && cls.category === "traffic" && /고속도로|고속국도/.test(road)) continue;
+    const lat = row.latitude ?? null;
+    const lng = row.longitude ?? null;
+    const sentAt = toKstIso(row.published_at);
+    // 국가교통정보센터·도로공사에 같은 사고가 이미 있으면 (300m·1시간 이내) 뺀다
+    if (cls.category === "traffic" && lat !== null && lng !== null) {
+      const t = Date.parse(sentAt);
+      const dup = roadsNearby.some(
+        (o) => kmBetween(o.location!, { lat, lng }) <= 0.3 && Math.abs(Date.parse(o.publishedAt) - t) <= 3600_000,
+      );
+      if (dup) continue;
+    }
+    const lines = [
+      tidyUticTitle(row.title),
+      str(p.lane) && `[차로] ${str(p.lane)}`,
+      str(p.endDate) && `[종료 예정] ${str(p.endDate).replace(/\s{2,}/g, " ")}`,
+    ].filter(Boolean);
+    out.push({
+      id: `utic-${row.external_id}`,
+      date,
+      title: `${road} ${cls.kind}`,
+      category: cls.category,
+      score: str(p.important) === "01" ? Math.min(cls.score + 1, 7) : cls.score,
+      provider: "utic_incident",
+      level: cls.kind,
+      kind: cls.kind,
+      preventive: false,
+      test: false,
+      resolved: false,
+      regionLabel: row.location_name || road,
+      location: lat !== null && lng !== null ? { name: row.location_name || road, lat, lng } : null,
+      publishedAt: sentAt,
+      messages: [{ id: row.id, sentAt, level: "도시 교통", region: road, text: lines.join("\n") }],
+    });
+  }
+  return out;
+}
+
 // ── 이슈 간 연관 (마인드맵 점선) ──────────────────────────────
 // AI 없이, 서로 다른 분류의 이슈 중 "원인 → 영향"이 분명하고 위치·시간이 가까운 것만 잇는다.
 
@@ -598,7 +669,7 @@ function makeHeadline(issues: Issue[]): string {
   const kma = visible.filter((i) => i.provider === "kma_warning");
   const warnings = kma.filter((i) => i.level === "경보").length;
   const quakes = visible.filter((i) => i.provider === "kma_earthquake" && i.location).length;
-  const roads = visible.filter((i) => i.provider === "its_incident" || i.provider === "ex_incident").length;
+  const roads = visible.filter((i) => i.provider === "its_incident" || i.provider === "ex_incident" || (i.provider === "utic_incident" && i.category === "traffic")).length;
   const parts = [
     quakes && `국내 지진 ${quakes}건`,
     urgent && `위급·긴급재난 ${urgent}건`,
@@ -611,7 +682,7 @@ function makeHeadline(issues: Issue[]): string {
 
 export function buildBriefing(date: string, rows: RawEventRow[], now: Date): DailyBriefing {
   const expressway = expresswayIssues(rows.filter((r) => r.provider === "ex_incident"), date);
-  const issues = [
+  const base = [
     ...smsIssues(rows.filter((r) => r.provider === "safetydata_sms"), date),
     ...warningIssues(rows.filter((r) => r.provider === "kma_warning"), date),
     ...earthquakeIssues(rows.filter((r) => r.provider === "kma_earthquake"), date),
@@ -621,6 +692,11 @@ export function buildBriefing(date: string, rows: RawEventRow[], now: Date): Dai
       rows.filter((r) => r.provider === "its_incident" && !(expressway.length > 0 && str(r.raw_payload.type) === "고속도로")),
       date,
     ),
+  ];
+  const issues = [
+    ...base,
+    // 경찰청 UTIC: 시내 사고·집회. 위 도로 자료와 겹치는 사고는 뺀다
+    ...uticIssues(rows.filter((r) => r.provider === "utic_incident"), date, base, expressway.length > 0),
   ].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   return { date, headline: makeHeadline(issues), issues, relations: buildRelations(issues), generatedAt: toKstIso(now.toISOString()) };
 }
