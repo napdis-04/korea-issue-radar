@@ -1,6 +1,6 @@
 "use client";
 
-import { BaseEdge, EdgeLabelRenderer, useInternalNode, type Edge, type EdgeProps, type InternalNode } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, useInternalNode, useNodesStore, type Edge, type EdgeProps, type InternalNode } from "@xyflow/react";
 
 export type MindEdgeData = { kind: "tree" | "relation"; label?: string; dim?: boolean; highlight?: boolean };
 export type MindEdge = Edge<MindEdgeData, "floating">;
@@ -22,9 +22,38 @@ function borderPoint(from: ReturnType<typeof center>, to: ReturnType<typeof cent
   return { x: from.x + dx * s, y: from.y + dy * s };
 }
 
+type Rect = { x1: number; y1: number; x2: number; y2: number };
+
+/** 라벨 상자가 노드(카드)들과 겹치는 넓이 합 */
+function overlapArea(r: Rect, rects: Rect[]): number {
+  let sum = 0;
+  for (const n of rects) {
+    const w = Math.min(r.x2, n.x2) - Math.max(r.x1, n.x1);
+    const h = Math.min(r.y2, n.y2) - Math.max(r.y1, n.y1);
+    if (w > 0 && h > 0) sum += w * h;
+  }
+  return sum;
+}
+
+/** 라벨을 놓아 볼 곡선 위 위치들 (선 시작 쪽부터) */
+const LABEL_TS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.12, 0.88];
+
 export default function FloatingEdge({ id, source, target, markerEnd, data }: EdgeProps<MindEdge>) {
   const s = useInternalNode(source);
   const t = useInternalNode(target);
+  // 라벨이 카드를 가리지 않게 모든 노드 사각형을 본다 (관계선에만 필요)
+  const nodeRects = useNodesStore((st) =>
+    data?.kind === "relation" && data.label
+      ? [...st.nodeLookup.values()]
+          .map((n) => {
+            const w = n.measured.width ?? 0;
+            const h = n.measured.height ?? 0;
+            const { x, y } = n.internals.positionAbsolute;
+            return `${x},${y},${w},${h}`;
+          })
+          .join(";")
+      : "",
+  );
   if (!s || !t) return null;
 
   const sc = center(s);
@@ -57,10 +86,28 @@ export default function FloatingEdge({ id, source, target, markerEnd, data }: Ed
     const cx = lx + nx * bend;
     const cy = ly + ny * bend;
     path = `M ${p1.x},${p1.y} Q ${cx},${cy} ${p2.x},${p2.y}`;
-    // 라벨은 선이 시작하는 쪽(곡선의 20% 지점)에 둔다 — 가운데는 다른 상자와 겹치기 쉽다
-    const t = 0.2;
-    lx = (1 - t) * (1 - t) * p1.x + 2 * (1 - t) * t * cx + t * t * p2.x;
-    ly = (1 - t) * (1 - t) * p1.y + 2 * (1 - t) * t * cy + t * t * p2.y;
+    // 라벨은 곡선 위에서 카드와 가장 덜 겹치는 자리에 둔다 (시작 쪽부터 찾아 빈자리면 바로 결정)
+    const at = (u: number) => ({
+      x: (1 - u) * (1 - u) * p1.x + 2 * (1 - u) * u * cx + u * u * p2.x,
+      y: (1 - u) * (1 - u) * p1.y + 2 * (1 - u) * u * cy + u * u * p2.y,
+    });
+    const rects: Rect[] = nodeRects
+      ? nodeRects.split(";").map((v: string) => {
+          const [x, y, w, h] = v.split(",").map(Number);
+          return { x1: x, y1: y, x2: x + w, y2: y + h };
+        })
+      : [];
+    const lw = (data?.label?.length ?? 0) * 12.5 + 18;
+    const lh = 26;
+    let best = { ...at(LABEL_TS[0]), area: Infinity };
+    for (const u of LABEL_TS) {
+      const p = at(u);
+      const area = overlapArea({ x1: p.x - lw / 2, y1: p.y - lh / 2, x2: p.x + lw / 2, y2: p.y + lh / 2 }, rects);
+      if (area < best.area) best = { ...p, area };
+      if (area === 0) break;
+    }
+    lx = best.x;
+    ly = best.y;
   } else {
     path = `M ${p1.x},${p1.y} L ${p2.x},${p2.y}`;
   }

@@ -155,7 +155,6 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
       source: r.from,
       target: r.to,
       type: "floating",
-      zIndex: 5,
       markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: highlight ? "#d24a12" : "#1f2a44" },
       data: { kind: "relation", label: showLabel ? r.label : undefined, highlight, dim: focus.size > 0 && !highlight },
     });
