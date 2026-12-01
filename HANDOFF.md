@@ -377,3 +377,4 @@ npm run dev      # http://localhost:3000
 - 화면: `floodIssues()` — 같은 관측소의 하루 발표를 한 이슈로, 최근 발표로 단계. 홍수경보 8.5(핫이슈)·주의보 6.5·해제 3.0. **기상** 분류, 물결 아이콘(`FLOOD_MARK`). 점수 기준 창에 "홍수예보" 표 추가. 마인드맵 연관: 홍수 → 도로 침수·강우(100km·12시간).
 - 수집 경로: Vercel 방문 수집 10분(`refresh.ts`). GitHub `collect.yml` 에는 넣지 않음(시크릿 없으면 작업 실패 메일).
 - DB: `0006_hrfco_flood.sql` 실행 완료 (2026-12-01, Supabase SQL Editor).
+- 2026-12-01 Vercel 에 `HRFCO_API_KEY` 등록(Production·Preview) 후 배포 → 사이트 서버(방문 수집) 수집 성공 확인 (11:31 UTC). 키가 IP 에 묶이지 않음.
