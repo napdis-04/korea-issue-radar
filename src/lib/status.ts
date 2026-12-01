@@ -6,7 +6,7 @@ import { getSupabase } from "./store";
 import type { Provider } from "./types";
 
 /** 출처별 수집 경로와, 이보다 오래 성공이 없으면 "지연"으로 볼 시간(분) */
-const ROUTE: Record<Provider, { how: string; staleMin: number; needsPc?: boolean }> = {
+const ROUTE: Record<Provider, { how: string; staleMin: number }> = {
   safetydata_sms: { how: "GitHub 예약 5분 · 사이트 서버 5분", staleMin: 30 },
   kma_warning: { how: "GitHub 예약 5분 · 사이트 서버 5분", staleMin: 30 },
   kma_earthquake: { how: "GitHub 예약 5분 · 사이트 서버 5분", staleMin: 30 },
@@ -14,9 +14,8 @@ const ROUTE: Record<Provider, { how: string; staleMin: number; needsPc?: boolean
   airkorea_dust: { how: "사이트 서버 10분 (방문 시)", staleMin: 60 },
   airkorea_air: { how: "사이트 서버 15분 (방문 시)", staleMin: 60 },
   ex_incident: { how: "사이트 서버 10분 (방문 시)", staleMin: 60 },
-  // 클라우드에서 접속이 막히거나(ITS) 키가 이 PC IP 에 묶여(UTIC) 운영 PC 가 켜져 있어야만 수집된다
-  its_incident: { how: "운영 PC 1시간 (작업 스케줄러)", staleMin: 150, needsPc: true },
-  utic_incident: { how: "운영 PC 1시간 (작업 스케줄러)", staleMin: 150, needsPc: true },
+  its_incident: { how: "운영 PC 1시간 (작업 스케줄러)", staleMin: 150 },
+  utic_incident: { how: "운영 PC 1시간 (작업 스케줄러)", staleMin: 150 },
 };
 
 export type HealthState = "ok" | "stale" | "failed" | "none";
@@ -26,8 +25,6 @@ export interface SourceStatus {
   label: string;
   credit: string;
   how: string;
-  /** 운영 PC 가 켜져 있어야만 수집되는 출처 */
-  needsPc: boolean;
   state: HealthState;
   lastSuccessAt: string | null;
   runs24h: number;
@@ -78,7 +75,6 @@ export async function getPublicStatus(now = new Date()): Promise<PublicStatus | 
         label,
         credit: SOURCES[provider].credit,
         how: ROUTE[provider].how,
-        needsPc: ROUTE[provider].needsPc === true,
         state,
         lastSuccessAt,
         runs24h: rows.length,
