@@ -11,15 +11,58 @@ import { nodeTypes, type MindNode } from "./nodes";
 
 const edgeTypes = { floating: FloatingEdge };
 
-const SIZE = { briefing: [340, 170], category: [200, 56], issue: [290, 86] } as const;
+// issue 높이는 제목 두 줄 카드 기준 (실제보다 약간 크게 잡아 겹침 풀기에 여유)
+const SIZE = { briefing: [340, 230], category: [200, 56], issue: [290, 96] } as const;
 const CAT_R = 250;
 /** 이슈는 두 겹의 원에 번갈아 배치 (이웃한 노드가 다른 원에 오도록) */
 const ISSUE_R = [550, 740];
 const SPREAD_DEG = 24;
 /** 한 분류의 이슈가 차지할 최대 각도 (실제로는 분류 간 간격에서 20°를 뺀 값과 비교해 작은 쪽) */
 const MAX_FAN_DEG = 150;
-/** 분류마다 중요도 상위 몇 건까지 그릴지 (많으면 노드가 겹친다) */
-const MAX_PER_CATEGORY = 8;
+/** 분류마다 중요도 상위 몇 건까지 그릴지. 분류가 많으면 줄인다 (화면에 다 들어가면서 글자가 읽히게) */
+const perCategory = (cats: number) => (cats >= 6 ? 5 : cats >= 5 ? 6 : 8);
+/** 겹침 풀기에서 노드 사이에 둘 최소 간격(px) */
+const GAP = 18;
+
+/**
+ * 원형으로 놓은 뒤 서로 겹친 노드를 밀어낸다 (가운데 브리핑은 고정).
+ * 두 상자가 겹치면 덜 겹친 축(가로/세로) 방향으로 반씩 떼어 놓는 것을 겹침이 없어질 때까지 반복.
+ */
+function separate(nodes: MindNode[]) {
+  const size = (n: MindNode) => SIZE[n.type as keyof typeof SIZE] ?? SIZE.issue;
+  const box = nodes.map((n) => {
+    const [w, h] = size(n);
+    return { n, w, h, cx: n.position.x + w / 2, cy: n.position.y + h / 2, fixed: n.id === "root" };
+  });
+  for (let iter = 0; iter < 400; iter++) {
+    let moved = false;
+    for (let i = 0; i < box.length; i++) {
+      for (let j = i + 1; j < box.length; j++) {
+        const a = box[i];
+        const b = box[j];
+        const dx = b.cx - a.cx;
+        const dy = b.cy - a.cy;
+        const ox = (a.w + b.w) / 2 + GAP - Math.abs(dx);
+        const oy = (a.h + b.h) / 2 + GAP - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        const [ka, kb] = a.fixed ? [0, 1] : b.fixed ? [1, 0] : [0.5, 0.5];
+        // 세로로 떼는 편이 덜 움직이면 세로로 (같은 위치면 j 를 아래로)
+        if (oy <= ox) {
+          const s = dy === 0 ? 1 : Math.sign(dy);
+          a.cy -= s * oy * ka;
+          b.cy += s * oy * kb;
+        } else {
+          const s = dx === 0 ? 1 : Math.sign(dx);
+          a.cx -= s * ox * ka;
+          b.cx += s * ox * kb;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  for (const b of box) b.n.position = { x: b.cx - b.w / 2, y: b.cy - b.h / 2 };
+}
 
 const rad = (d: number) => (d * Math.PI) / 180;
 const at = (r: number, deg: number, [w, h]: readonly [number, number]) => ({
@@ -74,7 +117,7 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
     const all = issues
       .filter((i) => i.category === cat)
       .sort((a, b) => Number(linked.has(b.id)) - Number(linked.has(a.id)) || b.score - a.score || b.publishedAt.localeCompare(a.publishedAt));
-    const list = all.slice(0, MAX_PER_CATEGORY);
+    const list = all.slice(0, perCategory(cats.length));
     const catId = `cat-${cat}`;
     const catDim = list.length === 0 || (focus.size > 0 && !list.some((i) => focus.has(i.id)));
     nodes.push({ id: catId, type: "category", position: at(CAT_R, angle, SIZE.category), data: { category: cat, count: all.length, shown: list.length, dim: catDim } });
@@ -96,7 +139,9 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
     });
   });
 
-  // 실제로 그려진 노드끼리만 점선을 잇는다 (분류별 상위 8건 밖의 이슈는 그리지 않으므로)
+  separate(nodes);
+
+  // 실제로 그려진 노드끼리만 점선을 잇는다 (분류별 상위 몇 건 밖의 이슈는 그리지 않으므로)
   const drawn = new Set(nodes.map((n) => n.id));
   // 같은 이슈에서 같은 이유로 여러 줄이 나가면 라벨은 첫 줄에만 단다 (겹침 방지)
   const labeled = new Set<string>();
@@ -167,7 +212,7 @@ export default function MindMapView({ briefing, issues, selectedId, onSelect }: 
             <div className="mt-1 text-mute">이슈를 클릭하면 연관 이슈만 강조됩니다</div>
           </>
         ) : (
-          <div className="text-mute">분류별 중요도 상위 {MAX_PER_CATEGORY}건까지 표시합니다</div>
+          <div className="text-mute">분류별 중요도 상위 {perCategory(new Set(issues.map((i) => i.category)).size)}건까지 표시합니다</div>
         )}
       </div>
     </div>

@@ -747,7 +747,11 @@ interface RelationRule {
 const isActiveWarning = (i: Issue) =>
   (i.provider === "kma_warning" || i.provider === "hrfco_flood") && !i.resolved && (i.level === "경보" || i.level === "주의보");
 /** 재난문자의 기상 안내(강풍·대설 등)도 원인이 될 수 있다 */
-const isWeatherNotice = (i: Issue) => i.provider === "safetydata_sms" && !i.preventive && !i.resolved && /강풍|대설|한파|호우|태풍|안개/.test(i.kind);
+const isWeatherNotice = (i: Issue) => i.provider === "safetydata_sms" && !i.preventive && !i.resolved && /강풍|대설|한파|호우|태풍|안개|건조/.test(i.kind);
+/** 특보(해제예고 포함, 해제 제외) 또는 기상 안내 문자 */
+const isWeatherCause = (i: Issue) => (i.provider === "kma_warning" && !i.resolved) || isWeatherNotice(i);
+/** 실제 상황 문자 (예방·시험 제외). 진화 완료 등 해제된 사건도 그날 일어난 일이므로 연결 대상에 포함 */
+const isRealSms = (i: Issue) => i.provider === "safetydata_sms" && !i.preventive && !i.test;
 
 /** 특보·안내 종류 → 그에 맞는 도로 상황 (종류가 맞을 때만 잇는다) */
 const WEATHER_TO_ROAD: [RegExp, RegExp][] = [
@@ -782,6 +786,34 @@ export const RELATION_RULES: RelationRule[] = [
     effect: (i) => i.category === "traffic",
     maxKm: 10,
     maxHours: 6,
+  },
+  {
+    label: "강풍·건조 → 산불 확산 위험",
+    cause: (i) => isWeatherCause(i) && /강풍|건조|태풍/.test(i.kind),
+    effect: (i) => i.category === "disaster" && isRealSms(i) && /산불/.test(i.kind),
+    maxKm: 80,
+    maxHours: 24,
+  },
+  {
+    label: "안개·눈·비 → 사고 위험",
+    cause: (i) => isWeatherCause(i) && /안개|대설|한파|호우|태풍/.test(i.kind),
+    effect: (i) => i.category === "traffic" && /교통사고/.test(i.kind),
+    maxKm: 30,
+    maxHours: 12,
+  },
+  {
+    label: "주의보 권역 대기질",
+    cause: (i) => i.provider === "airkorea_dust" && !i.resolved,
+    effect: (i) => i.provider === "airkorea_air",
+    maxKm: 40,
+    maxHours: 12,
+  },
+  {
+    label: "화재 연기 → 근처 대기질",
+    cause: (i) => isRealSms(i) && /산불|화재/.test(i.kind),
+    effect: (i) => i.provider === "airkorea_air",
+    maxKm: 20,
+    maxHours: 12,
   },
   {
     label: "지진 → 도로 점검",

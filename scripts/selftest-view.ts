@@ -404,6 +404,25 @@ test("실시간 대기질: 시·군·구로 묶고 가장 나쁜 측정소로, 2
   assert.equal(g("해제된 발령 · 지금은 나아진 지역"), classifyAir(4, false).score);
 });
 
+test("마인드맵 연결(추가 규칙): 강풍→산불, 안개→교통사고, 화재→대기질, 주의보→대기질", () => {
+  const mk = (o: Partial<Issue> & Pick<Issue, "id" | "category" | "kind" | "provider">, lat: number, lng: number): Issue => ({
+    date: "2026-12-01", preventive: false, test: false, resolved: false, messages: [], title: o.id, score: 5, level: "주의보",
+    regionLabel: "", location: { name: "", lat, lng }, publishedAt: "2026-12-01T10:00:00+09:00", ...o,
+  });
+  const wind = mk({ id: "wind", category: "weather", kind: "강풍 특보", provider: "kma_warning", level: "경보" }, 37.82, 128.63);
+  const fire = mk({ id: "fire", category: "disaster", kind: "산불", provider: "safetydata_sms", resolved: true }, 37.71, 128.83);
+  const promo = mk({ id: "promo", category: "disaster", kind: "산불", provider: "safetydata_sms", preventive: true }, 37.72, 128.8);
+  const fog = mk({ id: "fog", category: "weather", kind: "안개", provider: "safetydata_sms" }, 36.2, 127.1);
+  const crash = mk({ id: "crash", category: "traffic", kind: "교통사고", provider: "its_incident" }, 36.25, 127.15);
+  const fire2 = mk({ id: "fire2", category: "disaster", kind: "화재", provider: "safetydata_sms" }, 35.28, 126.51);
+  const air = mk({ id: "air", category: "dust", kind: "대기질 나쁨", provider: "airkorea_air" }, 35.3, 126.5);
+  const pairs = buildRelations([wind, fire, promo, fog, crash, fire2, air]).map((r) => `${r.from}>${r.to}`);
+  assert.ok(pairs.includes("wind>fire"), "강풍 → 산불 (진화 완료여도)");
+  assert.ok(!pairs.some((p) => p.endsWith(">promo")), "산불 예방 홍보는 안 엮음");
+  assert.ok(pairs.includes("fog>crash"), "안개 → 근처 교통사고");
+  assert.ok(pairs.includes("fire2>air"), "화재 → 근처 대기질");
+});
+
 test("기상 분류·표시 모양: 기상은 구름, 지진은 지진파, 나머지는 분류 아이콘", () => {
   const m = (provider: Issue["provider"], kind: string, category: Issue["category"] = "disaster") => markOf({ provider, kind, category });
   assert.equal(m("kma_warning", "강풍·풍랑 특보", "weather").icon, WEATHER_MARK.icon);
