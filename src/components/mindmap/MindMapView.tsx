@@ -24,6 +24,34 @@ const perCategory = (cats: number) => (cats >= 6 ? 5 : cats >= 5 ? 6 : 8);
 /** 겹침 풀기에서 노드 사이에 둘 최소 간격(px) */
 const GAP = 18;
 
+/** 연결된 두 카드 중심 사이 목표 거리(px). 이보다 멀면 당긴다 */
+const LINK_DIST = 380;
+
+/**
+ * 관계(점선)로 이어진 이슈 카드를 서로 쪽으로 당긴다. 분류 노드·브리핑은 움직이지 않는다.
+ * 한 카드가 여러 관계에 걸리면 각각의 당김이 조금씩 더해진다.
+ */
+function attract(nodes: MindNode[], relations: { from: string; to: string }[]) {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const size = (n: MindNode) => SIZE[n.type as keyof typeof SIZE] ?? SIZE.issue;
+  for (let iter = 0; iter < 6; iter++) {
+    for (const r of relations) {
+      const a = byId.get(r.from);
+      const b = byId.get(r.to);
+      if (!a || !b || a.type !== "issue" || b.type !== "issue") continue;
+      const [aw, ah] = size(a);
+      const [bw, bh] = size(b);
+      const dx = b.position.x + bw / 2 - (a.position.x + aw / 2);
+      const dy = b.position.y + bh / 2 - (a.position.y + ah / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist <= LINK_DIST) continue;
+      const k = ((dist - LINK_DIST) / dist) * 0.25;
+      a.position = { x: a.position.x + dx * k, y: a.position.y + dy * k };
+      b.position = { x: b.position.x - dx * k, y: b.position.y - dy * k };
+    }
+  }
+}
+
 /**
  * 원형으로 놓은 뒤 서로 겹친 노드를 밀어낸다 (가운데 브리핑은 고정).
  * 두 상자가 겹치면 덜 겹친 축(가로/세로) 방향으로 반씩 떼어 놓는 것을 겹침이 없어질 때까지 반복.
@@ -139,6 +167,8 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
     });
   });
 
+  // 점선으로 이어질 이슈끼리는 서로 끌어당겨 가깝게 놓는다 (그 뒤 겹침 풀기)
+  attract(nodes, relations);
   separate(nodes);
 
   // 실제로 그려진 노드끼리만 점선을 잇는다 (분류별 상위 몇 건 밖의 이슈는 그리지 않으므로)

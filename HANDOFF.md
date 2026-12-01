@@ -419,3 +419,7 @@ npm run dev      # http://localhost:3000
 
 - 관계선 `zIndex: 5` 제거 → 선이 카드 뒤로 지나감.
 - 라벨: 곡선 위 여러 지점(0.2~0.8) 중 카드와 겹치지 않는 자리에 둠(`FloatingEdge` 가 `useNodesStore` 로 노드 사각형을 읽음, xyflow 13 은 `useStore` 없음).
+
+## 38. 점선으로 이어질 이슈는 가깝게 (2026-12-01, 사용자 요청)
+
+- `attract()` (MindMapView): 원형 배치 후 관계로 이어진 이슈 카드끼리 목표 거리 380px 까지 당김(6회, 25%씩). 분류 노드·브리핑은 고정. 그 뒤 `separate()` 로 겹침 풀기.
