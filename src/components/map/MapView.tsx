@@ -1,6 +1,6 @@
 "use client";
 
-import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK, WEATHER_MARK, pathSvg } from "@/lib/categories";
+import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK, pathSvg } from "@/lib/categories";
 import type { Issue, MapBounds } from "@/lib/types";
 import KakaoMapView from "./KakaoMapView";
 import LeafletMapView from "./LeafletMapView";
@@ -37,7 +37,7 @@ function Legend({ fallback }: { fallback: boolean }) {
               {CATEGORIES[c].short}
             </span>
           ))}
-          {[WEATHER_MARK, QUAKE_MARK].map((m) => (
+          {[QUAKE_MARK].map((m) => (
             <span key={m.short} className="flex items-center gap-1.5 text-[13px] text-ink-2" title={`${m.label} (재난·사고 분류에 포함)`}>
               <span className="flex h-4 w-4 items-center justify-center rounded-full" style={{ background: m.color }} dangerouslySetInnerHTML={{ __html: pathSvg(m.icon, 10) }} />
               {m.short}

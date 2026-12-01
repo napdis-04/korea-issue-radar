@@ -220,8 +220,8 @@ test("마인드맵 연결: 종류·거리·시간이 맞는 다른 분류끼리�
     publishedAt: at,
     ...o,
   });
-  const wind = mk({ id: "w", category: "disaster", kind: "강풍 특보", provider: "kma_warning", level: "주의보" }, 37.7, 128.9);
-  const sea = mk({ id: "s", category: "disaster", kind: "풍랑 특보", provider: "kma_warning", level: "주의보" }, 37.7, 128.9);
+  const wind = mk({ id: "w", category: "weather", kind: "강풍 특보", provider: "kma_warning", level: "주의보" }, 37.7, 128.9);
+  const sea = mk({ id: "s", category: "weather", kind: "풍랑 특보", provider: "kma_warning", level: "주의보" }, 37.7, 128.9);
   const roadWind = mk({ id: "r1", category: "traffic", kind: "도로 강풍", provider: "ex_incident" }, 37.6, 128.7);
   const roadWind2 = mk({ id: "r2", category: "traffic", kind: "도로 강풍", provider: "ex_incident" }, 37.65, 128.75);
   const crash = mk({ id: "c", category: "traffic", kind: "교통사고", provider: "its_incident" }, 37.6, 128.7);
@@ -291,10 +291,16 @@ test("점수 기준표: 화면 설명과 실제 규칙이 같음", () => {
   assert.equal(classifyIncident("공사", "작업"), null);
 });
 
-test("표시 모양: 기상은 구름, 지진은 지진파, 나머지는 분류 아이콘", () => {
+test("기상 분류·표시 모양: 기상은 구름, 지진은 지진파, 나머지는 분류 아이콘", () => {
   const m = (provider: Issue["provider"], kind: string, category: Issue["category"] = "disaster") => markOf({ provider, kind, category });
-  assert.equal(m("kma_warning", "강풍·풍랑 특보"), WEATHER_MARK);
-  for (const k of ["강풍", "대설", "호우", "안개", "한파"]) assert.equal(m("safetydata_sms", k), WEATHER_MARK);
+  assert.equal(m("kma_warning", "강풍·풍랑 특보", "weather").icon, WEATHER_MARK.icon);
+  for (const k of ["강풍", "대설", "호우", "안개", "한파"]) {
+    const cls = classifySms({ step: "안전안내", kind: k, text: `${k} 주의 바랍니다` });
+    assert.equal(cls.category, "weather", `${k} 문자는 기상 분류`);
+    assert.equal(m("safetydata_sms", k, cls.category).color, WEATHER_MARK.color);
+  }
+  assert.equal(classifySms({ step: "안전안내", kind: "화재", text: "공장 화재 발생" }).category, "disaster", "화재는 재난·사고 그대로");
+  assert.equal(classifySms({ step: "안전안내", kind: "기타", text: "실종자를 찾습니다" }).category, "disaster", "실종은 재난·사고 그대로");
   assert.equal(m("kma_earthquake", "지진"), QUAKE_MARK);
   assert.equal(m("safetydata_sms", "지진"), QUAKE_MARK);
   assert.equal(m("safetydata_sms", "산불").icon, CATEGORIES.disaster.icon);

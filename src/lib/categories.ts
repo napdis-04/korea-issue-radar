@@ -8,7 +8,7 @@ export interface CategoryMeta {
   icon: string;
 }
 
-export const CATEGORY_ORDER: Category[] = ["disaster", "rally", "traffic", "security"];
+export const CATEGORY_ORDER: Category[] = ["disaster", "weather", "rally", "traffic", "security"];
 
 export const CATEGORIES: Record<Category, CategoryMeta> = {
   disaster: {
@@ -16,6 +16,13 @@ export const CATEGORIES: Record<Category, CategoryMeta> = {
     short: "재난·사고",
     color: "#C2412D",
     icon: "M12 3.5 2.5 20h19L12 3.5Z M12 10v4.5 M12 17.2v.3",
+  },
+  weather: {
+    label: "기상/날씨",
+    short: "기상",
+    color: "#5B57B0",
+    // 구름 + 빗줄기 (점수 기준표의 기상특보 아이콘과 같음)
+    icon: "M7 17.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1A3.5 3.5 0 0 0 7 17.5Z M9 20.5l1-1.5 M13 20.5l1-1.5",
   },
   rally: {
     label: "집회/행사",
@@ -44,19 +51,13 @@ export function iconSvg(category: Category, size = 14, stroke = "#fff"): string 
 }
 
 // ── 이슈별 표시 모양 ──────────────────────────────────────
-// 분류(필터·개수)는 그대로 두고, 지도 핀·목록 아이콘만 이슈 종류에 맞게 바꾼다.
+// 기본은 분류 아이콘. 지진(재난·사고 분류)과 도로 기상(교통 분류)만 분류 색은 두고 모양을 바꾼다.
 // 아이콘은 "점수 기준" 창의 출처별 머리 아이콘과 같다 (scoreGuide.ts 가 여기 값을 씀).
 
-/** 재난문자 재난 종류 중 날씨 관련 (기상 안내) */
+/** 재난문자 재난 종류 중 날씨 관련 (기상 안내) → "기상" 분류 */
 export const WEATHER_KINDS = new Set(["한파", "대설", "강풍", "안개", "호우", "풍랑", "태풍", "건조", "폭염", "황사", "미세먼지", "해일"]);
 
-export const WEATHER_MARK = {
-  label: "기상특보",
-  short: "기상",
-  color: "#5B57B0",
-  // 구름 + 빗줄기
-  icon: "M7 17.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1A3.5 3.5 0 0 0 7 17.5Z M9 20.5l1-1.5 M13 20.5l1-1.5",
-};
+export const WEATHER_MARK = { label: CATEGORIES.weather.label, short: CATEGORIES.weather.short, color: CATEGORIES.weather.color, icon: CATEGORIES.weather.icon };
 
 export const QUAKE_MARK = {
   label: "지진",
@@ -77,13 +78,8 @@ export interface IssueMark {
 
 type MarkInput = Pick<Issue, "category" | "provider" | "kind">;
 
-export function isWeatherIssue(i: MarkInput): boolean {
-  return i.provider === "kma_warning" || (i.provider === "safetydata_sms" && WEATHER_KINDS.has(i.kind));
-}
-
 /** 이슈 하나의 표시 모양 (색·아이콘·이름표) */
 export function markOf(i: MarkInput): IssueMark {
-  if (isWeatherIssue(i)) return WEATHER_MARK;
   if (i.provider === "kma_earthquake" || (i.provider === "safetydata_sms" && i.kind === "지진")) return QUAKE_MARK;
   const meta = CATEGORIES[i.category];
   // 도로 기상은 교통 분류 색을 유지하고 모양만 구름으로

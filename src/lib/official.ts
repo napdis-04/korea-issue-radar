@@ -106,7 +106,7 @@ export function classifySms(p: { step: string; kind: string; text: string }): Sm
   const level = p.step || "안전안내";
   const text = p.text;
   let kind = p.kind || "기타";
-  let category: Category = kind === "민방공" ? "security" : kind === "교통사고" ? "traffic" : "disaster";
+  let category: Category = kind === "민방공" ? "security" : kind === "교통사고" ? "traffic" : WEATHER_KINDS.has(kind) ? "weather" : "disaster";
   if (kind === "기타") {
     const hit = ETC_KEYWORDS.find((k) => k.re.test(text));
     if (hit) ({ kind, category } = hit);
@@ -302,7 +302,7 @@ function warningIssues(rows: RawEventRow[], date: string): Issue[] {
         id: `kma-${row.external_id}`,
         date,
         title: t1,
-        category: "disaster",
+        category: "weather",
         score: cls.score,
         provider: "kma_warning",
         level: cls.level,
