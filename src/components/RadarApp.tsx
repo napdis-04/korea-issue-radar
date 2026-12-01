@@ -27,7 +27,15 @@ interface ApiResponse {
   briefing: DailyBriefing;
 }
 
-export default function RadarApp({ initialDates, initialBriefing }: { initialDates: string[]; initialBriefing: DailyBriefing }) {
+export default function RadarApp({
+  initialDates,
+  initialBriefing,
+  fresh = false,
+}: {
+  initialDates: string[];
+  initialBriefing: DailyBriefing;
+  fresh?: boolean;
+}) {
   const [dates, setDates] = useState(initialDates);
   const [briefing, setBriefing] = useState(initialBriefing);
   const [loadingDate, setLoadingDate] = useState<string | null>(null);
@@ -68,6 +76,43 @@ export default function RadarApp({ initialDates, initialBriefing }: { initialDat
     },
     [briefing.date, load],
   );
+
+  // 첫 화면에서 '시작하기'로 들어오면(?fresh=1) 공식 기관에서 최신 정보를 먼저 모은 뒤 화면을 바꾼다
+  const [freshState, setFreshState] = useState<"idle" | "loading" | "done" | "fail">(fresh ? "loading" : "idle");
+  const [freshAdded, setFreshAdded] = useState(0);
+  useEffect(() => {
+    if (!fresh) return;
+    // 새로고침하면 다시 수집하지 않도록 주소에서 ?fresh=1 을 지운다
+    const url = new URL(window.location.href);
+    url.searchParams.delete("fresh");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    const before = new Set(initialBriefing.issues.map((i) => i.id));
+    let alive = true;
+    let hide: ReturnType<typeof setTimeout> | undefined;
+    (async () => {
+      try {
+        const res = await fetch("/api/briefing?fresh=1", { cache: "no-store" });
+        const data = res.ok ? ((await res.json()) as ApiResponse) : null;
+        if (!alive) return;
+        if (!data) {
+          setFreshState("fail");
+        } else {
+          setDates(data.dates);
+          setBriefing(data.briefing);
+          setFreshAdded(data.briefing.issues.filter((i) => !before.has(i.id)).length);
+          setFreshState("done");
+        }
+      } catch {
+        if (alive) setFreshState("fail");
+      }
+      if (alive) hide = setTimeout(() => setFreshState("idle"), 3500);
+    })();
+    return () => {
+      alive = false;
+      clearTimeout(hide);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 자동 새로고침: 오늘 화면이면 최신 브리핑(자정이 지나면 새 날짜로), 지난 날짜면 날짜 목록만 갱신
   const viewingLatest = useRef(true);
@@ -160,6 +205,7 @@ export default function RadarApp({ initialDates, initialBriefing }: { initialDat
           ) : (
             <MindMapView briefing={briefing} issues={visibleIssues} selectedId={selectedId} onSelect={setSelectedId} />
           )}
+          {freshState !== "idle" && <FreshToast state={freshState} added={freshAdded} />}
         </main>
         <Sidebar
           view={view}
@@ -177,6 +223,33 @@ export default function RadarApp({ initialDates, initialBriefing }: { initialDat
           region={region}
           onClearRegion={() => setRegion(null)}
         />
+      </div>
+    </div>
+  );
+}
+
+/** '시작하기'로 들어왔을 때 최신 정보 수집 진행 표시 */
+function FreshToast({ state, added }: { state: "loading" | "done" | "fail"; added: number }) {
+  const text =
+    state === "loading"
+      ? "공식 기관 9곳에서 최신 이슈를 불러오는 중…"
+      : state === "done"
+        ? added > 0
+          ? `최신 정보로 업데이트했어요 · 새 이슈 ${added}건`
+          : "최신 정보로 업데이트했어요"
+        : "최신 정보를 불러오지 못했어요. 잠시 후 자동으로 다시 시도해요";
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-3 z-[1100] flex justify-center px-3">
+      <div
+        role="status"
+        className="flex items-center gap-2.5 rounded-full border border-line bg-card/95 px-4 py-2 text-[13.5px] font-semibold text-ink shadow-lg backdrop-blur"
+      >
+        {state === "loading" ? (
+          <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-accent" />
+        ) : (
+          <span className={`inline-block h-2 w-2 rounded-full ${state === "done" ? "bg-ok-ink" : "bg-warn-ink"}`} />
+        )}
+        {text}
       </div>
     </div>
   );

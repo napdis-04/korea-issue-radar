@@ -36,7 +36,7 @@ export default function StatusPage() {
       <div className="mx-auto max-w-[1080px] px-4 pb-12 pt-6 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Link href="/" className="text-[13.5px] font-semibold text-focus hover:underline">
+            <Link href="/radar" className="text-[13.5px] font-semibold text-focus hover:underline">
               ← 지도로 돌아가기
             </Link>
             <h1 className="mt-1.5 text-[24px] font-bold text-ink">데이터 수집 현황</h1>

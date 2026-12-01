@@ -1,0 +1,359 @@
+"use client";
+
+// 첫 화면: 제목·한 줄 소개·시작하기 버튼 + 오늘 실제 이슈 위치가 찍힌 레이더.
+// '시작하기' → /radar?fresh=1 (지도 화면이 공식 기관에서 최신 정보를 먼저 모은다)
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { CATEGORIES, CATEGORY_ORDER, markOf } from "@/lib/categories";
+import { formatTime, isHot } from "@/lib/format";
+import type { DailyBriefing, Issue } from "@/lib/types";
+
+// 레이더 좌표계 (viewBox 0 0 600 600). 위도 1도 = SCALE px, 경도는 cos(36°) 만큼 줄인다
+const C = 300;
+const SCALE = 90;
+const LNG0 = 127.6;
+const LAT0 = 35.9;
+const COS = Math.cos((36 * Math.PI) / 180);
+const px = (lng: number, lat: number): [number, number] => [
+  C + (lng - LNG0) * COS * SCALE,
+  C - (lat - LAT0) * SCALE,
+];
+
+type Ring = [number, number][];
+interface Geo {
+  features: { geometry: { coordinates: Ring[][] } }[];
+}
+
+function useKoreaPath() {
+  const [d, setD] = useState("");
+  useEffect(() => {
+    let alive = true;
+    fetch("/geo/sido.json")
+      .then((r) => r.json() as Promise<Geo>)
+      .then((g) => {
+        if (!alive) return;
+        const parts: string[] = [];
+        for (const f of g.features)
+          for (const poly of f.geometry.coordinates)
+            for (const ring of poly) {
+              const pts = ring.map(([x, y]) =>
+                px(x, y)
+                  .map((v) => v.toFixed(1))
+                  .join(","),
+              );
+              parts.push(`M${pts.join("L")}Z`);
+            }
+        setD(parts.join(""));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return d;
+}
+
+function useToday() {
+  const [briefing, setBriefing] = useState<DailyBriefing | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/briefing", { cache: "no-store" })
+      .then((r) =>
+        r.ok ? (r.json() as Promise<{ briefing: DailyBriefing }>) : null,
+      )
+      .then((data) => alive && data && setBriefing(data.briefing))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return briefing;
+}
+
+export default function Landing() {
+  const korea = useKoreaPath();
+  const briefing = useToday();
+
+  const real = useMemo(
+    () => (briefing?.issues ?? []).filter((i) => !i.preventive && !i.test),
+    [briefing],
+  );
+  const blips = useMemo(
+    () => real.filter((i) => i.location).sort((a, b) => a.score - b.score),
+    [real],
+  );
+  const top = useMemo(
+    () => [...blips].sort((a, b) => b.score - a.score).slice(0, 3),
+    [blips],
+  );
+  const lastAt = useMemo(() => {
+    const times = (briefing?.lastCollected ?? [])
+      .map((c) => c.at)
+      .filter((t): t is string => !!t);
+    return times.sort().at(-1) ?? null;
+  }, [briefing]);
+
+  return (
+    <main className="landing relative h-full overflow-y-auto overflow-x-hidden text-white">
+      <div className="landing-grid pointer-events-none absolute inset-0" />
+      <div className="relative mx-auto flex min-h-full max-w-[1240px] flex-col items-center justify-center gap-8 px-6 py-10 lg:flex-row lg:gap-6">
+        {/* 왼쪽: 제목과 버튼 */}
+        <section className="w-full max-w-[560px] text-center lg:text-left">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[12.5px] font-semibold tracking-wide text-white/80">
+            <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-[#ff7a3d]" />
+            LIVE · 공식 데이터 실시간 수집
+          </div>
+          <h1 className="mt-5 text-[clamp(44px,7vw,82px)] font-black leading-[0.95] tracking-[-0.035em]">
+            KOREA
+            <br />
+            ISSUE <span className="landing-accent">RADAR</span>
+          </h1>
+          <p className="mt-5 text-[clamp(17px,1.8vw,21px)] font-semibold text-white/90">
+            지금, 대한민국 어디서 무슨 일이 일어나고 있을까?
+          </p>
+          <p className="mt-2.5 text-[15px] leading-relaxed text-white/60">
+            재난문자·기상특보·홍수·미세먼지·도로 사고까지 공식 기관 9곳의
+            데이터를 AI 없이 자동으로 모아, 지도와 마인드맵으로 중요한 것부터
+            한눈에 보여 드립니다.
+          </p>
+
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+            <Link
+              href="/radar?fresh=1"
+              className="group inline-flex items-center gap-2 rounded-xl bg-[#ff7a3d] px-7 py-3.5 text-[17px] font-bold text-white shadow-[0_10px_30px_-8px_rgba(255,122,61,0.65)] transition hover:-translate-y-0.5 hover:bg-[#ff8a52]"
+            >
+              시작하기
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="transition group-hover:translate-x-0.5"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
+            <Link
+              href="/status"
+              className="rounded-xl border border-white/15 px-5 py-3.5 text-[15px] font-semibold text-white/75 transition hover:border-white/30 hover:text-white"
+            >
+              데이터 수집 현황
+            </Link>
+          </div>
+
+          {/* 오늘 숫자 */}
+          <dl className="mt-8 grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-center">
+            <Stat
+              label="오늘 이슈"
+              value={briefing ? `${real.length}` : "—"}
+              unit="건"
+            />
+            <Stat
+              label="핫이슈"
+              value={briefing ? `${real.filter(isHot).length}` : "—"}
+              unit="건"
+              hot
+            />
+            <Stat
+              label="마지막 수집"
+              value={lastAt ? formatTime(lastAt) : "—"}
+            />
+          </dl>
+
+          <ul className="mt-4 flex flex-wrap justify-center gap-x-3.5 gap-y-1.5 text-[12.5px] text-white/55 lg:justify-start">
+            {CATEGORY_ORDER.map((c) => (
+              <li key={c} className="flex items-center gap-1.5">
+                <span
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{ background: CATEGORIES[c].color }}
+                />
+                {CATEGORIES[c].short}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 오른쪽: 레이더 */}
+        <section
+          className="relative aspect-square w-full max-w-[min(560px,78vh)] shrink-0"
+          aria-label="오늘 이슈 위치 레이더"
+        >
+          <div className="landing-sweep absolute inset-[1.5%] rounded-full" />
+          <svg viewBox="0 0 600 600" className="absolute inset-0 h-full w-full">
+            <defs>
+              <radialGradient id="kir-scope" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#1d2d52" stopOpacity="0.55" />
+                <stop offset="100%" stopColor="#0b1222" stopOpacity="0.2" />
+              </radialGradient>
+              <clipPath id="kir-scope-clip">
+                <circle cx={C} cy={C} r={290} />
+              </clipPath>
+            </defs>
+            <circle
+              cx={C}
+              cy={C}
+              r={291}
+              fill="url(#kir-scope)"
+              stroke="rgba(140,175,255,0.35)"
+              strokeWidth="1.5"
+            />
+            {[72, 145, 218].map((r) => (
+              <circle
+                key={r}
+                cx={C}
+                cy={C}
+                r={r}
+                fill="none"
+                stroke="rgba(140,175,255,0.14)"
+                strokeWidth="1"
+              />
+            ))}
+            <path
+              d={`M${C} 9V591M9 ${C}H591`}
+              stroke="rgba(140,175,255,0.12)"
+              strokeWidth="1"
+            />
+            <g clipPath="url(#kir-scope-clip)">
+              {korea && (
+                <path
+                  d={korea}
+                  fill="rgba(120,160,255,0.10)"
+                  stroke="rgba(170,200,255,0.55)"
+                  strokeWidth="0.9"
+                  fillRule="evenodd"
+                  strokeLinejoin="round"
+                />
+              )}
+              {blips.map((i) => (
+                <Blip key={i.id} issue={i} />
+              ))}
+            </g>
+            {top.map((i, k) => (
+              <Callout key={i.id} issue={i} rank={k} />
+            ))}
+          </svg>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  unit,
+  hot,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  hot?: boolean;
+}) {
+  return (
+    <div>
+      <dt className="text-[12px] font-medium text-white/50">{label}</dt>
+      <dd
+        className={`mt-0.5 text-[22px] font-extrabold tabular-nums ${hot ? "text-[#ff8a52]" : "text-white"}`}
+      >
+        {value}
+        {unit && value !== "—" && (
+          <span className="ml-0.5 text-[13px] font-semibold text-white/50">
+            {unit}
+          </span>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function Blip({ issue }: { issue: Issue }) {
+  const [x, y] = px(issue.location!.lng, issue.location!.lat);
+  const color = markOf(issue).color;
+  const hot = isHot(issue);
+  const r = 3 + Math.max(0, issue.score - 3) * 0.45;
+  return (
+    <g>
+      {hot && (
+        <circle
+          cx={x}
+          cy={y}
+          r={r}
+          fill="none"
+          stroke="#ff7a3d"
+          strokeWidth="2"
+        >
+          <animate
+            attributeName="r"
+            from={r}
+            to={r + 16}
+            dur="1.8s"
+            repeatCount="indefinite"
+          />
+          <animate
+            attributeName="opacity"
+            from="0.9"
+            to="0"
+            dur="1.8s"
+            repeatCount="indefinite"
+          />
+        </circle>
+      )}
+      <circle cx={x} cy={y} r={r + 2.5} fill={color} opacity="0.25" />
+      <circle
+        cx={x}
+        cy={y}
+        r={r}
+        fill={color}
+        stroke="rgba(255,255,255,0.85)"
+        strokeWidth="1.2"
+      />
+    </g>
+  );
+}
+
+/** 점수가 가장 높은 이슈 3개에 이름표 */
+function Callout({ issue, rank }: { issue: Issue; rank: number }) {
+  const [x, y] = px(issue.location!.lng, issue.location!.lat);
+  const text =
+    issue.title.length > 16 ? `${issue.title.slice(0, 15)}…` : issue.title;
+  const w = 26 + text.length * 12.5 + 34;
+  const right = x < 360;
+  const lx = right ? x + 18 : x - 18 - w;
+  const ly = y - 14 + (rank === 1 ? 18 : rank === 2 ? -18 : 0);
+  return (
+    <g style={{ pointerEvents: "none" }}>
+      <path
+        d={`M${x} ${y}L${right ? lx : lx + w} ${ly + 14}`}
+        stroke="rgba(255,255,255,0.45)"
+        strokeWidth="1"
+      />
+      <rect
+        x={lx}
+        y={ly}
+        width={w}
+        height={28}
+        rx={8}
+        fill="rgba(11,18,34,0.88)"
+        stroke="rgba(255,255,255,0.22)"
+      />
+      <circle cx={lx + 13} cy={ly + 14} r={4} fill={markOf(issue).color} />
+      <text
+        x={lx + 24}
+        y={ly + 18.5}
+        fill="#fff"
+        fontSize="13"
+        fontWeight="700"
+      >
+        {text}
+        <tspan fill="#ff9a6b" dx="6">
+          {issue.score.toFixed(1)}
+        </tspan>
+      </text>
+    </g>
+  );
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
 import { formatDateLabel, formatTime } from "@/lib/format";
@@ -87,7 +88,7 @@ export default function TopBar(p: Props) {
   return (
     <header className="flex flex-wrap items-center gap-x-5 gap-y-2 px-3 py-2.5 md:px-4 md:py-3">
       {/* 로고 */}
-      <div className="flex items-center gap-2.5">
+      <Link href="/" title="첫 화면으로" className="flex items-center gap-2.5">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
             <circle cx="12" cy="12" r="8.5" opacity=".45" />
@@ -104,7 +105,7 @@ export default function TopBar(p: Props) {
             <span className="ml-1 rounded bg-navy/[0.07] px-1.5 py-px font-semibold text-ink-2">공식 데이터</span>
           </div>
         </div>
-      </div>
+      </Link>
 
       {/* 뷰 전환 */}
       <div className="flex rounded-lg border border-line bg-panel p-0.5 shadow-sm">

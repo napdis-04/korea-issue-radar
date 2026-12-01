@@ -155,3 +155,35 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 
 @keyframes kir-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .live-dot { animation: kir-blink 1.6s ease-in-out infinite; }
+
+/* ── 첫 화면(Landing) — 테마와 관계없이 항상 어두운 레이더 화면 ── */
+.landing {
+  background: radial-gradient(1200px 700px at 72% 45%, #1a2a4f 0%, #0f1830 45%, #0a1020 100%);
+  color-scheme: dark;
+}
+.landing-grid {
+  background-image: linear-gradient(rgba(140, 175, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140, 175, 255, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(circle at 60% 50%, #000 30%, transparent 80%);
+}
+.landing-accent {
+  background: linear-gradient(90deg, #ff7a3d, #ffb36b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.landing-sweep {
+  background: conic-gradient(from 0deg, rgba(120, 175, 255, 0) 0deg, rgba(120, 175, 255, 0) 290deg, rgba(120, 175, 255, 0.32) 360deg);
+  animation: kir-sweep 5.5s linear infinite;
+}
+@keyframes kir-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-sweep {
+    animation: none;
+  }
+}
