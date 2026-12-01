@@ -2,7 +2,7 @@
 // ⚠️ 실제 점수 규칙은 src/lib/official.ts. 규칙을 바꾸면 이 표도 바꿀 것
 //    (scripts/selftest-view.ts 의 "점수 기준표" 테스트가 둘이 어긋나면 실패한다).
 
-import { DUST_MARK, FLOOD_MARK, QUAKE_MARK, WEATHER_MARK } from "./categories";
+import { AIR_MARK, DUST_MARK, FLOOD_MARK, QUAKE_MARK, WEATHER_MARK } from "./categories";
 import { HOT_THRESHOLD } from "./types";
 
 export interface GuideRow {
@@ -93,8 +93,8 @@ export const SCORE_GUIDE: GuideSection[] = [
   {
     title: "실시간 대기질",
     source: "한국환경공단 에어코리아",
-    color: DUST_MARK.color,
-    icon: DUST_MARK.icon,
+    color: AIR_MARK.color,
+    icon: AIR_MARK.icon,
     rows: [
       { label: "매우나쁨 (PM10 151+ · PM2.5 76+ ㎍/㎥)", score: 4.5 },
       { label: "나쁨 (PM10 81~150 · PM2.5 36~75 ㎍/㎥)", score: 3.5 },

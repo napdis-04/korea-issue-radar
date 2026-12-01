@@ -395,6 +395,8 @@ test("실시간 대기질: 시·군·구로 묶고 가장 나쁜 측정소로, 2
   assert.equal(i.title, "경기 수원시 초미세먼지 매우나쁨 (측정소 3곳)");
   assert.equal(i.location!.lat, 37.25, "측정소 평균 위치");
   assert.ok(b.headline.includes("대기질 나쁨 1개 지역"));
+  assert.notEqual(markOf(i).icon, markOf({ provider: "airkorea_dust", kind: "", category: "dust" }).icon, "경보와 실시간은 모양이 다름");
+  assert.equal(markOf(i).label, "실시간 대기질");
   const stale = buildBriefing("2026-11-30", [row("old", "2026-11-29T20:00:00Z", 3, 2, 37.25)], NOW).issues[0];
   assert.deepEqual([stale.resolved, stale.score], [true, 3.0]);
   const g = (label: string) => SCORE_GUIDE.find((s) => s.title === "실시간 대기질")!.rows.find((r) => r.label.startsWith(label))!.score;

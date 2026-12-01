@@ -81,7 +81,16 @@ export const QUAKE_MARK = {
   icon: "M2.5 12h3l2-5 3.5 10 3-8 2 3h5.5",
 };
 
-export const DUST_MARK = { label: CATEGORIES.dust.label, short: CATEGORIES.dust.short, color: CATEGORIES.dust.color, icon: CATEGORIES.dust.icon };
+/** 미세먼지 분류 안에서: 주의보·경보 발령(바람결 아이콘)과 실시간 측정 나쁨(계기판 아이콘)을 구분한다 */
+export const DUST_MARK = { label: "미세먼지 경보", short: "미세먼지 경보", color: CATEGORIES.dust.color, icon: CATEGORIES.dust.icon };
+
+export const AIR_MARK = {
+  label: "실시간 대기질",
+  short: "대기질",
+  color: CATEGORIES.dust.color,
+  // 반원 계기판 + 바늘
+  icon: "M4 16.5a8 8 0 0 1 16 0 M12 16.5l3.8-4.6 M6.6 12.2l1.2.8 M12 8.5v1.4 M17.4 12.2l-1.2.8 M12 16.5h.01",
+};
 
 export const FLOOD_MARK = { label: CATEGORIES.flood.label, short: CATEGORIES.flood.short, color: CATEGORIES.flood.color, icon: CATEGORIES.flood.icon };
 
@@ -99,6 +108,8 @@ type MarkInput = Pick<Issue, "category" | "provider" | "kind">;
 /** 이슈 하나의 표시 모양 (색·아이콘·이름표) */
 export function markOf(i: MarkInput): IssueMark {
   if (i.provider === "kma_earthquake" || (i.provider === "safetydata_sms" && i.kind === "지진")) return QUAKE_MARK;
+  if (i.provider === "airkorea_dust") return DUST_MARK;
+  if (i.provider === "airkorea_air") return AIR_MARK;
   const meta = CATEGORIES[i.category];
   // 도로 기상은 교통 분류 색을 유지하고 모양만 구름으로
   if (i.category === "traffic" && ROAD_WEATHER_RE.test(i.kind)) return { label: meta.label, color: meta.color, icon: WEATHER_MARK.icon };
