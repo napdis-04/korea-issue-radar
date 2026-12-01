@@ -392,3 +392,11 @@ npm run dev      # http://localhost:3000
 - 분류 `dust` "미세먼지/대기" (회청색 #6A7586, 바람결+알갱이 아이콘). 점수: 경보 7.0, 주의보 5.0, 해제됨 3.0. 점수 기준 창에 표 추가.
 - 수집: Vercel 방문 수집 10분 (Vercel 에 키 이미 있음, 새 등록 불필요).
 - DB: `0007_airkorea_dust.sql` 실행 완료 (2026-12-01). 10/02 이후 발령 채워 넣음(--since=20261002).
+
+## 33. 실시간 대기질 "나쁨 이상" 추가 (2026-12-01, 사용자 요청)
+
+- 출처: 에어코리아 대기오염정보 `getCtprvnRltmMesureDnsty?sidoName=전국&ver=1.3` (전국 674곳, 1시간 등급 pm10Grade1h·pm25Grade1h) + 측정소정보 `getMsrstnList`(dmX=위도, dmY=경도, 6시간 캐시). 키 = `DATA_GO_KR_SERVICE_KEY`.
+- 수집기 `air` (`src/lib/collectors/air.ts`, provider `airkorea_air`): 나쁨(3) 이상 측정소만, 측정소·날짜당 1줄(최근 나쁨 측정으로 덮어씀). 15분 간격 방문 수집.
+- 화면 `airIssues()`: 측정소 주소로 시·군·구 단위 묶음(`stationArea`, 수원시 팔달구 → 수원시), 위치 = 측정소 평균. 가장 나쁜 측정소로 단계. 마지막 나쁨 측정이 2시간 넘으면 "나아짐"(resolved). 미세먼지 분류. 점수: 매우나쁨 4.5, 나쁨 3.5, 나아짐 3.0.
+- 2026-12-01 20시: 나쁨 이상 110곳 → 55개 지역.
+- DB: `0008_airkorea_air.sql` 실행 필요.

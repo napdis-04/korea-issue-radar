@@ -91,6 +91,21 @@ export const SCORE_GUIDE: GuideSection[] = [
     notes: ["시·도의 권역 단위로 발령돼요. 권역 경계 자료가 없어 지도 핀은 권역 이름으로 짐작한 대략 위치예요."],
   },
   {
+    title: "실시간 대기질",
+    source: "한국환경공단 에어코리아",
+    color: DUST_MARK.color,
+    icon: DUST_MARK.icon,
+    rows: [
+      { label: "매우나쁨 (PM10 151+ · PM2.5 76+ ㎍/㎥)", score: 4.5 },
+      { label: "나쁨 (PM10 81~150 · PM2.5 36~75 ㎍/㎥)", score: 3.5 },
+      { label: "지금은 나아짐 (2시간 넘게 나쁨 측정 없음)", score: 3.0 },
+    ],
+    notes: [
+      "측정소의 1시간 등급 기준이에요. 같은 시·군·구의 측정소는 한 이슈로 묶고, 가장 나쁜 측정소로 매겨요.",
+      "실시간 자료는 확정 전 값이라 나중에 바뀔 수 있어요.",
+    ],
+  },
+  {
     title: "지진",
     source: "기상청",
     color: QUAKE_MARK.color,

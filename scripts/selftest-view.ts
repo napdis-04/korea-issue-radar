@@ -2,9 +2,10 @@
 // - 재난문자·기상특보 분류/점수, 지역 좌표, 같은 사건 묶기 — 실제 문자 문구를 바탕으로 한 샘플
 
 import assert from "node:assert/strict";
-import { buildBriefing, buildRelations, classifyDust, classifyEarthquake, classifyFlood, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
+import { buildBriefing, buildRelations, classifyAir, classifyDust, classifyEarthquake, classifyFlood, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
 import { locateRegion, locateWarningAreas, representativePoint } from "@/lib/regions";
 import { CATEGORIES, DUST_MARK, FLOOD_MARK, QUAKE_MARK, WEATHER_MARK, markOf } from "@/lib/categories";
+import { airGrade, stationArea } from "@/lib/collectors/air";
 import { locateDustArea, parseDustTime } from "@/lib/collectors/dust";
 import { dmsToDeg } from "@/lib/collectors/flood";
 import { SCORE_GUIDE } from "@/lib/scoreGuide";
@@ -365,6 +366,41 @@ test("미세먼지 경보: 권역 위치, 해제 여부, 미세먼지 분류", (
   assert.equal(g("미세먼지·초미세먼지 경보"), classifyDust("경보", false).score);
   assert.equal(g("미세먼지·초미세먼지 주의보"), classifyDust("주의보", false).score);
   assert.equal(g("해제된 발령"), classifyDust("경보", true).score);
+});
+
+test("실시간 대기질: 시·군·구로 묶고 가장 나쁜 측정소로, 2시간 지나면 나아짐", () => {
+  assert.equal(stationArea("전북특별자치도 정읍시 영파동 232-1"), "전북 정읍시");
+  assert.equal(stationArea("경기 수원시 팔달구 신풍로 23번길 68"), "경기 수원시");
+  assert.equal(airGrade("PM25", 51), 3);
+  assert.equal(airGrade("PM10", 151), 4);
+  const row = (id: string, at: string, g10: number, g25: number, lat: number): RawEventRow => ({
+    id,
+    provider: "airkorea_air",
+    external_id: id,
+    title: "",
+    content: null,
+    published_at: at,
+    location_name: "경기 수원시",
+    latitude: lat,
+    longitude: 127.0,
+    raw_payload: { stationName: id, area: "경기 수원시", dataTime: "2026-11-30 11:00", pm10Value: "90", pm25Value: "40", g10, g25 },
+  });
+  const b = buildBriefing(
+    "2026-11-30",
+    [row("신풍동", "2026-11-30T02:00:00Z", 3, 2, 37.2), row("인계동", "2026-11-30T02:00:00Z", 2, 4, 37.3), row("old", "2026-11-29T20:00:00Z", 2, 3, 37.25)],
+    NOW,
+  );
+  const i = b.issues.find((x) => x.provider === "airkorea_air")!;
+  assert.deepEqual([i.category, i.level, i.score, i.resolved], ["dust", "매우나쁨", 4.5, false]);
+  assert.equal(i.title, "경기 수원시 초미세먼지 매우나쁨 (측정소 3곳)");
+  assert.equal(i.location!.lat, 37.25, "측정소 평균 위치");
+  assert.ok(b.headline.includes("대기질 나쁨 1개 지역"));
+  const stale = buildBriefing("2026-11-30", [row("old", "2026-11-29T20:00:00Z", 3, 2, 37.25)], NOW).issues[0];
+  assert.deepEqual([stale.resolved, stale.score], [true, 3.0]);
+  const g = (label: string) => SCORE_GUIDE.find((s) => s.title === "실시간 대기질")!.rows.find((r) => r.label.startsWith(label))!.score;
+  assert.equal(g("매우나쁨"), classifyAir(4, true).score);
+  assert.equal(g("나쁨"), classifyAir(3, true).score);
+  assert.equal(g("지금은 나아짐"), classifyAir(4, false).score);
 });
 
 test("기상 분류·표시 모양: 기상은 구름, 지진은 지진파, 나머지는 분류 아이콘", () => {

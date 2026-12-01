@@ -28,6 +28,8 @@ const PLANS: Plan[] = [
   { collector: "flood", provider: "hrfco_flood", everyMs: 10 * 60_000 },
   // 미세먼지 경보(에어코리아): 한 해 발령 목록을 한 번에 받는다. 10분 간격
   { collector: "dust", provider: "airkorea_dust", everyMs: 10 * 60_000 },
+  // 실시간 대기질(에어코리아): 측정값이 1시간마다 바뀐다. 15분 간격 (+관측소 목록 6시간 캐시)
+  { collector: "air", provider: "airkorea_air", everyMs: 15 * 60_000 },
   // 도로 돌발(ITS)은 클라우드 서버(Vercel·GitHub)에서 접속이 막혀(fetch failed) 여기서는 수집하지 않는다.
   // 2026-11-30 확인: 이 PC(국내 가정 회선)에서는 성공, Vercel 서울·GitHub 에서는 10초 후 연결 실패.
 ];

@@ -475,6 +475,67 @@ function dustIssues(rows: RawEventRow[], date: string, now: Date): Issue[] {
     });
 }
 
+// ── 실시간 대기질 나쁨 이상 (에어코리아) ──────────────────────
+const GRADE_NAME: Record<number, string> = { 3: "나쁨", 4: "매우나쁨" };
+/** 지금도 나쁨인지: 마지막 나쁨 측정이 2시간 안이면 진행 중 (측정값은 1시간마다, 30분쯤 늦게 올라옴) */
+const AIR_CURRENT_MS = 2 * 3600_000;
+
+export function classifyAir(worstGrade: number, current: boolean): { level: string; score: number } {
+  const level = GRADE_NAME[worstGrade >= 4 ? 4 : 3];
+  if (!current) return { level, score: 3.0 };
+  return { level, score: worstGrade >= 4 ? 4.5 : 3.5 };
+}
+
+/** 측정소별 행 → 시·군·구 단위 이슈 (같은 지역 측정소를 묶음) */
+function airIssues(rows: RawEventRow[], date: string, now: Date): Issue[] {
+  const groups = new Map<string, RawEventRow[]>();
+  for (const r of rows.filter((x) => x.published_at)) {
+    const key = str(r.raw_payload.area) || r.location_name || str(r.raw_payload.stationName);
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  return [...groups.entries()].map(([area, list]) => {
+    list.sort((a, b) => b.published_at!.localeCompare(a.published_at!));
+    const latest = list[0];
+    const current = list.filter((r) => now.getTime() - new Date(r.published_at!).getTime() <= AIR_CURRENT_MS);
+    const basis = current.length ? current : list;
+    const grade = (r: RawEventRow) => Math.max(Number(r.raw_payload.g10) || 0, Number(r.raw_payload.g25) || 0);
+    const worst = Math.max(...basis.map(grade));
+    // 가장 나쁜 항목 이름 (초미세먼지가 같거나 더 나쁘면 초미세먼지)
+    const worstRow = basis.find((r) => grade(r) === worst)!;
+    const item = (Number(worstRow.raw_payload.g25) || 0) >= (Number(worstRow.raw_payload.g10) || 0) ? "초미세먼지" : "미세먼지";
+    const cls = classifyAir(worst, current.length > 0);
+    const located = list.filter((r) => r.latitude !== null && r.longitude !== null);
+    const lat = located.length ? located.reduce((s, r) => s + r.latitude!, 0) / located.length : null;
+    const lng = located.length ? located.reduce((s, r) => s + r.longitude!, 0) / located.length : null;
+    const gname = (g: number) => (g >= 4 ? "매우나쁨" : g >= 3 ? "나쁨" : g === 2 ? "보통" : g === 1 ? "좋음" : "-");
+    return {
+      id: `air-${area}-${date}`,
+      date,
+      title: `${area} ${item} ${cls.level}${list.length > 1 ? ` (측정소 ${list.length}곳)` : ""}`,
+      category: "dust",
+      score: cls.score,
+      provider: "airkorea_air",
+      level: cls.level,
+      kind: `대기질 ${cls.level}`,
+      preventive: false,
+      test: false,
+      resolved: current.length === 0,
+      regionLabel: area,
+      location: lat !== null && lng !== null ? { name: area, lat: Math.round(lat * 1e4) / 1e4, lng: Math.round(lng * 1e4) / 1e4 } : null,
+      publishedAt: toKstIso(latest.published_at!),
+      messages: [...list].reverse().map((row) => {
+        const q = row.raw_payload;
+        const sentAt = toKstIso(row.published_at!);
+        const text = [
+          `[측정소] ${str(q.stationName)} · ${str(q.dataTime)} 측정`,
+          `미세먼지(PM10) ${str(q.pm10Value) || "-"}㎍/㎥ ${gname(Number(q.g10) || 0)} · 초미세먼지(PM2.5) ${str(q.pm25Value) || "-"}㎍/㎥ ${gname(Number(q.g25) || 0)}`,
+        ].join("\n");
+        return { id: row.id, sentAt, level: "대기질", region: area, text };
+      }),
+    } satisfies Issue;
+  });
+}
+
 // ── 도로 돌발상황 (국가교통정보센터) ─────────────────────────
 /**
  * 화면에 보여줄 돌발상황만 고르고 점수를 매긴다. null 이면 화면에서 제외.
@@ -777,11 +838,13 @@ function makeHeadline(issues: Issue[]): string {
   const quakes = visible.filter((i) => i.provider === "kma_earthquake" && i.location).length;
   const floods = visible.filter((i) => i.provider === "hrfco_flood" && !i.resolved).length;
   const dusts = visible.filter((i) => i.provider === "airkorea_dust" && !i.resolved).length;
+  const airs = visible.filter((i) => i.provider === "airkorea_air" && !i.resolved).length;
   const roads = visible.filter((i) => i.provider === "its_incident" || i.provider === "ex_incident" || (i.provider === "utic_incident" && i.category === "traffic")).length;
   const parts = [
     quakes && `국내 지진 ${quakes}건`,
     floods && `홍수예보 ${floods}건`,
     dusts && `미세먼지 경보·주의보 ${dusts}건`,
+    airs && `대기질 나쁨 ${airs}개 지역`,
     urgent && `위급·긴급재난 ${urgent}건`,
     sms.length - urgent && `안전안내 ${sms.length - urgent}건`,
     kma.length && `기상특보 ${kma.length}건${warnings ? `(경보 ${warnings})` : ""}`,
@@ -798,6 +861,7 @@ export function buildBriefing(date: string, rows: RawEventRow[], now: Date): Dai
     ...earthquakeIssues(rows.filter((r) => r.provider === "kma_earthquake"), date),
     ...floodIssues(rows.filter((r) => r.provider === "hrfco_flood"), date),
     ...dustIssues(rows.filter((r) => r.provider === "airkorea_dust"), date, now),
+    ...airIssues(rows.filter((r) => r.provider === "airkorea_air"), date, now),
     ...expressway,
     // 고속도로는 한국도로공사 자료가 있으면 그쪽을 쓰고, ITS 는 국도·지방도·시군도만 (같은 사고 중복 표시 방지)
     ...incidentIssues(
