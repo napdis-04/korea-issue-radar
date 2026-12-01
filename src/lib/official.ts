@@ -459,7 +459,7 @@ function dustIssues(rows: RawEventRow[], date: string, now: Date): Issue[] {
         id: `dust-${row.external_id}`,
         date,
         title: `${area} ${item} ${cls.level}`,
-        category: "dust",
+        category: "disaster",
         score: cls.score,
         provider: "airkorea_dust",
         level: cls.level,

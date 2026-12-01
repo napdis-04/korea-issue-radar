@@ -1,6 +1,6 @@
 "use client";
 
-import { AIR_MARK, CATEGORIES, CATEGORY_ORDER, DUST_MARK, QUAKE_MARK, pathSvg } from "@/lib/categories";
+import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK, pathSvg } from "@/lib/categories";
 import type { Issue, MapBounds } from "@/lib/types";
 import KakaoMapView from "./KakaoMapView";
 import LeafletMapView from "./LeafletMapView";
@@ -39,8 +39,6 @@ function Legend({ fallback }: { fallback: boolean }) {
           ))}
           {[
             { m: QUAKE_MARK, in: "재난·사고" },
-            { m: DUST_MARK, in: "미세먼지" },
-            { m: AIR_MARK, in: "미세먼지" },
           ].map(({ m, in: cat }) => (
             <span key={m.short} className="flex items-center gap-1.5 text-[13px] text-ink-2" title={`${m.label} 모양 (${cat} 분류에 포함)`}>
               <span className="flex h-4 w-4 items-center justify-center rounded-full" style={{ background: m.color }} dangerouslySetInnerHTML={{ __html: pathSvg(m.icon, 10) }} />

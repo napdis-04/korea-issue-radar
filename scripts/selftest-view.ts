@@ -330,7 +330,7 @@ test("홍수예보: 관측소별 묶음, 최근 발표로 단계, 홍수 분류"
   assert.equal(g("해제"), classifyFlood("홍수경보 해제").score);
 });
 
-test("미세먼지 경보: 권역 위치, 해제 여부, 미세먼지 분류", () => {
+test("미세먼지 경보: 권역 위치, 해제 여부, 재난·사고 분류", () => {
   assert.equal(parseDustTime("2026-02-22", "24:00"), "2026-02-22T15:00:00.000Z", "24:00 은 다음 날 0시");
   const seoul = locateRegion("서울")!;
   assert.deepEqual(locateDustArea("서울", "서울권역"), { point: seoul, approx: false });
@@ -356,15 +356,15 @@ test("미세먼지 경보: 권역 위치, 해제 여부, 미세먼지 분류", (
   });
   const b = buildBriefing("2026-11-30", [row("a", "주의보", "", ""), row("b", "경보", "2026-11-30", "10:00")], NOW);
   const on = b.issues.find((i) => i.id === "dust-a")!;
-  assert.deepEqual([on.category, on.level, on.score, on.resolved, on.title], ["dust", "주의보", 5.0, false, "경기 북부권역 초미세먼지 주의보"]);
+  assert.deepEqual([on.category, on.level, on.score, on.resolved, on.title], ["disaster", "주의보", 5.0, false, "경기 북부권역 초미세먼지 주의보"]);
   assert.ok(on.regionLabel.includes("대략 위치"));
   const off = b.issues.find((i) => i.id === "dust-b")!;
   assert.deepEqual([off.resolved, off.score], [true, 3.0]);
   assert.ok(b.headline.includes("미세먼지 경보·주의보 1건"));
-  assert.equal(markOf(on).color, DUST_MARK.color);
-  const g = (label: string) => SCORE_GUIDE.find((s) => s.title === "미세먼지 경보")!.rows.find((r) => r.label === label)!.score;
-  assert.equal(g("미세먼지·초미세먼지 경보"), classifyDust("경보", false).score);
-  assert.equal(g("미세먼지·초미세먼지 주의보"), classifyDust("주의보", false).score);
+  assert.equal(markOf(on).icon, CATEGORIES.disaster.icon, "경보 발령은 재난·사고 모양");
+  const g = (label: string) => SCORE_GUIDE.find((s) => s.title === "미세먼지")!.rows.find((r) => r.label.startsWith(label))!.score;
+  assert.equal(g("미세먼지·초미세먼지 경보 발령"), classifyDust("경보", false).score);
+  assert.equal(g("미세먼지·초미세먼지 주의보 발령"), classifyDust("주의보", false).score);
   assert.equal(g("해제된 발령"), classifyDust("경보", true).score);
 });
 
@@ -395,14 +395,13 @@ test("실시간 대기질: 시·군·구로 묶고 가장 나쁜 측정소로, 2
   assert.equal(i.title, "경기 수원시 초미세먼지 매우나쁨 (측정소 3곳)");
   assert.equal(i.location!.lat, 37.25, "측정소 평균 위치");
   assert.ok(b.headline.includes("대기질 나쁨 1개 지역"));
-  assert.notEqual(markOf(i).icon, markOf({ provider: "airkorea_dust", kind: "", category: "dust" }).icon, "경보와 실시간은 모양이 다름");
-  assert.equal(markOf(i).label, "실시간 대기질");
+  assert.equal(markOf(i).icon, DUST_MARK.icon, "실시간 대기질은 미세먼지 모양");
   const stale = buildBriefing("2026-11-30", [row("old", "2026-11-29T20:00:00Z", 3, 2, 37.25)], NOW).issues[0];
   assert.deepEqual([stale.resolved, stale.score], [true, 3.0]);
-  const g = (label: string) => SCORE_GUIDE.find((s) => s.title === "실시간 대기질")!.rows.find((r) => r.label.startsWith(label))!.score;
-  assert.equal(g("매우나쁨"), classifyAir(4, true).score);
-  assert.equal(g("나쁨"), classifyAir(3, true).score);
-  assert.equal(g("지금은 나아짐"), classifyAir(4, false).score);
+  const g = (label: string) => SCORE_GUIDE.find((s) => s.title === "미세먼지")!.rows.find((r) => r.label.startsWith(label))!.score;
+  assert.equal(g("실시간 매우나쁨"), classifyAir(4, true).score);
+  assert.equal(g("실시간 나쁨"), classifyAir(3, true).score);
+  assert.equal(g("해제된 발령 · 지금은 나아진 지역"), classifyAir(4, false).score);
 });
 
 test("기상 분류·표시 모양: 기상은 구름, 지진은 지진파, 나머지는 분류 아이콘", () => {
