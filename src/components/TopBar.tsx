@@ -58,9 +58,12 @@ function LastCollected({ items, refreshError }: { items?: CollectedAt[]; refresh
   ].join("\n");
 
   return (
-    <span
-      className={`hidden text-[13px] tabular-nums sm:inline ${refreshError ? "text-hot" : stale ? "text-[#a8620c]" : "text-mute"}`}
-      title={detail}
+    <a
+      href="/status"
+      className={`hidden text-[13px] tabular-nums underline-offset-2 hover:underline sm:inline ${refreshError ? "text-hot" : stale ? "text-[#a8620c]" : "text-mute"}`}
+      title={`${detail}
+
+클릭하면 데이터 수집 현황 페이지가 열려요.`}
     >
       {refreshError ? "새로고침 실패 · " : ""}
       {main ? (
@@ -71,7 +74,7 @@ function LastCollected({ items, refreshError }: { items?: CollectedAt[]; refresh
       ) : (
         "수집 기록 없음"
       )}
-    </span>
+    </a>
   );
 }
 
