@@ -3,6 +3,7 @@
 
 import assert from "node:assert/strict";
 import { buildBriefing, buildRelations, classifyAir, classifyDust, classifyEarthquake, classifyFlood, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
+import { clusterHtml, clusterPoints } from "@/lib/cluster";
 import { locateRegion, locateWarningAreas, representativePoint } from "@/lib/regions";
 import { CATEGORIES, DUST_MARK, FLOOD_MARK, QUAKE_MARK, WEATHER_MARK, markOf } from "@/lib/categories";
 import { airGrade, stationArea } from "@/lib/collectors/air";
@@ -421,6 +422,22 @@ test("마인드맵 연결(추가 규칙): 강풍→산불, 안개→교통사고
   assert.ok(!pairs.some((p) => p.endsWith(">promo")), "산불 예방 홍보는 안 엮음");
   assert.ok(pairs.includes("fog>crash"), "안개 → 근처 교통사고");
   assert.ok(pairs.includes("fire2>air"), "화재 → 근처 대기질");
+});
+
+test("겹친 핀 묶기: 가까운 핀은 묶고, 핫이슈·선택 이슈는 따로", () => {
+  const mk = (id: string, score: number, x: number, y: number) => ({
+    issue: { id, score, title: id, category: "traffic", provider: "its_incident", kind: "고장", publishedAt: "2026-12-01T10:00:00+09:00", location: { name: "", lat: 37 + y / 1000, lng: 127 + x / 1000 } } as Issue,
+    x,
+    y,
+  });
+  const pts = [mk("a", 5, 0, 0), mk("b", 3.5, 10, 10), mk("c", 3.5, 20, 0), mk("far", 3.5, 300, 300), mk("hot", 9, 5, 5), mk("sel", 3.5, 8, 2)];
+  const cs = clusterPoints(pts, "sel");
+  const big = cs.find((c) => c.members.length > 1)!;
+  assert.deepEqual(big.members.map((m) => m.id), ["a", "b", "c"], "가까운 셋을 묶고 점수 높은 것이 대표");
+  assert.ok(cs.some((c) => c.members.length === 1 && c.members[0].id === "hot"), "핫이슈는 묶지 않음");
+  assert.ok(cs.some((c) => c.members.length === 1 && c.members[0].id === "sel"), "선택 이슈는 묶지 않음");
+  assert.ok(cs.some((c) => c.members.length === 1 && c.members[0].id === "far"), "먼 핀은 따로");
+  assert.ok(clusterHtml(big).includes(">3<"), "숫자 원에 개수");
 });
 
 test("기상 분류·표시 모양: 기상은 구름, 지진은 지진파, 나머지는 분류 아이콘", () => {

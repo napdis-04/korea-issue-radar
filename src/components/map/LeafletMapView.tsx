@@ -2,8 +2,9 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect, useMemo } from "react";
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { useEffect, useMemo, useState } from "react";
+import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { clusterHtml, clusterPoints, type Cluster } from "@/lib/cluster";
 import { pinHtml } from "@/lib/format";
 import type { Issue, MapBounds } from "@/lib/types";
 import { BASEMAPS, type MapViewProps } from "./MapView";
@@ -59,6 +60,74 @@ function IssueMarker({ issue, selected, onSelect }: { issue: Issue; selected: bo
   );
 }
 
+function ClusterMarker({ cluster, onSelect }: { cluster: Cluster; onSelect: (id: string) => void }) {
+  const map = useMap();
+  const icon = useMemo(() => L.divIcon({ html: clusterHtml(cluster), className: "kir-icon", iconSize: [0, 0] }), [cluster]);
+  const bounds = useMemo(() => L.latLngBounds(cluster.members.map((m) => [m.location!.lat, m.location!.lng] as [number, number])), [cluster]);
+  // 더 확대해도 안 갈라지면(같은 자리이거나 최대 확대) 목록 팝업을 연다
+  const canZoom = map.getZoom() < map.getMaxZoom() && map.getBoundsZoom(bounds, false, L.point(60, 60)) > map.getZoom();
+  return (
+    <Marker
+      position={[cluster.lat, cluster.lng]}
+      icon={icon}
+      zIndexOffset={200}
+      eventHandlers={{
+        click: (e) => {
+          if (canZoom) {
+            e.target.closePopup();
+            map.flyToBounds(bounds, { padding: [60, 60], duration: 0.5 });
+          }
+        },
+      }}
+    >
+      {!canZoom && (
+        <Popup className="kir-popup" closeButton={false} autoPan>
+          <div className="kir-cluster-list thin-scroll">
+            <div className="kir-cluster-head">이 자리 이슈 {cluster.members.length}건</div>
+            {cluster.members.map((m) => (
+              <button key={m.id} type="button" onClick={() => onSelect(m.id)}>
+                <b>{m.score.toFixed(1)}</b>
+                <span>{m.title}</span>
+              </button>
+            ))}
+          </div>
+        </Popup>
+      )}
+    </Marker>
+  );
+}
+
+/** 확대 수준이 바뀔 때마다 겹친 핀을 다시 묶는다 */
+function ClusteredMarkers({ issues, selectedId, onSelect }: { issues: Issue[]; selectedId: string | null; onSelect: (id: string) => void }) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  const clusters = useMemo(
+    () =>
+      clusterPoints(
+        issues
+          .filter((i) => i.location)
+          .map((issue) => {
+            const p = map.project([issue.location!.lat, issue.location!.lng], zoom);
+            return { issue, x: p.x, y: p.y };
+          }),
+        selectedId,
+      ),
+    [issues, selectedId, zoom, map],
+  );
+  return (
+    <>
+      {clusters.map((c) =>
+        c.members.length === 1 ? (
+          <IssueMarker key={c.members[0].id} issue={c.members[0]} selected={c.members[0].id === selectedId} onSelect={onSelect} />
+        ) : (
+          <ClusterMarker key={`c-${c.members[0].id}-${c.members.length}`} cluster={c} onSelect={onSelect} />
+        ),
+      )}
+    </>
+  );
+}
+
 export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal" }: MapViewProps) {
   const selected = issues.find((i) => i.id === selectedId);
   return (
@@ -70,9 +139,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       <BoundsWatcher onBounds={onBounds} onClear={() => onSelect(null)} />
       <PanToSelected issue={selected} />
       <AutoResize />
-      {issues.filter((i) => i.location).map((i) => (
-        <IssueMarker key={i.id} issue={i} selected={i.id === selectedId} onSelect={onSelect} />
-      ))}
+      <ClusteredMarkers issues={issues} selectedId={selectedId} onSelect={onSelect} />
     </MapContainer>
   );
 }

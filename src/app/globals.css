@@ -129,6 +129,50 @@ body {
 }
 .kir-pin[data-hot="true"] .kir-score { background: var(--color-hot); }
 
+/* 겹친 핀 묶음: 바깥 고리 = 분류 구성 비율, 가운데 = 개수 */
+.kir-cluster {
+  position: absolute;
+  left: calc(var(--s) / -2);
+  top: calc(var(--s) / -2);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--ring);
+  box-shadow: 0 2px 8px rgba(20, 30, 50, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.kir-cluster:hover { transform: scale(1.08); }
+.kir-cluster span {
+  width: calc(var(--s) - 10px);
+  height: calc(var(--s) - 10px);
+  border-radius: 50%;
+  background: var(--color-navy);
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+/* 같은 자리에 겹친 이슈 목록 팝업 */
+.kir-popup .leaflet-popup-content-wrapper { background: var(--color-panel); color: var(--color-ink); border-radius: 10px; padding: 0; }
+.kir-popup .leaflet-popup-tip { background: var(--color-panel); }
+.kir-popup .leaflet-popup-content { margin: 0; width: 260px !important; }
+.kir-cluster-list { max-height: 260px; overflow-y: auto; padding: 6px; font-family: var(--font-sans); }
+.kir-cluster-head { padding: 4px 6px 6px; font-size: 12.5px; font-weight: 700; color: var(--color-mute); }
+.kir-cluster-list button {
+  display: flex; width: 100%; gap: 8px; align-items: baseline; text-align: left;
+  padding: 6px; border-radius: 6px; font-size: 13.5px; color: var(--color-ink); background: transparent; border: 0; cursor: pointer;
+}
+.kir-cluster-list button:hover { background: var(--color-panel-2); }
+.kir-cluster-list button b { min-width: 28px; font-variant-numeric: tabular-nums; color: var(--color-ink-2); }
+
 /* Leaflet divIcon 기본 스타일 제거 */
 .leaflet-div-icon.kir-icon { background: transparent; border: 0; }
 /* leaflet.css 의 기본 회색(#ddd)이 나중에 로드되며 덮어쓰므로 선택자를 두 번 써서 우선순위를 높인다.
