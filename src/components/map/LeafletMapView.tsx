@@ -6,7 +6,7 @@ import { useEffect, useMemo } from "react";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { pinHtml } from "@/lib/format";
 import type { Issue, MapBounds } from "@/lib/types";
-import type { MapViewProps } from "./MapView";
+import { BASEMAPS, type MapViewProps } from "./MapView";
 import { KOREA_CENTER } from "./MapView";
 
 function BoundsWatcher({ onBounds, onClear }: { onBounds: (b: MapBounds) => void; onClear: () => void }) {
@@ -59,15 +59,14 @@ function IssueMarker({ issue, selected, onSelect }: { issue: Issue; selected: bo
   );
 }
 
-export default function LeafletMapView({ issues, selectedId, onSelect, onBounds }: MapViewProps) {
+export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal" }: MapViewProps) {
   const selected = issues.find((i) => i.id === selectedId);
   return (
     <MapContainer center={[KOREA_CENTER.lat, KOREA_CENTER.lng]} zoom={7} minZoom={5} className="h-full w-full" zoomControl>
-      <TileLayer
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        className="kir-tiles"
-      />
+      {BASEMAPS[basemap].layers.map((l) => (
+        // key 에 바탕 이름을 넣어 바꿀 때 타일 층을 새로 만든다
+        <TileLayer key={`${basemap}-${l.url}`} url={l.url} attribution={l.attribution} className={l.className} maxZoom={18} />
+      ))}
       <BoundsWatcher onBounds={onBounds} onClear={() => onSelect(null)} />
       <PanToSelected issue={selected} />
       <AutoResize />

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK, pathSvg } from "@/lib/categories";
 import type { Issue, MapBounds } from "@/lib/types";
 import KakaoMapView from "./KakaoMapView";
@@ -10,7 +11,33 @@ export interface MapViewProps {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onBounds: (b: MapBounds) => void;
+  basemap?: Basemap;
 }
+
+export type Basemap = "normal" | "satellite" | "dark";
+
+const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const ESRI = "Tiles &copy; Esri — Esri, Maxar, Earthstar Geographics, GIS User Community";
+
+/** 지도 바탕 (모두 무료 타일, 출처 표기 포함) */
+export const BASEMAPS: Record<Basemap, { label: string; layers: { url: string; attribution: string; className?: string }[] }> = {
+  normal: { label: "일반", layers: [{ url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: OSM, className: "kir-tiles" }] },
+  satellite: {
+    label: "위성",
+    layers: [
+      { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", attribution: ESRI },
+      // 위성 사진 위에 지명·경계 글자
+      { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", attribution: "" },
+    ],
+  },
+  dark: {
+    label: "어두운",
+    // CARTO 어두운 지도는 2026년부터 키 필요("API KEY REQUIRED") → 일반 지도 색을 뒤집어 어둡게 (한글 지명 유지)
+    layers: [{ url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: OSM, className: "kir-tiles-dark" }],
+  },
+};
+
+const BASEMAP_KEY = "kir:basemap";
 
 export const KOREA_CENTER = { lat: 35.9, lng: 127.6 };
 
@@ -18,10 +45,39 @@ const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY;
 
 /** 카카오 JS 키가 있으면 카카오맵, 없으면 OpenStreetMap 기반 임시 지도 */
 export default function MapView(props: MapViewProps) {
+  const [basemap, setBasemap] = useState<Basemap>("normal");
+  // 고른 바탕은 이 브라우저에 기억 (처음 그릴 때는 서버 화면과 같게 "일반" → 읽어 온 뒤 바꿈)
+  useEffect(() => {
+    const saved = window.localStorage.getItem(BASEMAP_KEY);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (saved && saved in BASEMAPS) setBasemap(saved as Basemap);
+  }, []);
+  const choose = (b: Basemap) => {
+    setBasemap(b);
+    window.localStorage.setItem(BASEMAP_KEY, b);
+  };
   return (
     <div className="relative h-full w-full">
-      {KAKAO_KEY ? <KakaoMapView appKey={KAKAO_KEY} {...props} /> : <LeafletMapView {...props} />}
+      {KAKAO_KEY ? <KakaoMapView appKey={KAKAO_KEY} {...props} /> : <LeafletMapView {...props} basemap={basemap} />}
+      {!KAKAO_KEY && <BasemapSwitch value={basemap} onChange={choose} />}
       <Legend fallback={!KAKAO_KEY && process.env.NODE_ENV === "development"} />
+    </div>
+  );
+}
+
+function BasemapSwitch({ value, onChange }: { value: Basemap; onChange: (b: Basemap) => void }) {
+  return (
+    <div className="absolute right-3 top-3 z-[500] flex overflow-hidden rounded-lg border border-line bg-panel/95 p-0.5 shadow-md backdrop-blur" role="group" aria-label="지도 바탕">
+      {(Object.keys(BASEMAPS) as Basemap[]).map((b) => (
+        <button
+          key={b}
+          onClick={() => onChange(b)}
+          aria-pressed={value === b}
+          className={`rounded-md px-2.5 py-1 text-[13px] font-semibold transition ${value === b ? "bg-navy text-white" : "text-ink-2 hover:bg-panel-2"}`}
+        >
+          {BASEMAPS[b].label}
+        </button>
+      ))}
     </div>
   );
 }
