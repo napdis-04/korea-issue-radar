@@ -12,6 +12,15 @@
   --color-navy: #1f2a44;
   --color-accent: #2e62c4;
   --color-hot: #d24a12;
+  /* 카드 바탕(원래 흰색) · 선택 테두리·링크 글자 · 주의(호박색) 글자 · 정상(초록) 글자 */
+  --color-card: #ffffff;
+  --color-focus: #1f2a44;
+  --color-warn-ink: #8a560c;
+  --color-ok-ink: #256d45;
+  --color-map-bg: #d6eaf1;
+  --color-scroll: #c5cedb;
+  --color-tree: #b4bfcd;
+  --color-rel: #1f2a44;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
 }
 
@@ -20,9 +29,33 @@ body {
   height: 100%;
 }
 
-/* OS 다크모드와 무관하게 라이트 테마 고정 (React Flow 13은 CSS light-dark() 사용) */
+/* OS 설정과 무관하게 사이트 안 버튼으로 고른 테마를 쓴다 (React Flow 13은 CSS light-dark() 사용) */
 :root {
   color-scheme: light;
+}
+
+/* 다크 모드: <html data-theme="dark"> (상단 달 버튼, 브라우저에 기억). 색 이름은 그대로 두고 값만 바꾼다 */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #12161d;
+  --color-panel: #1a2029;
+  --color-panel-2: #232a35;
+  --color-card: #1f2631;
+  --color-line: #364152;
+  --color-line-soft: #2a3341;
+  --color-ink: #e7ebf2;
+  --color-ink-2: #c4cbd7;
+  --color-mute: #8f99aa;
+  --color-navy: #34466d;
+  --color-accent: #7aa2f0;
+  --color-hot: #ff7a3d;
+  --color-focus: #a9bdea;
+  --color-warn-ink: #e3aa55;
+  --color-ok-ink: #6cc792;
+  --color-map-bg: #1b222c;
+  --color-scroll: #3d4859;
+  --color-tree: #3e495b;
+  --color-rel: #c4cbd7;
 }
 
 body {
@@ -35,7 +68,7 @@ body {
 
 /* 스크롤바 */
 .thin-scroll::-webkit-scrollbar { width: 8px; }
-.thin-scroll::-webkit-scrollbar-thumb { background: #c5cedb; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+.thin-scroll::-webkit-scrollbar-thumb { background: var(--color-scroll); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 .thin-scroll::-webkit-scrollbar-track { background: transparent; }
 
 /* ───────── 지도 핀 (카카오·Leaflet 공용 HTML) ───────── */
@@ -100,7 +133,7 @@ body {
 .leaflet-div-icon.kir-icon { background: transparent; border: 0; }
 /* leaflet.css 의 기본 회색(#ddd)이 나중에 로드되며 덮어쓰므로 선택자를 두 번 써서 우선순위를 높인다.
    (지도 이동·확대 중 타일이 비는 순간 회색이 보이면 지도가 어둡게 느껴짐) */
-.leaflet-container.leaflet-container { background: #d6eaf1; font-family: var(--font-sans); }
+.leaflet-container.leaflet-container { background: var(--color-map-bg); font-family: var(--font-sans); }
 /* OSM 기본 타일: 밝게, 바다는 맑은 하늘색 쪽으로 (빨간 핀이 잘 보이도록 채도는 살짝만 낮춤) */
 .kir-tiles { filter: saturate(0.62) brightness(1.1) contrast(0.96) hue-rotate(-8deg); }
 .kir-tiles-dark { filter: invert(1) hue-rotate(180deg) saturate(0.35) brightness(0.92) contrast(0.88); }

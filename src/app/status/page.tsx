@@ -3,13 +3,14 @@ import Link from "next/link";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { refreshIfStale } from "@/lib/refresh";
+import ThemeToggle from "@/components/ThemeToggle";
 import { getPublicStatus, type HealthState, type SourceStatus } from "@/lib/status";
 
 export const metadata: Metadata = { title: "데이터 수집 현황 — KOREA ISSUE RADAR" };
 
 const STATE: Record<HealthState, { label: string; dot: string; text: string }> = {
-  ok: { label: "정상", dot: "bg-[#2f8a57]", text: "text-[#256d45]" },
-  stale: { label: "지연", dot: "bg-[#c98a16]", text: "text-[#8a5c0c]" },
+  ok: { label: "정상", dot: "bg-[#2f8a57]", text: "text-ok-ink" },
+  stale: { label: "지연", dot: "bg-[#c98a16]", text: "text-warn-ink" },
   failed: { label: "실패", dot: "bg-hot", text: "text-hot" },
   none: { label: "기록 없음", dot: "bg-line", text: "text-mute" },
 };
@@ -35,7 +36,7 @@ export default function StatusPage() {
       <div className="mx-auto max-w-[1080px] px-4 pb-12 pt-6 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Link href="/" className="text-[13.5px] font-semibold text-navy hover:underline">
+            <Link href="/" className="text-[13.5px] font-semibold text-focus hover:underline">
               ← 지도로 돌아가기
             </Link>
             <h1 className="mt-1.5 text-[24px] font-bold text-ink">데이터 수집 현황</h1>
@@ -43,6 +44,7 @@ export default function StatusPage() {
               공식 기관 9곳의 데이터를 사람 손 없이 자동으로 모으고 있어요. AI 없이 원문 그대로 저장하고 규칙으로 분류합니다.
             </p>
           </div>
+          <ThemeToggle />
         </div>
         <Suspense fallback={<p className="mt-8 text-[14px] text-mute">불러오는 중…</p>}>
           <StatusBody />

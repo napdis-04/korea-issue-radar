@@ -193,8 +193,8 @@ function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolea
     <button
       data-issue={i.id}
       onClick={onClick}
-      className={`group relative block w-full overflow-hidden rounded-lg border bg-white/70 py-2.5 pl-4 pr-3 text-left transition ${
-        active ? "border-navy shadow-md ring-1 ring-navy" : "border-line-soft hover:border-line hover:bg-white"
+      className={`group relative block w-full overflow-hidden rounded-lg border bg-card/70 py-2.5 pl-4 pr-3 text-left transition ${
+        active ? "border-focus shadow-md ring-1 ring-focus" : "border-line-soft hover:border-line hover:bg-card"
       } ${i.preventive || i.test ? "opacity-75" : ""}`}
     >
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: meta.color }} />
@@ -235,7 +235,7 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
     .filter((r) => r.other);
 
   return (
-    <section className="thin-scroll max-h-[62%] shrink-0 overflow-y-auto border-t border-line bg-white px-4 pb-4 pt-3 shadow-[0_-6px_16px_-10px_rgba(20,30,50,0.25)]">
+    <section className="thin-scroll max-h-[62%] shrink-0 overflow-y-auto border-t border-line bg-card px-4 pb-4 pt-3 shadow-[0_-6px_16px_-10px_rgba(20,30,50,0.25)]">
       <div className="flex items-center gap-2">
         <span className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[length:calc(12.5px*var(--fs,1))] font-bold text-white" style={{ background: meta.color }}>
           <IssueIcon issue={i} size={11} color="#fff" />
@@ -257,7 +257,7 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
 
       <div className="mt-3 rounded-lg bg-panel-2 p-3 ring-1 ring-line-soft">
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-[length:calc(13px*var(--fs,1))] font-bold tracking-wide text-navy">원문</span>
+          <span className="text-[length:calc(13px*var(--fs,1))] font-bold tracking-wide text-focus">원문</span>
           <span className="text-[length:calc(12.5px*var(--fs,1))] text-mute tabular-nums">
             {src.short} {i.messages.length}건
           </span>

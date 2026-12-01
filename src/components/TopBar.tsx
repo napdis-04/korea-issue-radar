@@ -7,6 +7,7 @@ import { SOURCES } from "@/lib/sources";
 import type { Category, CollectedAt } from "@/lib/types";
 import { CategoryIcon, FlameIcon } from "./CategoryIcon";
 import ScoreGuide from "./ScoreGuide";
+import ThemeToggle from "./ThemeToggle";
 import type { ViewMode } from "./RadarApp";
 
 interface Props {
@@ -60,7 +61,7 @@ function LastCollected({ items, refreshError }: { items?: CollectedAt[]; refresh
   return (
     <a
       href="/status"
-      className={`hidden text-[13px] tabular-nums underline-offset-2 hover:underline sm:inline ${refreshError ? "text-hot" : stale ? "text-[#a8620c]" : "text-mute"}`}
+      className={`hidden text-[13px] tabular-nums underline-offset-2 hover:underline sm:inline ${refreshError ? "text-hot" : stale ? "text-warn-ink" : "text-mute"}`}
       title={`${detail}
 
 클릭하면 데이터 수집 현황 페이지가 열려요.`}
@@ -96,7 +97,7 @@ export default function TopBar(p: Props) {
           </svg>
         </div>
         <div className="leading-tight">
-          <div className="text-[16.5px] font-extrabold tracking-tight text-navy">KOREA ISSUE RADAR</div>
+          <div className="text-[16.5px] font-extrabold tracking-tight text-focus">KOREA ISSUE RADAR</div>
           <div className="hidden items-center gap-1.5 text-[12.5px] text-mute sm:flex">
             <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-hot" />
             실시간 재난·안전 이슈 지도
@@ -147,6 +148,7 @@ export default function TopBar(p: Props) {
       </div>
 
       <div className="ml-auto flex items-center gap-2 md:gap-3">
+        <ThemeToggle />
         <ScoreGuide />
         {/* 핫이슈 토글 */}
         <button

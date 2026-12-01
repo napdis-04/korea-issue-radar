@@ -121,15 +121,15 @@ export default function FloatingEdge({ id, source, target, markerEnd, data }: Ed
         markerEnd={relation ? markerEnd : undefined}
         style={
           relation
-            ? { stroke: data?.highlight ? "#d24a12" : "#1f2a44", strokeWidth: data?.highlight ? 2.2 : 1.6, strokeDasharray: "6 4", opacity }
-            : { stroke: "#b4bfcd", strokeWidth: 1.4, opacity }
+            ? { stroke: data?.highlight ? "var(--color-hot)" : "var(--color-rel)", strokeWidth: data?.highlight ? 2.2 : 1.6, strokeDasharray: "6 4", opacity }
+            : { stroke: "var(--color-tree)", strokeWidth: 1.4, opacity }
         }
       />
       {relation && data?.label && (
         <EdgeLabelRenderer>
           <div
             className={`nodrag nopan pointer-events-none absolute whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[12.5px] font-semibold shadow-sm ${
-              data.highlight ? "border-hot/40 bg-[#fff4ee] text-hot" : "border-line bg-white text-ink-2"
+              data.highlight ? "border-hot/40 bg-card text-hot" : "border-line bg-card text-ink-2"
             }`}
             style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, opacity, zIndex: 1000 }}
           >

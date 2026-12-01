@@ -53,7 +53,7 @@ export function LevelBadge({ issue }: { issue: Issue }) {
         : issue.level === "긴급재난" || issue.level === "경보"
           ? "bg-hot/10 text-hot ring-hot/30"
           : issue.level === "주의보"
-            ? "bg-[#b87211]/10 text-[#8a560c] ring-[#b87211]/30"
+            ? "bg-[#b87211]/10 text-warn-ink ring-[#b87211]/30"
             : "bg-navy/[0.05] text-ink-2 ring-line";
   return <span className={`rounded px-1.5 py-0.5 text-[length:calc(12px*var(--fs,1))] font-bold ring-1 ${tone}`}>{label}</span>;
 }

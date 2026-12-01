@@ -41,7 +41,7 @@ export function CategoryNodeView({ data }: NodeProps<CategoryNode>) {
   const meta = CATEGORIES[data.category];
   return (
     <div
-      className="flex w-[200px] items-center gap-2 rounded-full border-2 bg-white px-3.5 py-2 shadow-sm transition-opacity"
+      className="flex w-[200px] items-center gap-2 rounded-full border-2 bg-card px-3.5 py-2 shadow-sm transition-opacity"
       style={{ borderColor: meta.color, opacity: data.dim ? 0.35 : 1 }}
     >
       <Handles />
@@ -61,8 +61,8 @@ export function IssueNodeView({ data }: NodeProps<IssueNode>) {
   const hot = isHot(i);
   return (
     <div
-      className={`w-[290px] cursor-pointer rounded-lg border bg-white px-3 py-2 shadow-sm transition ${
-        data.selected ? "border-navy ring-2 ring-navy" : hot ? "border-hot/50" : "border-line"
+      className={`w-[290px] cursor-pointer rounded-lg border bg-card px-3 py-2 shadow-sm transition ${
+        data.selected ? "border-focus ring-2 ring-focus" : hot ? "border-hot/50" : "border-line"
       }`}
       style={{ opacity: data.dim ? 0.3 : 1 }}
     >

@@ -428,3 +428,11 @@ npm run dev      # http://localhost:3000
 
 - 지도 오른쪽 위 "일반/위성/어두운" (`BASEMAPS` in MapView, 브라우저에 기억). 위성 = Esri World Imagery + 지명 층(출처 표기), 어두운 = OSM 타일 색 뒤집기(`.kir-tiles-dark`) — CARTO 어두운 지도는 2026년 키 필요라 안 씀. 카카오 키가 있으면 바꾸기 버튼 안 보임.
 - `/status` 공개 페이지 (`src/app/status/page.tsx`, 집계 `src/lib/status.ts`): 출처 9곳의 상태(정상/지연/실패), 마지막 성공, 지난 24시간 1시간 칸(성공/실패/없음), 24시간 신규·누적 건수, 요약 카드 4개. 오류 문구·키 설정 여부는 안 보여 줌. 상단 "마지막 수집" 글자를 누르면 이동. 이 페이지 방문도 방문 수집을 깨움.
+
+## 40. 사이트 전체 다크 모드 (2026-12-01, 사용자 요청) · CCTV 는 사용자가 뺌
+
+- 상단 "어둡게/밝게" 버튼(`ThemeToggle`, 수집 현황 페이지에도). `<html data-theme="dark">` + globals.css 의 색 변수만 바꿈. 저장 키 `kir:theme`, 깜빡임 방지 스크립트(`THEME_BOOT_SCRIPT`, layout head).
+- 새 색 이름: `card`(원래 bg-white), `focus`(선택 테두리·링크·로고 글자, 원래 navy 글자), `warn-ink`, `ok-ink`, `map-bg`, `scroll`, `tree`·`rel`(마인드맵 선). bg-navy 는 그대로(다크에선 #34466d).
+- 마인드맵: React Flow `forceColorMode={theme}`, 선·화살표·배경 점 색도 테마 따라.
+- 지도: 테마 바꾸면 일반↔어두운 지도 함께 바뀜(위성 그대로). 지도 없는 페이지에서 바꿔도 저장값(`kir:basemap`)을 맞춤.
+- 고친 기존 문제: 마인드맵에 안 그려진 이슈를 선택하면 모든 카드가 흐려지던 것 → 그려진 이슈를 선택했을 때만 강조.

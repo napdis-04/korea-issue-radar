@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK, pathSvg } from "@/lib/categories";
+import { currentTheme, onThemeChange } from "@/lib/theme";
 import type { Issue, MapBounds } from "@/lib/types";
 import KakaoMapView from "./KakaoMapView";
 import LeafletMapView from "./LeafletMapView";
@@ -49,8 +50,18 @@ export default function MapView(props: MapViewProps) {
   // 고른 바탕은 이 브라우저에 기억 (처음 그릴 때는 서버 화면과 같게 "일반" → 읽어 온 뒤 바꿈)
   useEffect(() => {
     const saved = window.localStorage.getItem(BASEMAP_KEY);
+    // 저장된 바탕이 없으면 화면 테마를 따른다 (어두운 화면이면 어두운 지도)
+    const initial = saved && saved in BASEMAPS ? (saved as Basemap) : currentTheme() === "dark" ? "dark" : "normal";
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (saved && saved in BASEMAPS) setBasemap(saved as Basemap);
+    setBasemap(initial);
+    // 화면 테마를 바꾸면 일반↔어두운 지도도 함께 바꾼다 (위성은 그대로)
+    return onThemeChange((t) => {
+      setBasemap((b) => {
+        const next = t === "dark" && b === "normal" ? "dark" : t === "light" && b === "dark" ? "normal" : b;
+        if (next !== b) window.localStorage.setItem(BASEMAP_KEY, next);
+        return next;
+      });
+    });
   }, []);
   const choose = (b: Basemap) => {
     setBasemap(b);

@@ -44,7 +44,7 @@ export default function ScoreGuide() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[14px] font-semibold text-ink-2 shadow-sm transition hover:border-navy/40"
+        className="flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[14px] font-semibold text-ink-2 shadow-sm transition hover:border-focus/40"
         title="중요도 점수가 어떻게 매겨지는지 보기"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
@@ -79,7 +79,7 @@ export default function ScoreGuide() {
             </div>
 
             <div className="space-y-4 px-5 pb-5 pt-4">
-              <div className="rounded-lg bg-white/70 px-3 py-2.5 ring-1 ring-line-soft">
+              <div className="rounded-lg bg-card/70 px-3 py-2.5 ring-1 ring-line-soft">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-ink-2">
                   <span className="font-semibold text-ink">색 구분</span>
                   {SCORE_TIERS.map((t, k) => (
@@ -109,7 +109,7 @@ export default function ScoreGuide() {
                   <table className="w-full text-[13.5px]">
                     <tbody>
                       {sec.rows.map((r) => (
-                        <tr key={r.label} className="border-t border-line-soft bg-white/80 even:bg-panel-2/60">
+                        <tr key={r.label} className="border-t border-line-soft bg-card/80 even:bg-panel-2/60">
                           <td className="px-3 py-1.5 text-ink-2">
                             {r.label}
                             {r.note && <span className="ml-1.5 text-[12px] text-mute">· {r.note}</span>}
@@ -126,7 +126,7 @@ export default function ScoreGuide() {
                     </tbody>
                   </table>
                   {sec.notes && (
-                    <div className="space-y-0.5 border-t border-line-soft bg-white/60 px-3 py-2">
+                    <div className="space-y-0.5 border-t border-line-soft bg-card/60 px-3 py-2">
                       {sec.notes.map((n) => (
                         <p key={n} className="text-[12.5px] leading-relaxed text-mute">
                           · {n}

@@ -4,6 +4,7 @@ import "@xyflow/react/dist/style.css";
 import { Background, Controls, MarkerType, ReactFlow, useEdgesState, useNodesState } from "@xyflow/react";
 import { useEffect, useMemo } from "react";
 import { CATEGORY_ORDER } from "@/lib/categories";
+import { useTheme } from "@/lib/theme";
 import { isHot } from "@/lib/format";
 import type { DailyBriefing, Issue } from "@/lib/types";
 import FloatingEdge, { type MindEdge } from "./FloatingEdge";
@@ -110,9 +111,22 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
   const relations = briefing.relations.filter((r) => visible.has(r.from) && visible.has(r.to));
   const linked = new Set(relations.flatMap((r) => [r.from, r.to]));
 
-  // 선택 시 연관된 노드만 강조
+  // 이슈가 있는 분류만 원 위에 놓고, 그 분류들이 각도를 나눠 쓴다 (빈 분류가 자리를 차지하지 않게)
+  const cats = CATEGORY_ORDER.filter((c) => issues.some((i) => i.category === c));
+  // 분류별로 그릴 이슈: 다른 분류와 엮인(점선) 이슈를 먼저, 그다음 점수순 — 상위 몇 건만 그려도 연결선이 사라지지 않게
+  const lists = new Map(
+    cats.map((cat) => {
+      const all = issues
+        .filter((i) => i.category === cat)
+        .sort((a, b) => Number(linked.has(b.id)) - Number(linked.has(a.id)) || b.score - a.score || b.publishedAt.localeCompare(a.publishedAt));
+      return [cat, { all, list: all.slice(0, perCategory(cats.length)) }] as const;
+    }),
+  );
+  const drawnIssues = new Set([...lists.values()].flatMap((v) => v.list.map((i) => i.id)));
+
+  // 선택 시 연관된 노드만 강조 (선택한 이슈가 마인드맵에 그려진 경우만 — 아니면 전부 흐려져 읽기 어렵다)
   const focus = new Set<string>();
-  if (selectedId && visible.has(selectedId)) {
+  if (selectedId && drawnIssues.has(selectedId)) {
     focus.add(selectedId);
     relations.forEach((r) => {
       if (r.from === selectedId) focus.add(r.to);
@@ -132,8 +146,6 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
   ];
   const edges: MindEdge[] = [];
 
-  // 이슈가 있는 분류만 원 위에 놓고, 그 분류들이 각도를 나눠 쓴다 (빈 분류가 자리를 차지하지 않게)
-  const cats = CATEGORY_ORDER.filter((c) => issues.some((i) => i.category === c));
   const span = 360 / Math.max(1, cats.length);
   // 분류가 둘이면 좌우로 (가로로 긴 화면을 넓게 쓴다)
   const start = cats.length === 2 ? 180 : cats.length === 1 ? 0 : -90;
@@ -141,11 +153,7 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
 
   cats.forEach((cat, ci) => {
     const angle = start + ci * span;
-    // 다른 분류와 엮인(점선) 이슈를 먼저 그린 뒤 점수순 — 상위 8건만 그려도 연결선이 사라지지 않게
-    const all = issues
-      .filter((i) => i.category === cat)
-      .sort((a, b) => Number(linked.has(b.id)) - Number(linked.has(a.id)) || b.score - a.score || b.publishedAt.localeCompare(a.publishedAt));
-    const list = all.slice(0, perCategory(cats.length));
+    const { all, list } = lists.get(cat)!;
     const catId = `cat-${cat}`;
     const catDim = list.length === 0 || (focus.size > 0 && !list.some((i) => focus.has(i.id)));
     nodes.push({ id: catId, type: "category", position: at(CAT_R, angle, SIZE.category), data: { category: cat, count: all.length, shown: list.length, dim: catDim } });
@@ -185,7 +193,7 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
       source: r.from,
       target: r.to,
       type: "floating",
-      markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: highlight ? "#d24a12" : "#1f2a44" },
+      markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: highlight ? "var(--color-hot)" : "var(--color-rel)" },
       data: { kind: "relation", label: showLabel ? r.label : undefined, highlight, dim: focus.size > 0 && !highlight },
     });
   });
@@ -194,6 +202,7 @@ function buildGraph(briefing: DailyBriefing, issues: Issue[], selectedId: string
 }
 
 export default function MindMapView({ briefing, issues, selectedId, onSelect }: Props) {
+  const theme = useTheme();
   const graph = useMemo(() => buildGraph(briefing, issues, selectedId), [briefing, issues, selectedId]);
   const [nodes, setNodes, onNodesChange] = useNodesState<MindNode>(graph.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<MindEdge>(graph.edges);
@@ -227,15 +236,15 @@ export default function MindMapView({ briefing, issues, selectedId, onSelect }: 
         maxZoom={1.8}
         nodesConnectable={false}
         edgesFocusable={false}
-        forceColorMode="light"      >
-        <Background color="#c3ccd8" gap={22} size={1.2} />
+        forceColorMode={theme}      >
+        <Background color={theme === "dark" ? "#323c4c" : "#c3ccd8"} gap={22} size={1.2} />
         <Controls showInteractive={false} position="bottom-left" />
       </ReactFlow>
       <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-line bg-panel/95 px-3 py-2 text-[13px] text-ink-2 shadow-md">
         {briefing.relations.length > 0 ? (
           <>
             <div className="flex items-center gap-2">
-              <svg width="28" height="8"><path d="M0 4h22" stroke="#1f2a44" strokeWidth="1.6" strokeDasharray="6 4" /><path d="M22 0l6 4-6 4z" fill="#1f2a44" /></svg>
+              <svg width="28" height="8"><path d="M0 4h22" stroke="var(--color-rel)" strokeWidth="1.6" strokeDasharray="6 4" /><path d="M22 0l6 4-6 4z" fill="var(--color-rel)" /></svg>
               인과관계 · 파급효과
             </div>
             <div className="mt-1 text-mute">이슈를 클릭하면 연관 이슈만 강조됩니다</div>
