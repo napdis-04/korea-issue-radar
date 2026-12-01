@@ -5,9 +5,9 @@ import { buildBriefing, kstDate, kstDayRange, toKstIso, type RawEventRow } from 
 import { getSupabase } from "./store";
 import type { CollectedAt, DailyBriefing, Provider } from "./types";
 
-const PROVIDERS = ["safetydata_sms", "kma_warning", "kma_earthquake", "its_incident", "ex_incident", "utic_incident"];
+const PROVIDERS = ["safetydata_sms", "kma_warning", "kma_earthquake", "hrfco_flood", "its_incident", "ex_incident", "utic_incident"];
 /** 날짜 목록 계산용. 도로 돌발은 몇 달 전에 시작한 장기 공사가 섞여 있어 제외한다 */
-const DATE_PROVIDERS = ["safetydata_sms", "kma_warning", "kma_earthquake"];
+const DATE_PROVIDERS = ["safetydata_sms", "kma_warning", "kma_earthquake", "hrfco_flood"];
 const PAGE = 1000;
 const MAX_ROWS = 5000;
 /** 날짜 선택 목록에 보여줄 최대 일수 */
@@ -81,7 +81,7 @@ export async function getBriefing(date: string, now = new Date()): Promise<Daily
 }
 
 /** 화면 상단 "마지막 수집" 표시에 쓰는 출처 */
-const STATUS_PROVIDERS: Provider[] = ["safetydata_sms", "kma_warning", "kma_earthquake", "ex_incident", "its_incident", "utic_incident"];
+const STATUS_PROVIDERS: Provider[] = ["safetydata_sms", "kma_warning", "kma_earthquake", "hrfco_flood", "ex_incident", "its_incident", "utic_incident"];
 const STATUS_TTL_MS = 30_000;
 
 /** 출처별 마지막 수집 성공 시각. 수집 상태는 날짜와 상관없이 같으므로 따로 짧게 캐시한다 */

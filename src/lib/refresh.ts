@@ -24,6 +24,8 @@ const PLANS: Plan[] = [
   { collector: "earthquake", provider: "kma_earthquake", everyMs: 5 * 60_000 },
   // 고속도로 돌발(한국도로공사)은 클라우드에서도 연결됨. 한 번에 2번 호출이라 10분 간격
   { collector: "expressway", provider: "ex_incident", everyMs: 10 * 60_000 },
+  // 홍수예보(한강홍수통제소): 한 번에 2번 호출(+관측소 좌표). 발령은 드물어 10분 간격
+  { collector: "flood", provider: "hrfco_flood", everyMs: 10 * 60_000 },
   // 도로 돌발(ITS)은 클라우드 서버(Vercel·GitHub)에서 접속이 막혀(fetch failed) 여기서는 수집하지 않는다.
   // 2026-11-30 확인: 이 PC(국내 가정 회선)에서는 성공, Vercel 서울·GitHub 에서는 10초 후 연결 실패.
 ];

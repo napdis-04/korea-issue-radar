@@ -2,7 +2,7 @@
 // ⚠️ 실제 점수 규칙은 src/lib/official.ts. 규칙을 바꾸면 이 표도 바꿀 것
 //    (scripts/selftest-view.ts 의 "점수 기준표" 테스트가 둘이 어긋나면 실패한다).
 
-import { QUAKE_MARK, WEATHER_MARK } from "./categories";
+import { FLOOD_MARK, QUAKE_MARK, WEATHER_MARK } from "./categories";
 import { HOT_THRESHOLD } from "./types";
 
 export interface GuideRow {
@@ -65,6 +65,18 @@ export const SCORE_GUIDE: GuideSection[] = [
       { label: "해제", score: 3.0 },
     ],
     notes: ["한 통보문에 여러 특보가 있으면 가장 높은 단계로 매겨요."],
+  },
+  {
+    title: "홍수예보",
+    source: "환경부 홍수통제소",
+    color: FLOOD_MARK.color,
+    icon: FLOOD_MARK.icon,
+    rows: [
+      { label: "홍수경보 (발령·변경)", score: 8.5 },
+      { label: "홍수주의보 (발령·변경)", score: 6.5 },
+      { label: "해제", score: 3.0 },
+    ],
+    notes: ["강 수위 관측 지점에 발령돼요. 같은 지점의 하루 발표는 한 이슈로 묶고, 가장 최근 발표로 매겨요."],
   },
   {
     title: "지진",

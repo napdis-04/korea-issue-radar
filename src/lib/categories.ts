@@ -67,6 +67,14 @@ export const QUAKE_MARK = {
   icon: "M2.5 12h3l2-5 3.5 10 3-8 2 3h5.5",
 };
 
+export const FLOOD_MARK = {
+  label: "홍수예보",
+  short: "홍수",
+  color: CATEGORIES.weather.color,
+  // 물결 세 줄
+  icon: "M3 8.5c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0 M3 13c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0 M3 17.5c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0",
+};
+
 /** 도로 돌발 중 날씨 때문에 생긴 상황. 교통 분류에서 "도로 …" 종류는 도로 기상뿐 (official.ts classifyIncident·classifyExpressway) */
 const ROAD_WEATHER_RE = /^도로 /;
 
@@ -80,6 +88,7 @@ type MarkInput = Pick<Issue, "category" | "provider" | "kind">;
 
 /** 이슈 하나의 표시 모양 (색·아이콘·이름표) */
 export function markOf(i: MarkInput): IssueMark {
+  if (i.provider === "hrfco_flood") return { ...FLOOD_MARK, label: CATEGORIES.weather.label };
   if (i.provider === "kma_earthquake" || (i.provider === "safetydata_sms" && i.kind === "지진")) return QUAKE_MARK;
   const meta = CATEGORIES[i.category];
   // 도로 기상은 교통 분류 색을 유지하고 모양만 구름으로

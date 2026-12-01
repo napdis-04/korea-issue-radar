@@ -372,6 +372,63 @@ function earthquakeIssues(rows: RawEventRow[], date: string): Issue[] {
     });
 }
 
+// ── 홍수예보 (환경부 홍수통제소) ─────────────────────────────
+/** "홍수경보 변경발령" → 단계·점수. 홍수경보는 핫이슈(8.5) */
+export function classifyFlood(kind: string): { level: string; kind: string; score: number; resolved: boolean } {
+  const name = /경보/.test(kind) ? "홍수경보" : "홍수주의보";
+  if (/해제/.test(kind)) return { level: "해제", kind: name, score: 3.0, resolved: true };
+  return name === "홍수경보" ? { level: "경보", kind: name, score: 8.5, resolved: false } : { level: "주의보", kind: name, score: 6.5, resolved: false };
+}
+
+/** 같은 관측소(지점)의 그날 발표는 한 이슈로 묶고, 가장 최근 발표로 단계를 정한다 */
+function floodIssues(rows: RawEventRow[], date: string): Issue[] {
+  const groups = new Map<string, RawEventRow[]>();
+  for (const r of rows.filter((x) => x.published_at)) {
+    const key = str(r.raw_payload.sttnm) || str(r.raw_payload.obsnm) || r.id;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  return [...groups.values()].map((list) => {
+    list.sort((a, b) => a.published_at!.localeCompare(b.published_at!));
+    const last = list[list.length - 1];
+    const p = last.raw_payload;
+    const cls = classifyFlood(str(p.kind));
+    const obs = str(p.obsnm) || last.location_name || "관측 지점";
+    const river = str(p.rvrnm);
+    const lat = last.latitude ?? null;
+    const lng = last.longitude ?? null;
+    return {
+      id: `fld-${str(p.sttnm) || last.external_id}-${date}`,
+      date,
+      title: `${river ? `${river} ` : ""}${obs} ${str(p.kind)}`,
+      category: "weather",
+      score: cls.score,
+      provider: "hrfco_flood",
+      level: cls.level,
+      kind: cls.kind,
+      preventive: false,
+      test: false,
+      resolved: cls.resolved,
+      regionLabel: [str(p.stationAddr), str(p.wrnaranm) && `주의 지역 ${str(p.wrnaranm)}`].filter(Boolean).join(" · ") || obs,
+      location: lat !== null && lng !== null ? { name: obs, lat, lng } : null,
+      publishedAt: toKstIso(last.published_at!),
+      messages: list.map((row) => {
+        const q = row.raw_payload;
+        const text = [
+          `[${str(q.kind)}] ${str(q.no)}`,
+          `[지점] ${str(q.obsnm)}${str(q.rvrnm) ? ` · ${str(q.rvrnm)}` : ""}`,
+          str(q.sttcurhgt) && `[현재 수위] ${str(q.sttcurhgt)}m${parseKstLoose(q.sttcurdt) ? ` (${parseKstLoose(q.sttcurdt)})` : ""}`,
+          parseKstLoose(q.fctdt) && `[예상 도달] ${parseKstLoose(q.fctdt)}`,
+          str(q.wrnaranm) && `[주의 지역] ${str(q.wrnaranm)}`,
+          str(q.ancnm) && `[발표] ${str(q.ancnm)}`,
+        ]
+          .filter(Boolean)
+          .join("\n");
+        return { id: row.id, sentAt: toKstIso(row.published_at!), level: "홍수예보", region: str(q.wrnaranm) || null, text };
+      }),
+    } satisfies Issue;
+  });
+}
+
 // ── 도로 돌발상황 (국가교통정보센터) ─────────────────────────
 /**
  * 화면에 보여줄 돌발상황만 고르고 점수를 매긴다. null 이면 화면에서 제외.
@@ -580,7 +637,8 @@ interface RelationRule {
   maxHours: number;
 }
 
-const isActiveWarning = (i: Issue) => i.provider === "kma_warning" && !i.resolved && (i.level === "경보" || i.level === "주의보");
+const isActiveWarning = (i: Issue) =>
+  (i.provider === "kma_warning" || i.provider === "hrfco_flood") && !i.resolved && (i.level === "경보" || i.level === "주의보");
 /** 재난문자의 기상 안내(강풍·대설 등)도 원인이 될 수 있다 */
 const isWeatherNotice = (i: Issue) => i.provider === "safetydata_sms" && !i.preventive && !i.resolved && /강풍|대설|한파|호우|태풍|안개/.test(i.kind);
 
@@ -588,7 +646,7 @@ const isWeatherNotice = (i: Issue) => i.provider === "safetydata_sms" && !i.prev
 const WEATHER_TO_ROAD: [RegExp, RegExp][] = [
   [/강풍|태풍/, /강풍/],
   [/대설|한파/, /강설|대설|결빙/],
-  [/호우|태풍/, /강우|호우|침수/],
+  [/호우|태풍|홍수/, /강우|호우|침수/],
   [/안개/, /안개/],
 ];
 function weatherMatchesRoad(cause: Issue, road: Issue): boolean {
@@ -671,9 +729,11 @@ function makeHeadline(issues: Issue[]): string {
   const kma = visible.filter((i) => i.provider === "kma_warning");
   const warnings = kma.filter((i) => i.level === "경보").length;
   const quakes = visible.filter((i) => i.provider === "kma_earthquake" && i.location).length;
+  const floods = visible.filter((i) => i.provider === "hrfco_flood" && !i.resolved).length;
   const roads = visible.filter((i) => i.provider === "its_incident" || i.provider === "ex_incident" || (i.provider === "utic_incident" && i.category === "traffic")).length;
   const parts = [
     quakes && `국내 지진 ${quakes}건`,
+    floods && `홍수예보 ${floods}건`,
     urgent && `위급·긴급재난 ${urgent}건`,
     sms.length - urgent && `안전안내 ${sms.length - urgent}건`,
     kma.length && `기상특보 ${kma.length}건${warnings ? `(경보 ${warnings})` : ""}`,
@@ -688,6 +748,7 @@ export function buildBriefing(date: string, rows: RawEventRow[], now: Date): Dai
     ...smsIssues(rows.filter((r) => r.provider === "safetydata_sms"), date),
     ...warningIssues(rows.filter((r) => r.provider === "kma_warning"), date),
     ...earthquakeIssues(rows.filter((r) => r.provider === "kma_earthquake"), date),
+    ...floodIssues(rows.filter((r) => r.provider === "hrfco_flood"), date),
     ...expressway,
     // 고속도로는 한국도로공사 자료가 있으면 그쪽을 쓰고, ITS 는 국도·지방도·시군도만 (같은 사고 중복 표시 방지)
     ...incidentIssues(

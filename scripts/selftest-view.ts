@@ -2,9 +2,10 @@
 // - 재난문자·기상특보 분류/점수, 지역 좌표, 같은 사건 묶기 — 실제 문자 문구를 바탕으로 한 샘플
 
 import assert from "node:assert/strict";
-import { buildBriefing, buildRelations, classifyEarthquake, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
+import { buildBriefing, buildRelations, classifyEarthquake, classifyFlood, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
 import { locateRegion, locateWarningAreas, representativePoint } from "@/lib/regions";
-import { CATEGORIES, QUAKE_MARK, WEATHER_MARK, markOf } from "@/lib/categories";
+import { CATEGORIES, FLOOD_MARK, QUAKE_MARK, WEATHER_MARK, markOf } from "@/lib/categories";
+import { dmsToDeg } from "@/lib/collectors/flood";
 import { SCORE_GUIDE } from "@/lib/scoreGuide";
 import type { Issue } from "@/lib/types";
 
@@ -289,6 +290,41 @@ test("점수 기준표: 화면 설명과 실제 규칙이 같음", () => {
   assert.equal(g(R, "차량 고장 등 그 밖의 돌발"), classifyIncident("기타돌발", "고장")!.score);
   assert.equal(g(R, "공사·홍보 안내, 일상 정체"), null);
   assert.equal(classifyIncident("공사", "작업"), null);
+});
+
+test("홍수예보: 관측소별 묶음, 최근 발표로 단계, 기상 분류", () => {
+  assert.equal(dmsToDeg("36-14-51 "), 36.2475);
+  assert.equal(dmsToDeg(""), null);
+  const row = (id: string, kind: string, at: string, sttnm = "3012680"): RawEventRow => ({
+    id,
+    provider: "hrfco_flood",
+    external_id: id,
+    title: "",
+    content: null,
+    published_at: at,
+    location_name: "부여군(석동교)",
+    latitude: 36.2475,
+    longitude: 126.884,
+    raw_payload: { kind, no: "홍수예보 제 2025-30 호", obsnm: "부여군(석동교)", rvrnm: "금천", sttnm, sttcurhgt: "5.62", sttcurdt: "202611301520", fctdt: "202611301630", wrnaranm: "부여군", ancnm: "환경부 금강홍수통제소장", stationAddr: "충청남도 부여군" },
+  });
+  const b = buildBriefing(
+    "2026-11-30",
+    [row("a", "홍수주의보 발령", "2026-11-30T06:30:00Z"), row("b", "홍수경보 변경발령", "2026-11-30T08:00:00Z"), row("c", "홍수주의보 해제", "2026-11-30T07:00:00Z", "999")],
+    NOW,
+  );
+  const warn = b.issues.find((i) => i.messages.length === 2)!;
+  assert.deepEqual([warn.category, warn.level, warn.score, warn.kind], ["weather", "경보", 8.5, "홍수경보"]);
+  assert.equal(warn.title, "금천 부여군(석동교) 홍수경보 변경발령");
+  assert.ok(warn.messages[0].text.includes("[현재 수위] 5.62m"));
+  const off = b.issues.find((i) => i.messages.length === 1)!;
+  assert.deepEqual([off.resolved, off.score], [true, 3.0]);
+  assert.ok(b.headline.includes("홍수예보 1건"), "해제는 건수에서 뺌");
+  assert.equal(markOf(warn).icon, FLOOD_MARK.icon);
+  const F = "홍수예보";
+  const g = (label: string) => SCORE_GUIDE.find((s) => s.title === F)!.rows.find((r) => r.label === label)!.score;
+  assert.equal(g("홍수경보 (발령·변경)"), classifyFlood("홍수경보 발령").score);
+  assert.equal(g("홍수주의보 (발령·변경)"), classifyFlood("홍수주의보 변경발령").score);
+  assert.equal(g("해제"), classifyFlood("홍수경보 해제").score);
 });
 
 test("기상 분류·표시 모양: 기상은 구름, 지진은 지진파, 나머지는 분류 아이콘", () => {

@@ -1,6 +1,6 @@
 // 공식 데이터 수집 공통 타입. 화면용 타입(src/lib/types.ts)과 분리해 둔다.
 
-export type Provider = "safetydata_sms" | "utic_incident" | "kma_warning" | "kma_earthquake" | "its_incident" | "ex_incident";
+export type Provider = "safetydata_sms" | "utic_incident" | "kma_warning" | "kma_earthquake" | "its_incident" | "ex_incident" | "hrfco_flood";
 
 /** 모든 출처를 하나의 형식으로 정규화한 원본 이벤트. 제공되지 않는 값은 null. */
 export interface RawEvent {

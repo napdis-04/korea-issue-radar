@@ -41,6 +41,12 @@ export const SOURCES: Record<Provider, SourceMeta> = {
     license: "고속도로 공공데이터 포털 이용정책 (출처 표시)",
     url: "https://data.ex.co.kr",
   },
+  hrfco_flood: {
+    short: "홍수예보",
+    credit: "환경부 홍수통제소 「홍수예보 발령정보」 · 한강홍수통제소 오픈 API",
+    license: "한강홍수통제소 오픈 API 이용약관 (출처 표시 조건 자유이용)",
+    url: "https://www.hrfco.go.kr",
+  },
   utic_incident: {
     short: "도시 교통",
     credit: "『경찰청 도시교통정보센터(UTIC)』 제공 교통정보",

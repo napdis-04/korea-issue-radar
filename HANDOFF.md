@@ -369,3 +369,11 @@ npm run dev      # http://localhost:3000
 - 기상특보 전부와 재난문자 중 `WEATHER_KINDS`(강풍·대설·호우·안개·한파·폭염·태풍·풍랑 등) → `weather` 분류. 위쪽 버튼으로 따로 켜고 끔, 마인드맵에 "기상" 가지가 생김.
 - 화재·실종 등은 재난·사고 그대로(사용자 요청). 지진은 재난·사고 분류에 두고 모양만 지진파. 도로 강풍·안개 같은 도로 기상은 교통 분류 그대로(모양만 구름).
 - 지도 범례의 따로 붙였던 "기상" 항목은 분류 범례로 합침("지진"만 따로 남음).
+
+## 30. 홍수예보 추가 (2026-12-01, 사용자 요청)
+
+- 출처: 한강홍수통제소 오픈 API (hrfco.go.kr, 인증키 신청 시 사용URL = 사이트 주소). 키 `HRFCO_API_KEY` (.env.local). 키가 URL 경로에 들어감 → `maskSecrets` 목록에 추가.
+- 수집기 `flood` (`src/lib/collectors/flood.ts`, provider `hrfco_flood`): `fldfct/list/{오늘·어제}.json` + 관측소 좌표 `waterlevel/info.json`(도-분-초 → `dmsToDeg`, 6시간 캐시). 발령 없으면 code 990 = 0건(정상). 하루 건수 제한 없음(2025-07-18 123건 확인).
+- 화면: `floodIssues()` — 같은 관측소의 하루 발표를 한 이슈로, 최근 발표로 단계. 홍수경보 8.5(핫이슈)·주의보 6.5·해제 3.0. **기상** 분류, 물결 아이콘(`FLOOD_MARK`). 점수 기준 창에 "홍수예보" 표 추가. 마인드맵 연관: 홍수 → 도로 침수·강우(100km·12시간).
+- 수집 경로: Vercel 방문 수집 10분(`refresh.ts`). GitHub `collect.yml` 에는 넣지 않음(시크릿 없으면 작업 실패 메일).
+- DB: `0006_hrfco_flood.sql` 을 Supabase SQL Editor 에서 실행해야 저장됨.
