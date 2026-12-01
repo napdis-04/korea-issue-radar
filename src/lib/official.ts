@@ -242,7 +242,9 @@ function smsIssues(rows: RawEventRow[], date: string): Issue[] {
     const regions = [...new Set(g.flatMap((i) => i.regions))];
     const label = regionsLabel(regions);
     const distinct = new Set(g.map((i) => i.text)).size;
-    let score = top.cls.score + Math.min(0.6, 0.2 * (distinct - 1));
+    // 긴급·위급재난은 이미 최고 단계라 묶음 가산을 하지 않는다 (긴급 9.0 이 위급 9.5 를 넘지 않게)
+    const topTier = top.cls.level === "위급재난" || top.cls.level === "긴급재난";
+    let score = top.cls.score + (topTier ? 0 : Math.min(0.6, 0.2 * (distinct - 1)));
     if (top.cls.level === "안전안내") score = Math.min(score, 8.4); // 안전안내는 핫이슈(8.5+)로 올리지 않는다
     const messages: OfficialMessage[] = g
       .map((i) => ({
