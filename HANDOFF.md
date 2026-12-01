@@ -376,4 +376,4 @@ npm run dev      # http://localhost:3000
 - 수집기 `flood` (`src/lib/collectors/flood.ts`, provider `hrfco_flood`): `fldfct/list/{오늘·어제}.json` + 관측소 좌표 `waterlevel/info.json`(도-분-초 → `dmsToDeg`, 6시간 캐시). 발령 없으면 code 990 = 0건(정상). 하루 건수 제한 없음(2025-07-18 123건 확인).
 - 화면: `floodIssues()` — 같은 관측소의 하루 발표를 한 이슈로, 최근 발표로 단계. 홍수경보 8.5(핫이슈)·주의보 6.5·해제 3.0. **기상** 분류, 물결 아이콘(`FLOOD_MARK`). 점수 기준 창에 "홍수예보" 표 추가. 마인드맵 연관: 홍수 → 도로 침수·강우(100km·12시간).
 - 수집 경로: Vercel 방문 수집 10분(`refresh.ts`). GitHub `collect.yml` 에는 넣지 않음(시크릿 없으면 작업 실패 메일).
-- DB: `0006_hrfco_flood.sql` 을 Supabase SQL Editor 에서 실행해야 저장됨.
+- DB: `0006_hrfco_flood.sql` 실행 완료 (2026-12-01, Supabase SQL Editor).
