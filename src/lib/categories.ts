@@ -1,4 +1,4 @@
-import type { Category } from "./types";
+import type { Category, Issue } from "./types";
 
 export interface CategoryMeta {
   label: string;
@@ -41,4 +41,56 @@ export const CATEGORIES: Record<Category, CategoryMeta> = {
 
 export function iconSvg(category: Category, size = 14, stroke = "#fff"): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${CATEGORIES[category].icon}"/></svg>`;
+}
+
+// ── 이슈별 표시 모양 ──────────────────────────────────────
+// 분류(필터·개수)는 그대로 두고, 지도 핀·목록 아이콘만 이슈 종류에 맞게 바꾼다.
+// 아이콘은 "점수 기준" 창의 출처별 머리 아이콘과 같다 (scoreGuide.ts 가 여기 값을 씀).
+
+/** 재난문자 재난 종류 중 날씨 관련 (기상 안내) */
+export const WEATHER_KINDS = new Set(["한파", "대설", "강풍", "안개", "호우", "풍랑", "태풍", "건조", "폭염", "황사", "미세먼지", "해일"]);
+
+export const WEATHER_MARK = {
+  label: "기상특보",
+  short: "기상",
+  color: "#5B57B0",
+  // 구름 + 빗줄기
+  icon: "M7 17.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1A3.5 3.5 0 0 0 7 17.5Z M9 20.5l1-1.5 M13 20.5l1-1.5",
+};
+
+export const QUAKE_MARK = {
+  label: "지진",
+  short: "지진",
+  color: "#94612A",
+  // 지진파
+  icon: "M2.5 12h3l2-5 3.5 10 3-8 2 3h5.5",
+};
+
+/** 도로 돌발 중 날씨 때문에 생긴 상황. 교통 분류에서 "도로 …" 종류는 도로 기상뿐 (official.ts classifyIncident·classifyExpressway) */
+const ROAD_WEATHER_RE = /^도로 /;
+
+export interface IssueMark {
+  label: string;
+  color: string;
+  icon: string;
+}
+
+type MarkInput = Pick<Issue, "category" | "provider" | "kind">;
+
+export function isWeatherIssue(i: MarkInput): boolean {
+  return i.provider === "kma_warning" || (i.provider === "safetydata_sms" && WEATHER_KINDS.has(i.kind));
+}
+
+/** 이슈 하나의 표시 모양 (색·아이콘·이름표) */
+export function markOf(i: MarkInput): IssueMark {
+  if (isWeatherIssue(i)) return WEATHER_MARK;
+  if (i.provider === "kma_earthquake" || (i.provider === "safetydata_sms" && i.kind === "지진")) return QUAKE_MARK;
+  const meta = CATEGORIES[i.category];
+  // 도로 기상은 교통 분류 색을 유지하고 모양만 구름으로
+  if (i.category === "traffic" && ROAD_WEATHER_RE.test(i.kind)) return { label: meta.label, color: meta.color, icon: WEATHER_MARK.icon };
+  return { label: meta.label, color: meta.color, icon: meta.icon };
+}
+
+export function pathSvg(path: string, size = 14, stroke = "#fff"): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
 }

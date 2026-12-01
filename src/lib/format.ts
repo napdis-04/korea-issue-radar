@@ -1,4 +1,4 @@
-import { CATEGORIES, iconSvg } from "./categories";
+import { markOf, pathSvg } from "./categories";
 import { HOT_THRESHOLD, type Issue, type MapBounds } from "./types";
 
 export const isHot = (i: Issue) => i.score >= HOT_THRESHOLD;
@@ -23,9 +23,10 @@ export function inBounds(i: Issue, b: MapBounds | null): boolean {
 /** 카카오 CustomOverlay / Leaflet divIcon 에서 공통으로 쓰는 핀 HTML */
 export function pinHtml(i: Issue, selected: boolean): string {
   const hot = isHot(i);
-  return `<div class="kir-pin" data-hot="${hot}" data-selected="${selected}" style="--c:${CATEGORIES[i.category].color}" title="${i.title.replaceAll('"', "&quot;")}">
+  const mark = markOf(i);
+  return `<div class="kir-pin" data-hot="${hot}" data-selected="${selected}" style="--c:${mark.color}" title="${i.title.replaceAll('"', "&quot;")}">
     <span class="kir-pulse"></span><span class="kir-pulse d2"></span>
-    <span class="kir-dot">${iconSvg(i.category, 14)}</span>
+    <span class="kir-dot">${pathSvg(mark.icon, 14)}</span>
     ${hot || selected ? `<span class="kir-score">${i.score.toFixed(1)}</span>` : ""}
   </div>`;
 }

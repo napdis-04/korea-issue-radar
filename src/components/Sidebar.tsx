@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CATEGORIES } from "@/lib/categories";
+import { markOf } from "@/lib/categories";
 import { formatTime, isHot } from "@/lib/format";
 import { BOUNDARY_CREDIT, SOURCES } from "@/lib/sources";
 import type { DailyBriefing, Issue } from "@/lib/types";
-import { CategoryIcon, LevelBadge, ScoreBadge } from "./CategoryIcon";
+import { IssueIcon, LevelBadge, ScoreBadge } from "./CategoryIcon";
 import type { SortMode, ViewMode } from "./RadarApp";
 import { openScoreGuide } from "./ScoreGuide";
 
@@ -187,7 +187,7 @@ function PinIcon({ located }: { located: boolean }) {
 }
 
 function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolean; onClick: () => void }) {
-  const meta = CATEGORIES[i.category];
+  const meta = markOf(i);
   const src = SOURCES[i.provider];
   return (
     <button
@@ -199,7 +199,7 @@ function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolea
     >
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: meta.color }} />
       <div className="flex items-center gap-1.5 text-[length:calc(12.5px*var(--fs,1))] font-semibold" style={{ color: meta.color }}>
-        <CategoryIcon category={i.category} size={12} />
+        <IssueIcon issue={i} size={12} />
         {meta.label}
         <span className="font-medium text-mute">· {formatTime(i.publishedAt)}</span>
         <span className="ml-auto flex items-center gap-1">
@@ -226,7 +226,7 @@ function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolea
 }
 
 function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing: DailyBriefing; onSelect: (id: string | null) => void }) {
-  const meta = CATEGORIES[i.category];
+  const meta = markOf(i);
   const src = SOURCES[i.provider];
   const byId = new Map(briefing.issues.map((x) => [x.id, x]));
   const related = briefing.relations
@@ -238,7 +238,7 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
     <section className="thin-scroll max-h-[62%] shrink-0 overflow-y-auto border-t border-line bg-white px-4 pb-4 pt-3 shadow-[0_-6px_16px_-10px_rgba(20,30,50,0.25)]">
       <div className="flex items-center gap-2">
         <span className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[length:calc(12.5px*var(--fs,1))] font-bold text-white" style={{ background: meta.color }}>
-          <CategoryIcon category={i.category} size={11} color="#fff" />
+          <IssueIcon issue={i} size={11} color="#fff" />
           {meta.label}
         </span>
         <LevelBadge issue={i} />

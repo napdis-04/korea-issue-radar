@@ -2,6 +2,7 @@
 // 원문(MSG_CN, 기상특보 t2~t4)은 바꾸지 않고 messages[].text 에 그대로 담는다.
 
 import { locateRegion, locateWarningAreas, representativePoint, shortRegion, splitTopLevel, type Point } from "./regions";
+import { WEATHER_KINDS } from "./categories";
 import type { Category, DailyBriefing, Issue, IssueLocation, IssueRelation, OfficialMessage } from "./types";
 
 export interface RawEventRow {
@@ -42,7 +43,6 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim());
 
 // ── 재난문자 분류 ──────────────────────────────────────────
-const WEATHER_KINDS = new Set(["한파", "대설", "강풍", "안개", "호우", "풍랑", "태풍", "건조", "폭염", "황사", "미세먼지", "해일"]);
 
 /** 예방 캠페인이 거의 없는 종류 — 본문에 사건 단어가 없어도 실제 상황 안내로 본다 */
 const INCIDENT_KINDS = new Set(["수도", "정전", "교통사고", "붕괴", "환경오염사고", "가축질병", "지진", "민방공", "교통 장애", "북한 관련", "군 훈련"]);

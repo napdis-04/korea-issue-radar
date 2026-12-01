@@ -1,10 +1,10 @@
 "use client";
 
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, markOf } from "@/lib/categories";
 import { formatDateLabel, isHot } from "@/lib/format";
 import type { Category, Issue } from "@/lib/types";
-import { CategoryIcon, FlameIcon } from "../CategoryIcon";
+import { CategoryIcon, FlameIcon, IssueIcon } from "../CategoryIcon";
 
 // 엣지는 FloatingEdge 가 노드 경계를 직접 계산하므로 핸들은 숨김 처리
 const hidden = { opacity: 0, width: 1, height: 1, minWidth: 0, minHeight: 0, border: 0, left: "50%", top: "50%" } as const;
@@ -58,7 +58,6 @@ export function CategoryNodeView({ data }: NodeProps<CategoryNode>) {
 
 export function IssueNodeView({ data }: NodeProps<IssueNode>) {
   const i = data.issue;
-  const meta = CATEGORIES[i.category];
   const hot = isHot(i);
   return (
     <div
@@ -69,7 +68,7 @@ export function IssueNodeView({ data }: NodeProps<IssueNode>) {
     >
       <Handles />
       <div className="flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-full" style={{ background: meta.color }} />
+        <IssueIcon issue={i} size={16} />
         <span className="text-[15.5px] font-semibold text-mute">{i.regionLabel.split(" ").slice(0, 2).join(" ")}</span>
         <span className={`ml-auto flex items-center gap-0.5 text-[16px] font-bold tabular-nums ${hot ? "text-hot" : "text-ink-2"}`}>
           {hot && <FlameIcon size={13} />}

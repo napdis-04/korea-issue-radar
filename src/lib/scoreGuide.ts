@@ -2,6 +2,7 @@
 // ⚠️ 실제 점수 규칙은 src/lib/official.ts. 규칙을 바꾸면 이 표도 바꿀 것
 //    (scripts/selftest-view.ts 의 "점수 기준표" 테스트가 둘이 어긋나면 실패한다).
 
+import { QUAKE_MARK, WEATHER_MARK } from "./categories";
 import { HOT_THRESHOLD } from "./types";
 
 export interface GuideRow {
@@ -52,8 +53,8 @@ export const SCORE_GUIDE: GuideSection[] = [
   {
     title: "기상특보",
     source: "기상청",
-    color: "#5B57B0",
-    icon: "M7 17.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1A3.5 3.5 0 0 0 7 17.5Z M9 20.5l1-1.5 M13 20.5l1-1.5",
+    color: WEATHER_MARK.color,
+    icon: WEATHER_MARK.icon,
     rows: [
       { label: "태풍경보", score: 9.0 },
       { label: "경보 (대설·호우·한파·강풍 등)", score: 8.5 },
@@ -68,8 +69,8 @@ export const SCORE_GUIDE: GuideSection[] = [
   {
     title: "지진",
     source: "기상청",
-    color: "#94612A",
-    icon: "M2.5 12h3l2-5 3.5 10 3-8 2 3h5.5",
+    color: QUAKE_MARK.color,
+    icon: QUAKE_MARK.icon,
     rows: [
       { label: "국내 규모 5.0 이상", score: 9.5 },
       { label: "국내 규모 4.0 이상", score: 8.5 },

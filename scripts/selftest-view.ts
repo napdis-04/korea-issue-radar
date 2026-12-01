@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { buildBriefing, buildRelations, classifyEarthquake, classifyExpressway, classifyIncident, classifySms, classifyWarning, kstDayRange, parseWarningTitle, type RawEventRow } from "@/lib/official";
 import { locateRegion, locateWarningAreas, representativePoint } from "@/lib/regions";
+import { CATEGORIES, QUAKE_MARK, WEATHER_MARK, markOf } from "@/lib/categories";
 import { SCORE_GUIDE } from "@/lib/scoreGuide";
 import type { Issue } from "@/lib/types";
 
@@ -288,6 +289,21 @@ test("점수 기준표: 화면 설명과 실제 규칙이 같음", () => {
   assert.equal(g(R, "차량 고장 등 그 밖의 돌발"), classifyIncident("기타돌발", "고장")!.score);
   assert.equal(g(R, "공사·홍보 안내, 일상 정체"), null);
   assert.equal(classifyIncident("공사", "작업"), null);
+});
+
+test("표시 모양: 기상은 구름, 지진은 지진파, 나머지는 분류 아이콘", () => {
+  const m = (provider: Issue["provider"], kind: string, category: Issue["category"] = "disaster") => markOf({ provider, kind, category });
+  assert.equal(m("kma_warning", "강풍·풍랑 특보"), WEATHER_MARK);
+  for (const k of ["강풍", "대설", "호우", "안개", "한파"]) assert.equal(m("safetydata_sms", k), WEATHER_MARK);
+  assert.equal(m("kma_earthquake", "지진"), QUAKE_MARK);
+  assert.equal(m("safetydata_sms", "지진"), QUAKE_MARK);
+  assert.equal(m("safetydata_sms", "산불").icon, CATEGORIES.disaster.icon);
+  assert.equal(m("safetydata_sms", "실종자 수색").icon, CATEGORIES.disaster.icon);
+  const road = m("its_incident", classifyIncident("기상", "강설")!.kind, "traffic");
+  assert.deepEqual([road.icon, road.color], [WEATHER_MARK.icon, CATEGORIES.traffic.color]);
+  assert.equal(m("ex_incident", classifyExpressway("안개", "")!.kind, "traffic").icon, WEATHER_MARK.icon);
+  assert.equal(m("ex_incident", classifyExpressway("사고", "추돌")!.kind, "traffic").icon, CATEGORIES.traffic.icon);
+  assert.equal(m("its_incident", classifyIncident("재난", "땅꺼짐")!.kind, "disaster").icon, CATEGORIES.disaster.icon);
 });
 
 console.log(`\n화면 변환 ${passed}개 통과${process.exitCode ? " (실패 있음)" : ""}`);

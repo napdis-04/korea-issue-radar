@@ -1,4 +1,4 @@
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, markOf } from "@/lib/categories";
 import type { Category, Issue } from "@/lib/types";
 
 export function CategoryIcon({ category, size = 14, color }: { category: Category; size?: number; color?: string }) {
@@ -6,6 +6,17 @@ export function CategoryIcon({ category, size = 14, color }: { category: Categor
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color ?? CATEGORIES[category].color}
       strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={CATEGORIES[category].icon} />
+    </svg>
+  );
+}
+
+/** 이슈 종류별 아이콘 (기상특보는 구름, 지진은 지진파, 나머지는 분류 아이콘) */
+export function IssueIcon({ issue, size = 14, color }: { issue: Issue; size?: number; color?: string }) {
+  const mark = markOf(issue);
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color ?? mark.color}
+      strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={mark.icon} />
     </svg>
   );
 }
