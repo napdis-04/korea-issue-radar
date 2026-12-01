@@ -8,7 +8,7 @@ export interface CategoryMeta {
   icon: string;
 }
 
-export const CATEGORY_ORDER: Category[] = ["disaster", "weather", "rally", "traffic", "security"];
+export const CATEGORY_ORDER: Category[] = ["disaster", "weather", "flood", "rally", "traffic", "security"];
 
 export const CATEGORIES: Record<Category, CategoryMeta> = {
   disaster: {
@@ -23,6 +23,13 @@ export const CATEGORIES: Record<Category, CategoryMeta> = {
     color: "#5B57B0",
     // 구름 + 빗줄기 (점수 기준표의 기상특보 아이콘과 같음)
     icon: "M7 17.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1A3.5 3.5 0 0 0 7 17.5Z M9 20.5l1-1.5 M13 20.5l1-1.5",
+  },
+  flood: {
+    label: "홍수/하천",
+    short: "홍수",
+    color: "#0E8A8C",
+    // 물결 세 줄
+    icon: "M3 8.5c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0 M3 13c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0 M3 17.5c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0",
   },
   rally: {
     label: "집회/행사",
@@ -67,13 +74,7 @@ export const QUAKE_MARK = {
   icon: "M2.5 12h3l2-5 3.5 10 3-8 2 3h5.5",
 };
 
-export const FLOOD_MARK = {
-  label: "홍수예보",
-  short: "홍수",
-  color: CATEGORIES.weather.color,
-  // 물결 세 줄
-  icon: "M3 8.5c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0 M3 13c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0 M3 17.5c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0",
-};
+export const FLOOD_MARK = { label: CATEGORIES.flood.label, short: CATEGORIES.flood.short, color: CATEGORIES.flood.color, icon: CATEGORIES.flood.icon };
 
 /** 도로 돌발 중 날씨 때문에 생긴 상황. 교통 분류에서 "도로 …" 종류는 도로 기상뿐 (official.ts classifyIncident·classifyExpressway) */
 const ROAD_WEATHER_RE = /^도로 /;
@@ -88,7 +89,6 @@ type MarkInput = Pick<Issue, "category" | "provider" | "kind">;
 
 /** 이슈 하나의 표시 모양 (색·아이콘·이름표) */
 export function markOf(i: MarkInput): IssueMark {
-  if (i.provider === "hrfco_flood") return { ...FLOOD_MARK, label: CATEGORIES.weather.label };
   if (i.provider === "kma_earthquake" || (i.provider === "safetydata_sms" && i.kind === "지진")) return QUAKE_MARK;
   const meta = CATEGORIES[i.category];
   // 도로 기상은 교통 분류 색을 유지하고 모양만 구름으로

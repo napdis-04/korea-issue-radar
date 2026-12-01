@@ -378,3 +378,8 @@ npm run dev      # http://localhost:3000
 - 수집 경로: Vercel 방문 수집 10분(`refresh.ts`). GitHub `collect.yml` 에는 넣지 않음(시크릿 없으면 작업 실패 메일).
 - DB: `0006_hrfco_flood.sql` 실행 완료 (2026-12-01, Supabase SQL Editor).
 - 2026-12-01 Vercel 에 `HRFCO_API_KEY` 등록(Production·Preview) 후 배포 → 사이트 서버(방문 수집) 수집 성공 확인 (11:31 UTC). 키가 IP 에 묶이지 않음.
+
+## 31. "홍수" 분류 분리 (2026-12-01, 사용자 요청)
+
+- 분류 6개: 재난·사고 / 기상 / **홍수** / 집회·행사 / 교통 / 안보·군사. `Category` 에 `flood` ("홍수/하천", 청록 #0E8A8C, 물결 아이콘 그대로).
+- 홍수예보(`hrfco_flood`)는 기상에서 빠져 홍수 분류로. 점수 기준 창의 홍수예보 표도 청록색. 마인드맵에 "홍수" 가지(발령이 있을 때만 보임).

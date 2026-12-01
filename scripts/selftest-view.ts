@@ -292,7 +292,7 @@ test("점수 기준표: 화면 설명과 실제 규칙이 같음", () => {
   assert.equal(classifyIncident("공사", "작업"), null);
 });
 
-test("홍수예보: 관측소별 묶음, 최근 발표로 단계, 기상 분류", () => {
+test("홍수예보: 관측소별 묶음, 최근 발표로 단계, 홍수 분류", () => {
   assert.equal(dmsToDeg("36-14-51 "), 36.2475);
   assert.equal(dmsToDeg(""), null);
   const row = (id: string, kind: string, at: string, sttnm = "3012680"): RawEventRow => ({
@@ -313,13 +313,14 @@ test("홍수예보: 관측소별 묶음, 최근 발표로 단계, 기상 분류"
     NOW,
   );
   const warn = b.issues.find((i) => i.messages.length === 2)!;
-  assert.deepEqual([warn.category, warn.level, warn.score, warn.kind], ["weather", "경보", 8.5, "홍수경보"]);
+  assert.deepEqual([warn.category, warn.level, warn.score, warn.kind], ["flood", "경보", 8.5, "홍수경보"]);
   assert.equal(warn.title, "금천 부여군(석동교) 홍수경보 변경발령");
   assert.ok(warn.messages[0].text.includes("[현재 수위] 5.62m"));
   const off = b.issues.find((i) => i.messages.length === 1)!;
   assert.deepEqual([off.resolved, off.score], [true, 3.0]);
   assert.ok(b.headline.includes("홍수예보 1건"), "해제는 건수에서 뺌");
-  assert.equal(markOf(warn).icon, FLOOD_MARK.icon);
+  assert.deepEqual([markOf(warn).icon, markOf(warn).color], [FLOOD_MARK.icon, FLOOD_MARK.color]);
+  assert.notEqual(FLOOD_MARK.color, WEATHER_MARK.color, "홍수는 기상과 다른 색");
   const F = "홍수예보";
   const g = (label: string) => SCORE_GUIDE.find((s) => s.title === F)!.rows.find((r) => r.label === label)!.score;
   assert.equal(g("홍수경보 (발령·변경)"), classifyFlood("홍수경보 발령").score);

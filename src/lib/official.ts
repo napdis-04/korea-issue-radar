@@ -400,7 +400,7 @@ function floodIssues(rows: RawEventRow[], date: string): Issue[] {
       id: `fld-${str(p.sttnm) || last.external_id}-${date}`,
       date,
       title: `${river ? `${river} ` : ""}${obs} ${str(p.kind)}`,
-      category: "weather",
+      category: "flood",
       score: cls.score,
       provider: "hrfco_flood",
       level: cls.level,

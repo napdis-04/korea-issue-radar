@@ -1,7 +1,7 @@
 // 화면에서 쓰는 데이터 구조. 서버(src/lib/official.ts)가 Supabase raw_events 를 이 형태로 바꿔 보낸다.
 
 /** 지도에 위치가 찍히는 이슈만 다룬다 (경제·정치처럼 위치 없는 분류는 2026-11-30 에 제외) */
-export type Category = "disaster" | "weather" | "rally" | "traffic" | "security";
+export type Category = "disaster" | "weather" | "flood" | "rally" | "traffic" | "security";
 
 export type Provider = "safetydata_sms" | "kma_warning" | "kma_earthquake" | "its_incident" | "ex_incident" | "utic_incident" | "hrfco_flood";
 
