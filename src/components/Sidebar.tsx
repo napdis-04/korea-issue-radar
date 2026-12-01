@@ -8,6 +8,7 @@ import type { DailyBriefing, Issue } from "@/lib/types";
 import { IssueIcon, LevelBadge, ScoreBadge } from "./CategoryIcon";
 import type { SortMode, ViewMode } from "./RadarApp";
 import { openScoreGuide } from "./ScoreGuide";
+import type { SelectedRegion } from "@/lib/regionSelect";
 
 interface Props {
   view: ViewMode;
@@ -22,6 +23,8 @@ interface Props {
   onIncludeNational: (v: boolean) => void;
   showPreventive: boolean;
   onShowPreventive: (v: boolean) => void;
+  region: SelectedRegion | null;
+  onClearRegion: () => void;
 }
 
 /** 목록 칸 너비 (PC). 기본 너비일 때 글자 배율 1, 넓히면 커지고 줄이면 작아진다 */
@@ -127,7 +130,21 @@ export default function Sidebar(p: Props) {
             ))}
           </div>
         </div>
-        <p className="mt-1.5 text-[length:calc(13.5px*var(--fs,1))] leading-snug text-mute">{p.briefing.headline}</p>
+        {p.region ? (
+          <div className="mt-2 flex items-center gap-2 rounded-md bg-accent/10 px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] ring-1 ring-accent/30">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="shrink-0 text-accent" aria-hidden>
+              <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+            </svg>
+            <span className="min-w-0 flex-1 truncate">
+              <b className="text-ink">{p.region.name}</b> <span className="text-mute">지역 이슈만 보는 중</span>
+            </span>
+            <button onClick={p.onClearRegion} className="shrink-0 rounded px-1.5 py-0.5 font-semibold text-accent hover:bg-accent/15" title="전국 이슈 다시 보기">
+              ✕ 전국 보기
+            </button>
+          </div>
+        ) : (
+          <p className="mt-1.5 text-[length:calc(13.5px*var(--fs,1))] leading-snug text-mute">{p.briefing.headline}</p>
+        )}
         <div className="mt-2.5 space-y-1 rounded-md bg-panel-2 px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft">
           {p.view === "map" && (
             <div className="flex items-center justify-between">

@@ -442,3 +442,10 @@ npm run dev      # http://localhost:3000
 
 - `src/lib/cluster.ts` `clusterPoints()`: 현재 확대 수준의 화면 좌표로 34px 안의 핀을 점수 높은 이슈 기준으로 묶음(라이브러리 없이). 핫이슈(8.5+)·선택된 이슈는 묶지 않음.
 - 숫자 원(`.kir-cluster`): 바깥 고리 = 분류 색 비율(conic-gradient), 가운데 = 개수. 누르면 그 범위로 확대, 더 확대해도 안 갈라지면 목록 팝업(눌러서 선택). 확대 수준 바뀔 때마다 다시 묶음. Leaflet 지도만(카카오 지도 경로는 미적용).
+
+## 42. 지역을 눌러 그 지역 이슈만 보기 (2026-12-01, 사용자 요청) — 숫자 묶음 원은 없앰
+
+- 경계: vuski/admdongkor `HangJeongDong_ver20261001.geojson`(34.6MB, 저장소에 안 넣음)을 `scripts/build-boundaries.mjs` 로 합치고 줄여 `public/geo/sido.json`(16개, 84KB)·`sgg.json`(256개, 445KB). 외부 도구 없이 안쪽 변 지우기 + 공유 경계선 한 번만 단순화(틈 없음) + 작은 섬 제외. 다시 만들 때: `node scripts/build-boundaries.mjs <geojson> public/geo`.
+- 지도: 멀리서는 시·도, 확대 9 이상은 시·군·구 경계(옅은 선, 마우스 올리면 칠함, 이름 말풍선). 누르면 그 지역으로 확대 + 나머지 흐리게 + 파란 테두리.
+- 고른 지역(`SelectedRegion`, `src/lib/regionSelect.ts`)은 RadarApp 필터 → 지도 핀·목록·마인드맵 모두 그 지역만. 위치 없는 이슈는 지역 이름이 적혀 있으면 포함. 목록 위 "📍 강원 지역 이슈만 보는 중 · ✕ 전국 보기".
+- 숫자 원 묶음(`cluster.ts`)은 사용자가 부담스럽다고 해서 삭제, 핀은 다시 하나씩.

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK, pathSvg } from "@/lib/categories";
 import { currentTheme, onThemeChange } from "@/lib/theme";
+import type { SelectedRegion } from "@/lib/regionSelect";
 import type { Issue, MapBounds } from "@/lib/types";
 import KakaoMapView from "./KakaoMapView";
 import LeafletMapView from "./LeafletMapView";
@@ -13,6 +14,9 @@ export interface MapViewProps {
   onSelect: (id: string | null) => void;
   onBounds: (b: MapBounds) => void;
   basemap?: Basemap;
+  /** 지도에서 고른 지역 (없으면 전국) */
+  region?: SelectedRegion | null;
+  onRegion?: (r: SelectedRegion | null) => void;
 }
 
 export type Basemap = "normal" | "satellite" | "dark";

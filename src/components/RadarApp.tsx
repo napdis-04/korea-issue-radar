@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_ORDER } from "@/lib/categories";
 import { inBounds, isHot } from "@/lib/format";
+import { issueInRegion, type SelectedRegion } from "@/lib/regionSelect";
 import type { Category, DailyBriefing, MapBounds } from "@/lib/types";
 import TopBar from "./TopBar";
 import Sidebar from "./Sidebar";
@@ -102,13 +103,17 @@ export default function RadarApp({ initialDates, initialBriefing }: { initialDat
     });
   }, []);
 
-  // 필터(예방문자·핫이슈·카테고리)가 적용된 이슈 — 지도/마인드맵 공통
+  // 지도에서 누른 지역 (시·도 / 시·군·구). 고르면 지도·목록·마인드맵 모두 그 지역 이슈만
+  const [region, setRegion] = useState<SelectedRegion | null>(null);
+
+  // 필터(예방문자·핫이슈·카테고리·지역)가 적용된 이슈 — 지도/마인드맵 공통
   const visibleIssues = useMemo(
     () =>
       briefing.issues.filter(
-        (i) => (showPreventive || !i.preventive) && activeCats.has(i.category) && (!hotOnly || isHot(i)),
+        (i) =>
+          (showPreventive || !i.preventive) && activeCats.has(i.category) && (!hotOnly || isHot(i)) && (!region || issueInRegion(i, region)),
       ),
-    [briefing.issues, activeCats, hotOnly, showPreventive],
+    [briefing.issues, activeCats, hotOnly, showPreventive, region],
   );
 
   // 피드: 지도 뷰에서는 현재 지도 영역 내 이슈(+위치 없는 이슈)만
@@ -153,7 +158,7 @@ export default function RadarApp({ initialDates, initialBriefing }: { initialDat
       <div className="flex min-h-0 flex-1 flex-col gap-2 p-2 pt-0 md:flex-row md:gap-3 md:p-3 md:pt-0">
         <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-panel-2 shadow-sm">
           {view === "map" ? (
-            <MapView issues={visibleIssues} selectedId={selectedId} onSelect={setSelectedId} onBounds={setBounds} />
+            <MapView issues={visibleIssues} selectedId={selectedId} onSelect={setSelectedId} onBounds={setBounds} region={region} onRegion={setRegion} />
           ) : (
             <MindMapView briefing={briefing} issues={visibleIssues} selectedId={selectedId} onSelect={setSelectedId} />
           )}
@@ -171,6 +176,8 @@ export default function RadarApp({ initialDates, initialBriefing }: { initialDat
           onIncludeNational={setIncludeNational}
           showPreventive={showPreventive}
           onShowPreventive={setShowPreventive}
+          region={region}
+          onClearRegion={() => setRegion(null)}
         />
       </div>
     </div>
