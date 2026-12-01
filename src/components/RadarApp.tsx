@@ -106,15 +106,13 @@ export default function RadarApp({ initialDates, initialBriefing }: { initialDat
   // 지도에서 누른 지역 (시·도 / 시·군·구). 고르면 지도·목록·마인드맵 모두 그 지역 이슈만
   const [region, setRegion] = useState<SelectedRegion | null>(null);
 
-  // 필터(예방문자·핫이슈·카테고리·지역)가 적용된 이슈 — 지도/마인드맵 공통
-  const visibleIssues = useMemo(
-    () =>
-      briefing.issues.filter(
-        (i) =>
-          (showPreventive || !i.preventive) && activeCats.has(i.category) && (!hotOnly || isHot(i)) && (!region || issueInRegion(i, region)),
-      ),
-    [briefing.issues, activeCats, hotOnly, showPreventive, region],
+  // 필터(예방문자·핫이슈·카테고리)가 적용된 이슈 — 지도 핀은 지역을 골라도 전국을 그대로 보여 준다
+  const mapIssues = useMemo(
+    () => briefing.issues.filter((i) => (showPreventive || !i.preventive) && activeCats.has(i.category) && (!hotOnly || isHot(i))),
+    [briefing.issues, activeCats, hotOnly, showPreventive],
   );
+  // 지역까지 적용 — 목록·마인드맵
+  const visibleIssues = useMemo(() => (region ? mapIssues.filter((i) => issueInRegion(i, region)) : mapIssues), [mapIssues, region]);
 
   // 피드: 지도 뷰에서는 현재 지도 영역 내 이슈(+위치 없는 이슈)만
   const feedIssues = useMemo(() => {
@@ -158,7 +156,7 @@ export default function RadarApp({ initialDates, initialBriefing }: { initialDat
       <div className="flex min-h-0 flex-1 flex-col gap-2 p-2 pt-0 md:flex-row md:gap-3 md:p-3 md:pt-0">
         <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-panel-2 shadow-sm">
           {view === "map" ? (
-            <MapView issues={visibleIssues} selectedId={selectedId} onSelect={setSelectedId} onBounds={setBounds} region={region} onRegion={setRegion} />
+            <MapView issues={mapIssues} selectedId={selectedId} onSelect={setSelectedId} onBounds={setBounds} region={region} onRegion={setRegion} />
           ) : (
             <MindMapView briefing={briefing} issues={visibleIssues} selectedId={selectedId} onSelect={setSelectedId} />
           )}
