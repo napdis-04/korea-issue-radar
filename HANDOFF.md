@@ -399,4 +399,4 @@ npm run dev      # http://localhost:3000
 - 수집기 `air` (`src/lib/collectors/air.ts`, provider `airkorea_air`): 나쁨(3) 이상 측정소만, 측정소·날짜당 1줄(최근 나쁨 측정으로 덮어씀). 15분 간격 방문 수집.
 - 화면 `airIssues()`: 측정소 주소로 시·군·구 단위 묶음(`stationArea`, 수원시 팔달구 → 수원시), 위치 = 측정소 평균. 가장 나쁜 측정소로 단계. 마지막 나쁨 측정이 2시간 넘으면 "나아짐"(resolved). 미세먼지 분류. 점수: 매우나쁨 4.5, 나쁨 3.5, 나아짐 3.0.
 - 2026-12-01 20시: 나쁨 이상 110곳 → 55개 지역.
-- DB: `0008_airkorea_air.sql` 실행 필요.
+- DB: `0008_airkorea_air.sql` 실행 완료 (2026-12-01).
