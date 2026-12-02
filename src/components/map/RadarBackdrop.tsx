@@ -15,8 +15,8 @@ import { useMap, useMapEvents } from "react-leaflet";
 
 type Ring = [number, number][];
 
-/** 주변 가림 (사용자 지정 색) */
-const OVERLAY = "rgba(10, 15, 25, 0.82)";
+/** 주변 가림 (사용자 지정 색 — 처음 0.82, 2026-12-02 "조금 더 잘 보이게"로 0.64) */
+const OVERLAY = "rgba(10, 15, 25, 0.64)";
 const GRID = "rgba(125, 190, 255, 0.07)";
 const NEON = "rgba(125, 211, 252, 0.95)";
 const NEON_GLOW = "rgba(56, 189, 248, 0.32)";
