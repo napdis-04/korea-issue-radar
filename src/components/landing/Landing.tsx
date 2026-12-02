@@ -76,7 +76,8 @@ export default function Landing() {
   const briefing = useToday();
 
   const real = useMemo(
-    () => (briefing?.issues ?? []).filter((i) => !i.preventive && !i.test),
+    // 진행 중 이슈만 (종료·예방·시험 제외) — 지도 화면 관제 피드의 "진행 중 이슈"와 같은 수
+    () => (briefing?.issues ?? []).filter((i) => !i.preventive && !i.test && !i.resolved),
     [briefing],
   );
   const blips = useMemo(
@@ -156,7 +157,7 @@ export default function Landing() {
           {/* 오늘 숫자 */}
           <dl className="mt-8 grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-center">
             <Stat
-              label="오늘 이슈"
+              label="진행 중 이슈"
               value={briefing ? `${real.length}` : "—"}
               unit="건"
             />

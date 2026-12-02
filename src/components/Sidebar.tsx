@@ -145,8 +145,32 @@ const SHEET_H: Record<SheetState, string> = {
   full: "calc(100dvh - 72px)",
 };
 
+/** 목록은 처음에 이만큼만 그리고, 끝까지 내리면 이만큼씩 더 (이슈 200건+ 를 한꺼번에 그리면 휴대폰이 무거움) */
+const LIST_STEP = 40;
+
+/** 보이는 만큼만 그리기: 목록이 바뀌면 처음으로, 끝의 표시가 보이면 더, 고른 이슈가 뒤쪽이면 거기까지 */
+function useIncremental(issues: Issue[], selectedId: string | null) {
+  const [limit, setLimit] = useState(LIST_STEP);
+  const [prev, setPrev] = useState(issues);
+  if (prev !== issues) {
+    setPrev(issues);
+    setLimit(LIST_STEP);
+  }
+  const need = selectedId ? issues.findIndex((i) => i.id === selectedId) + 1 : 0;
+  const shown = Math.max(limit, need);
+  // 끝의 표시가 화면에 붙으면 관찰 시작 (콜백 ref)
+  const sentinel = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const io = new IntersectionObserver((e) => e[0]?.isIntersecting && setLimit((l) => l + LIST_STEP), { rootMargin: "400px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return { visible: issues.slice(0, shown), more: issues.length - shown, sentinel };
+}
+
 export default function Sidebar(p: Props) {
   const listRef = useRef<HTMLDivElement>(null);
+  const { visible, more, sentinel } = useIncremental(p.issues, p.selected?.id ?? null);
   const { width, startDrag, reset } = useSidebarWidth();
   const { dragH, handlers } = useSheetDrag(p.sheet, p.onSheet);
   const sheetH = dragH !== null ? `${dragH}px` : SHEET_H[p.sheet];
@@ -251,9 +275,14 @@ export default function Sidebar(p: Props) {
         {p.issues.length === 0 && (
           <div className="py-12 text-center text-[length:calc(14.5px*var(--fs,1))] text-mute">조건에 맞는 이슈가 없습니다.</div>
         )}
-        {p.issues.map((i) => (
+        {visible.map((i) => (
           <IssueCard key={i.id} issue={i} active={p.selected?.id === i.id} onClick={() => p.onSelect(p.selected?.id === i.id ? null : i.id)} />
         ))}
+        {more > 0 && (
+          <div key={visible.length} ref={sentinel} className="py-3 text-center text-[length:calc(13px*var(--fs,1))] text-mute">
+            이슈 {more}건 더 불러오는 중…
+          </div>
+        )}
       </div>
 
       {/* 상세 패널 */}

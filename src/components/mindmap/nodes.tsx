@@ -1,7 +1,7 @@
 "use client";
 
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import { CATEGORIES, markOf } from "@/lib/categories";
+import { CATEGORIES } from "@/lib/categories";
 import { formatDateLabel, isHot } from "@/lib/format";
 import type { Category, Issue } from "@/lib/types";
 import { CategoryIcon, FlameIcon, IssueIcon } from "../CategoryIcon";

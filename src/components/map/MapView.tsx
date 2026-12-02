@@ -5,7 +5,6 @@ import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK, pathSvg } from "@/lib/categorie
 import { onThemeChange } from "@/lib/theme";
 import type { SelectedRegion } from "@/lib/regionSelect";
 import type { Issue, MapBounds } from "@/lib/types";
-import KakaoMapView from "./KakaoMapView";
 import LeafletMapView from "./LeafletMapView";
 
 export interface MapViewProps {
@@ -48,9 +47,8 @@ const BASEMAP_KEY = "kir:basemap";
 
 export const KOREA_CENTER = { lat: 35.9, lng: 127.6 };
 
-const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY;
 
-/** 카카오 JS 키가 있으면 카카오맵, 없으면 OpenStreetMap 기반 임시 지도 */
+/** 지도 (Leaflet + OpenStreetMap/Esri 타일). 카카오맵 경로는 2026-12-02 삭제 — 지역 색칠·레이더 등 새 기능이 Leaflet 전용이라 */
 export default function MapView(props: MapViewProps) {
   const [basemap, setBasemap] = useState<Basemap>("normal");
   // 고른 바탕은 이 브라우저에 기억 (처음 그릴 때는 서버 화면과 같게 "일반" → 읽어 온 뒤 바꿈)
@@ -75,9 +73,9 @@ export default function MapView(props: MapViewProps) {
   };
   return (
     <div className="relative h-full w-full">
-      {KAKAO_KEY ? <KakaoMapView appKey={KAKAO_KEY} {...props} /> : <LeafletMapView {...props} basemap={basemap} />}
-      {!KAKAO_KEY && <BasemapSwitch value={basemap} onChange={choose} />}
-      <Legend fallback={!KAKAO_KEY && process.env.NODE_ENV === "development"} />
+      <LeafletMapView {...props} basemap={basemap} />
+      <BasemapSwitch value={basemap} onChange={choose} />
+      <Legend />
     </div>
   );
 }
@@ -106,7 +104,7 @@ const TIERS = [
   { label: "긴급 8.5+", short: "긴급 8.5+", color: "#ff2d55" },
 ];
 
-function Legend({ fallback }: { fallback: boolean }) {
+function Legend() {
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex flex-col gap-1.5">
       <div className="pointer-events-auto hidden rounded-lg border border-line bg-panel/95 px-3 py-2 shadow-md backdrop-blur sm:block">
@@ -153,11 +151,6 @@ function Legend({ fallback }: { fallback: boolean }) {
           </span>
         ))}
       </div>
-      {fallback && (
-        <div className="pointer-events-auto w-fit rounded-md bg-navy/85 px-2.5 py-1 text-[12.5px] text-white/90 shadow">
-          (개발 화면에서만 보임) 임시 지도(OSM) 표시 중 · <code className="text-white">.env.local</code>에 카카오 키를 넣으면 카카오맵으로 전환됩니다
-        </div>
-      )}
     </div>
   );
 }
