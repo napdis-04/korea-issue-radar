@@ -481,3 +481,4 @@ npm run dev      # http://localhost:3000
 - `LeafletMapView` 의 `KoreaMask`: 세계 사각형 + `/geo/sido.json` 의 모든 고리를 구멍으로 한 다각형(evenodd)을 타일 위·경계 아래 전용 층(`kir-mask`, z 350)에 그림 → 북한·중국·일본 땅과 글자가 바다색으로 덮임. 울릉도·독도·섬은 보임.
 - 색은 바탕별 `MASK_FILL` (일반 #c9dfe6 / 어두운 #1d2833 / 위성 #0b1a2b) — 각 바탕의 바다색과 맞춤. CSS 로 fill 을 주면 개발 서버가 안 잡는 일이 있어 JS 로 지정.
 - `maxBounds` [[30.5,121.5],[40.5,134]] — 한반도 주변에서 멀리 끌려가지 않게.
+- 처음 화면(2026-12-02 사용자 요청): 휴대폰·PC 모두 제주까지 남한 전체가 보이게 `bounds` + 아래 여백(`boundsOptions`, 휴대폰 52px·PC 72px — 범례/핫이슈 안내에 제주가 안 가리게), `zoomSnap` 0.25. 예전 PC 의 `center`+`zoom 7` 은 제주가 범례에 가렸음.

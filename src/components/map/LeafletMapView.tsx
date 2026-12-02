@@ -8,7 +8,6 @@ import { pinHtml } from "@/lib/format";
 import { SGG_ZOOM, toSelected, type RegionFeature, type RegionLevel, type SelectedRegion } from "@/lib/regionSelect";
 import type { Issue, MapBounds } from "@/lib/types";
 import { BASEMAPS, type Basemap, type MapViewProps } from "./MapView";
-import { KOREA_CENTER } from "./MapView";
 
 function BoundsWatcher({ onBounds, onClear }: { onBounds: (b: MapBounds) => void; onClear: () => void }) {
   const map = useMapEvents({
@@ -198,9 +197,10 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
   const [phone] = useState(() => window.innerWidth < 768);
   return (
     <MapContainer
-      {...(phone
-        ? { bounds: [[33.1, 125.8], [38.4, 129.6]] as L.LatLngBoundsExpression, zoomSnap: 0.25 }
-        : { center: [KOREA_CENTER.lat, KOREA_CENTER.lng] as L.LatLngExpression, zoom: 7 })}
+      // 처음 화면: 제주까지 남한 전체가 보이게. 아래 범례(휴대폰은 핫이슈 안내)에 제주가 가리지 않도록 아래쪽 여백
+      bounds={(phone ? [[33.05, 125.8], [38.45, 129.6]] : [[33.05, 125.2], [38.65, 130.0]]) as L.LatLngBoundsExpression}
+      boundsOptions={{ paddingTopLeft: [8, phone ? 8 : 16], paddingBottomRight: [8, phone ? 52 : 72] }}
+      zoomSnap={0.25}
       minZoom={5}
       // 대한민국 주변에서 너무 멀리 끌려가지 않게
       maxBounds={[[30.5, 121.5], [40.5, 134]]}
