@@ -6,8 +6,8 @@
  *   (핀 위 팝업은 지도 위쪽 끝에서 잘려서, 지도 왼쪽 위에 고정된 패널로)
  * - 1건짜리 거점은 누르면 바로 상세.
  * - 긴급(8.5+)이 들어 있는 거점은 긴급이 대표(붉은 파동), 맨 위에.
- * - 지역 색칠(ChoroplethLayer)과 합침: 확대 10 미만에서는 긴급·선택된 이슈(+고른 지역 안 이슈)만 핀으로,
- *   확대 10 이상에서 모든 대표 마커. 첫 화면은 지역 색이 주인공이고 핀은 위험 신호만.
+ * - 지역 색칠(ChoroplethLayer)·주요 이슈 이름표(CalloutLayer)와 합침: 확대 10 미만 전국 화면은 선택된 이슈 핀만
+ *   (주요·긴급 이슈는 이름표가 맡음), 지역을 고르면 그 지역 이슈 + 긴급 핀, 확대 10 이상은 모든 대표 마커.
  */
 
 import L from "leaflet";
@@ -69,7 +69,10 @@ export default function SpotLayer({
   });
 
   const shown = useMemo(
-    () => (zoom >= PIN_ZOOM ? issues : issues.filter((i) => isHot(i) || i.id === selectedId || (region !== null && issueInRegion(i, region)))),
+    () =>
+      zoom >= PIN_ZOOM
+        ? issues
+        : issues.filter((i) => i.id === selectedId || (region !== null && (isHot(i) || issueInRegion(i, region)))),
     [issues, zoom, region, selectedId],
   );
   const spots = useMemo(

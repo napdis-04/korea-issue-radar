@@ -12,6 +12,7 @@ import { dmsToDeg } from "@/lib/collectors/flood";
 import { SCORE_GUIDE } from "@/lib/scoreGuide";
 import { buildSpots } from "@/lib/spots";
 import { regionStats, tierOf } from "@/lib/regionStats";
+import { calloutText, pickCallouts, placeCallouts } from "@/lib/callouts";
 import type { Issue } from "@/lib/types";
 
 let passed = 0;
@@ -600,6 +601,43 @@ test("지역 색칠 집계: 경계 안 이슈 수·최고·평균, 종료는 수
   assert.deepEqual(st.get("A"), { count: 3, active: 2, max: 9, avg: 7, tier: "hot" });
   assert.equal(st.get("B")!.tier, "warn");
   assert.deepEqual(st.get("C"), { count: 0, active: 0, max: 0, avg: 0, tier: "none" });
+});
+
+test("주요 이슈 이름표: 진행 중 4.5점 이상 상위 n개, 짧은 글자, 서로·점과 안 겹치고 화면 안", () => {
+  const mk = (id: string, score: number, o: Partial<Issue> = {}): Issue => ({
+    id,
+    date: "2026-12-02",
+    title: id,
+    category: "disaster",
+    score,
+    provider: "safetydata_sms",
+    level: "안전안내",
+    kind: "싱크홀",
+    preventive: false,
+    test: false,
+    resolved: false,
+    regionLabel: "인천 서해구",
+    location: { name: "", lat: 37, lng: 126 },
+    publishedAt: "2026-12-02T10:00:00+09:00",
+    messages: [],
+    ...o,
+  });
+  const picked = pickCallouts([mk("a", 9), mk("b", 3.5), mk("c", 7, { resolved: true }), mk("d", 6, { preventive: true }), mk("e", 5), mk("f", 6, { location: null })], 6);
+  assert.deepEqual(picked.map((i) => i.id), ["a", "e"]);
+  assert.equal(calloutText(mk("x", 5)), "인천 서해구 · 싱크홀");
+  assert.equal(calloutText(mk("y", 5, { regionLabel: "시군도 경동로", kind: "교통사고" })), "경동로 · 교통사고");
+  assert.equal(calloutText(mk("z", 5, { regionLabel: "고속도로 영동선 (인천방향)", kind: "교통사고" })), "고속도로 영동선 · 교통사고");
+  // 수도권처럼 한곳에 몰린 점 6개 → 겹치지 않게
+  const items = Array.from({ length: 6 }, (_, k) => ({ issue: mk(String(k), 9 - k), x: 300 + k * 4, y: 200 + k * 3, text: "서울 강남구 · 교통사고" }));
+  const placed = placeCallouts(items, { width: 800, height: 600, inset: { top: 10, right: 10, bottom: 10, left: 10 }, splitX: 400, width0: () => 150, h: 26 });
+  assert.ok(placed.length >= 5, `몰려도 대부분 자리 잡음 (${placed.length})`);
+  for (const a of placed) {
+    const ax = a.x + a.dx;
+    const ay = a.y + a.dy;
+    assert.ok(ax >= 10 && ay >= 10 && ax + a.w <= 790 && ay + a.h <= 590, "화면 안");
+    for (const b of placed)
+      if (a !== b) assert.ok(ax + a.w <= b.x + b.dx || b.x + b.dx + b.w <= ax || ay + a.h <= b.y + b.dy || b.y + b.dy + b.h <= ay, "이름표끼리 안 겹침");
+  }
 });
 
 console.log(`\n화면 변환 ${passed}개 통과${process.exitCode ? " (실패 있음)" : ""}`);

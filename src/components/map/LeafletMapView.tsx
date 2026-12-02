@@ -8,6 +8,7 @@ import type { Spot } from "@/lib/spots";
 import type { Issue, MapBounds } from "@/lib/types";
 import { BASEMAPS, type MapViewProps } from "./MapView";
 import RadarBackdrop from "./RadarBackdrop";
+import CalloutLayer from "./CalloutLayer";
 import ChoroplethLayer from "./ChoroplethLayer";
 import GroupPanel from "./GroupPanel";
 import RadarHud from "./RadarHud";
@@ -127,6 +128,8 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       {onRegion && <ChoroplethLayer issues={issues} region={region} onRegion={onRegion} rightInset={phone ? 0 : HUD_SPACE} bottomInset={phone ? halfSheet : 60} />}
       {/* 대표 마커 압축: 화면에서 가까운 이슈는 대표 1개 + "+N" (겹침 0). 긴급(8.5+)은 항상 대표 */}
       <SpotLayer issues={issues} region={region} selectedId={selectedId} onSelect={onSelect} radius={phone ? 36 : 42} onGroup={setGroup} />
+      {/* 주요 이슈 TOP 6 이름표 (전국 화면) */}
+      <CalloutLayer issues={issues} selectedId={selectedId} onSelect={onSelect} phone={phone} rightInset={phone ? 0 : HUD_SPACE} region={region} />
       {group && (
         <GroupPanel
           spot={group}

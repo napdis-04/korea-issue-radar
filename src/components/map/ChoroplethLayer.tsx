@@ -26,14 +26,15 @@ const NONE: RegionStat = { count: 0, active: 0, max: 0, avg: 0, tier: "none" };
 function fillOpacity(s: RegionStat, maxActive: number): number {
   const share = maxActive > 0 ? Math.sqrt(s.active / maxActive) : 0;
   switch (s.tier) {
+    // 이름표 글자가 잘 읽히게 은은하게 (2026-12-02 톤다운)
     case "hot":
-      return 0.38 + 0.14 * share;
+      return 0.26 + 0.1 * share;
     case "warn":
-      return 0.24 + 0.14 * share;
+      return 0.17 + 0.1 * share;
     case "calm":
-      return 0.06 + 0.3 * share;
+      return 0.04 + 0.2 * share;
     default:
-      return 0.1;
+      return 0.08;
   }
 }
 

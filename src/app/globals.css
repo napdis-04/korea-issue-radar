@@ -209,13 +209,29 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 .kir-choro-calm { fill: #22d3ee; stroke: #67e8f9; stroke-opacity: 0.6; }
 .kir-choro-warn { fill: #f59e0b; stroke: #fbbf24; stroke-opacity: 0.95; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.75)); }
 .kir-choro-hot { fill: #ff2d55; stroke: #ff5c7a; stroke-opacity: 1; filter: drop-shadow(0 0 7px rgba(255, 45, 85, 0.95)); animation: kir-choro-pulse 2.2s ease-in-out infinite; }
-@keyframes kir-choro-pulse { 50% { fill-opacity: 0.62; filter: drop-shadow(0 0 13px rgba(255, 45, 85, 1)); } }
+@keyframes kir-choro-pulse { 50% { fill-opacity: 0.42; filter: drop-shadow(0 0 13px rgba(255, 45, 85, 1)); } }
 @media (prefers-reduced-motion: reduce) { .kir-choro-hot { animation: none; } }
 /* 마우스를 올리면 밝아지고 외곽선 강조 */
-.kir-choro:hover { fill-opacity: 0.5; stroke-opacity: 1; filter: brightness(1.25) drop-shadow(0 0 6px rgba(103, 232, 249, 0.8)); }
+.kir-choro:hover { fill-opacity: 0.36; stroke-opacity: 1; filter: brightness(1.25) drop-shadow(0 0 6px rgba(103, 232, 249, 0.8)); }
 .kir-choro-none:hover { fill: #22d3ee; fill-opacity: 0.12; }
-.kir-choro-hot:hover { fill-opacity: 0.68; filter: brightness(1.2) drop-shadow(0 0 12px rgba(255, 45, 85, 1)); }
+.kir-choro-hot:hover { fill-opacity: 0.48; filter: brightness(1.2) drop-shadow(0 0 12px rgba(255, 45, 85, 1)); }
 .kir-choro.kir-region-dim { fill: #000; fill-opacity: 0.45; stroke-opacity: 0.25; filter: none; animation: none; }
+/* 주요 이슈 이름표 (map/CalloutLayer.tsx): 위치 점 + 지시선 + 다크 글래스 "[점수] 지역 · 종류" */
+.kir-callout { position: relative; width: 0; height: 0; cursor: pointer; }
+.kir-callout-line { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.kir-callout-line path { fill: none; stroke: color-mix(in srgb, var(--c) 75%, white); stroke-width: 1.2; stroke-opacity: 0.85; }
+.kir-callout-dot { position: absolute; left: -4.5px; top: -4.5px; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px rgba(10, 15, 25, 0.9), 0 0 8px var(--c); }
+.kir-callout-pulse { position: absolute; left: -4.5px; top: -4.5px; width: 9px; height: 9px; border-radius: 50%; opacity: 0; pointer-events: none; }
+.kir-callout[data-hot="true"] .kir-callout-pulse { border: 2px solid rgba(255, 77, 61, 0.9); box-shadow: 0 0 10px rgba(255, 60, 40, 0.7); animation: kir-callout-ripple 2s cubic-bezier(0.2, 0.6, 0.35, 1) infinite; }
+@keyframes kir-callout-ripple { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(4.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kir-callout[data-hot="true"] .kir-callout-pulse { animation: none; opacity: 0.4; transform: scale(2); } }
+.kir-callout-card { position: absolute; display: flex; align-items: center; gap: 7px; padding: 0 10px 0 4px; border-radius: 8px; white-space: nowrap; background: rgba(12, 18, 30, 0.78); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid color-mix(in srgb, var(--c) 55%, rgba(255, 255, 255, 0.15)); box-shadow: 0 4px 14px rgba(5, 10, 20, 0.45), 0 0 10px color-mix(in srgb, var(--c) 25%, transparent); color: #fff; font: 700 12.5px/1 var(--font-sans); transition: transform 0.15s ease, border-color 0.15s ease; }
+.kir-callout:hover .kir-callout-card { transform: translateY(-1px); border-color: var(--c); }
+.kir-callout-score { flex: none; min-width: 30px; padding: 3px 0; border-radius: 5px; text-align: center; font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: #0a0f19; background: var(--c); }
+.kir-callout-text { overflow: hidden; text-overflow: ellipsis; }
+.kir-callout[data-hot="true"] .kir-callout-card { background: rgba(60, 8, 14, 0.82); box-shadow: 0 4px 14px rgba(5, 10, 20, 0.45), 0 0 14px rgba(255, 45, 85, 0.55); }
+.kir-callout[data-hot="true"] .kir-callout-score { color: #fff; }
+.kir-callout[data-selected="true"] .kir-callout-card { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6), 0 4px 14px rgba(5, 10, 20, 0.45); }
 /* 지역 툴팁: 다크 글래스 [지역명 / 총 N건 / 최고 점수] */
 .leaflet-tooltip.kir-region-tip { background: rgba(12, 18, 30, 0.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; border: 1px solid rgba(140, 190, 255, 0.25); border-radius: 10px; font-family: var(--font-sans); box-shadow: 0 8px 22px rgba(5, 10, 20, 0.45); padding: 7px 11px; }
 .kir-tip-name { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; }

@@ -1,0 +1,94 @@
+// 지도 위 주요 이슈 이름표 (관제 HUD 콜아웃) — 고르기·짧은 글자·겹치지 않는 자리 계산. 화면 그리기는 map/CalloutLayer.tsx.
+
+import { HOT_THRESHOLD, type Issue } from "./types";
+
+/** 이보다 낮은 점수(미세먼지 '나쁨' 3.5 등)는 이름표를 달지 않는다 — 6개를 채우려고 의미 없는 이름표를 띄우지 않게 */
+export const CALLOUT_MIN_SCORE = 4.5;
+
+/** 진행 중(종료·예방·시험 아님) + 위치 있음 + 점수순 상위 n개 */
+export function pickCallouts(issues: Issue[], n: number): Issue[] {
+  return issues
+    .filter((i) => i.location && !i.resolved && !i.preventive && !i.test && i.score >= CALLOUT_MIN_SCORE)
+    .sort((a, b) => b.score - a.score || b.publishedAt.localeCompare(a.publishedAt))
+    .slice(0, n);
+}
+
+/** "고속도로 영동선 (인천방향)" → "고속도로 영동선", "시군도 경동로" → "경동로", 너무 길면 줄임 */
+function shortRegion(label: string): string {
+  const s = label
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(/^(시군도|국도|지방도|국지도|고속국도|일반국도)\s+/, "")
+    .trim();
+  return s.length > 12 ? `${s.slice(0, 11)}…` : s;
+}
+
+/** 이름표 한 줄: "인천 서해구 · 싱크홀" */
+export function calloutText(i: Issue): string {
+  const region = shortRegion(i.regionLabel || i.location?.name || "");
+  const kind = i.kind.length > 8 ? `${i.kind.slice(0, 7)}…` : i.kind;
+  return region && !region.endsWith(kind) ? `${region} · ${kind}` : region || kind;
+}
+
+export interface Placed {
+  issue: Issue;
+  /** 점(이슈 위치)의 화면 좌표 */
+  x: number;
+  y: number;
+  /** 이름표 상자 (점 기준 상대 좌표) */
+  dx: number;
+  dy: number;
+  w: number;
+  h: number;
+  /** 이름표가 점의 오른쪽에 있나 */
+  right: boolean;
+}
+
+export interface PlaceOptions {
+  /** 화면(지도 영역) 크기 */
+  width: number;
+  height: number;
+  /** 가장자리에서 비울 거리 (위·오른쪽·아래·왼쪽) — 관제 피드·범례 자리 */
+  inset: { top: number; right: number; bottom: number; left: number };
+  /** 이 화면 x(남한 가운데 경도의 x)보다 서쪽 점은 왼쪽(서해)으로, 동쪽 점은 오른쪽(동해)으로 먼저 */
+  splitX: number;
+  /** 글자 수 → 이름표 폭(px) */
+  width0: (text: string) => number;
+  h: number;
+}
+
+/**
+ * 점에서 바깥쪽(좌/우)으로 지시선을 뽑아 이름표를 둔다. 먼저 고른 이슈(점수 높은 것)부터 자리를 잡고,
+ * 다른 이름표·다른 점과 겹치거나 화면 밖이면 반대쪽 → 위아래로 한 칸씩 옮긴다. 둘 곳이 없으면 이름표 없이 점만.
+ */
+export function placeCallouts(items: { issue: Issue; x: number; y: number; text: string }[], o: PlaceOptions): Placed[] {
+  const placed: Placed[] = [];
+  const GAP = 6;
+  const boxes = () => placed.map((p) => ({ x0: p.x + p.dx, y0: p.y + p.dy, x1: p.x + p.dx + p.w, y1: p.y + p.dy + p.h }));
+  for (const it of items) {
+    const w = o.width0(it.text);
+    const prefer = it.x >= o.splitX;
+    let best: Placed | null = null;
+    outer: for (const reach of [26, 52]) {
+      for (const dyStep of [0, -1, 1, -2, 2, -3, 3]) {
+        for (const right of [prefer, !prefer]) {
+          const dx = right ? reach : -reach - w;
+          const dy = -o.h / 2 + dyStep * (o.h + GAP);
+          const x0 = it.x + dx;
+          const y0 = it.y + dy;
+          const x1 = x0 + w;
+          const y1 = y0 + o.h;
+          if (x0 < o.inset.left || y0 < o.inset.top || x1 > o.width - o.inset.right || y1 > o.height - o.inset.bottom) continue;
+          const hitsBox = boxes().some((b) => x0 < b.x1 + GAP && x1 + GAP > b.x0 && y0 < b.y1 + GAP && y1 + GAP > b.y0);
+          const hitsDot = items.some((d) => d.x > x0 - 8 && d.x < x1 + 8 && d.y > y0 - 8 && d.y < y1 + 8);
+          if (hitsBox || hitsDot) continue;
+          best = { issue: it.issue, x: it.x, y: it.y, dx, dy, w, h: o.h, right };
+          break outer;
+        }
+      }
+    }
+    if (best) placed.push(best);
+  }
+  return placed;
+}
+
+export const isHotIssue = (i: Issue) => i.score >= HOT_THRESHOLD;

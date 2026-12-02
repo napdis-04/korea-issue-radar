@@ -1,0 +1,102 @@
+"use client";
+
+/**
+ * 지도 위 주요 이슈 이름표 (관제 HUD 콜아웃). 전국·시도 화면(확대 10 미만, 지역 안 고름)에서만.
+ * - 진행 중 이슈 점수 상위 6개(휴대폰 4개, 4.5점 미만 제외)를 위치 점 + 지시선 + 다크 글래스 이름표 "[점수] 지역 · 종류"로.
+ * - 서쪽 점은 서해 쪽(왼쪽), 동쪽 점은 동해 쪽(오른쪽)으로 지시선을 뽑고, 겹치면 위아래로 비켜 둔다(lib/callouts.ts).
+ * - 긴급(8.5+)은 붉은 이름표 + 점에서 붉은 파동.
+ * - 누르면 기존 상세(onSelect). 확대가 끝나거나 지도를 옮기거나 크기가 바뀔 때 자리를 다시 계산.
+ */
+
+import L from "leaflet";
+import { useEffect, useMemo, useState } from "react";
+import { Marker, useMap, useMapEvents } from "react-leaflet";
+import { calloutText, isHotIssue, pickCallouts, placeCallouts, type Placed } from "@/lib/callouts";
+import { markOf } from "@/lib/categories";
+import type { SelectedRegion } from "@/lib/regionSelect";
+import type { Issue } from "@/lib/types";
+import { PIN_ZOOM } from "./SpotLayer";
+
+const H = 26;
+/** 글자 폭 대략 (한글 12.5px 굵게 ≈ 12px, 점수 뱃지·여백 포함) */
+const labelWidth = (text: string) => Math.round(46 + [...text].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 12.2 : 6.6), 0));
+
+const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+
+function html(p: Placed, text: string, selected: boolean): string {
+  const hot = isHotIssue(p.issue);
+  const color = hot ? "#ff4d3d" : markOf(p.issue).color;
+  // 지시선: 점(0,0) → 이름표 가까운 쪽 가운데
+  const ex = p.right ? p.dx : p.dx + p.w;
+  const ey = p.dy + p.h / 2;
+  const elbow = p.right ? ex - 10 : ex + 10;
+  return `<div class="kir-callout" data-hot="${hot}" data-selected="${selected}" style="--c:${color}">
+    <svg class="kir-callout-line" width="1" height="1"><path d="M0 0 L${elbow} ${ey} L${ex} ${ey}"/></svg>
+    <span class="kir-callout-pulse"></span><span class="kir-callout-dot"></span>
+    <span class="kir-callout-card" style="left:${p.dx}px;top:${p.dy}px;width:${p.w}px;height:${p.h}px" title="${esc(p.issue.title)}">
+      <span class="kir-callout-score">${p.issue.score.toFixed(1)}</span><span class="kir-callout-text">${esc(text)}</span>
+    </span>
+  </div>`;
+}
+
+function CalloutMarker({ p, text, selected, onSelect }: { p: Placed; text: string; selected: boolean; onSelect: (id: string) => void }) {
+  const icon = useMemo(() => L.divIcon({ className: "kir-icon", html: html(p, text, selected), iconSize: [0, 0] }), [p, text, selected]);
+  return (
+    <Marker
+      position={[p.issue.location!.lat, p.issue.location!.lng]}
+      icon={icon}
+      keyboard={false}
+      zIndexOffset={2000 + Math.round(p.issue.score * 10)}
+      eventHandlers={{ click: () => onSelect(p.issue.id) }}
+    />
+  );
+}
+
+export default function CalloutLayer({
+  issues,
+  selectedId,
+  onSelect,
+  phone,
+  rightInset,
+  region,
+}: {
+  issues: Issue[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  phone: boolean;
+  /** 오른쪽을 가리는 패널 폭(px, PC 관제 피드) */
+  rightInset: number;
+  /** 지역을 고르면 이름표 대신 그 지역 핀(SpotLayer) */
+  region: SelectedRegion | null;
+}) {
+  const map = useMap();
+  // 자리는 화면 좌표로 계산하므로 확대·이동·크기 변경이 끝날 때마다 다시
+  const [tick, setTick] = useState(0);
+  useMapEvents({ moveend: () => setTick((t) => t + 1), resize: () => setTick((t) => t + 1) });
+  useEffect(() => {
+    map.whenReady(() => setTick((t) => t + 1));
+  }, [map]);
+
+  const top = useMemo(() => pickCallouts(issues, phone ? 4 : 6), [issues, phone]);
+  const placed = useMemo(() => {
+    void tick;
+    if (region || map.getZoom() >= PIN_ZOOM) return [];
+    const size = map.getSize();
+    const items = top.map((issue) => {
+      const pt = map.latLngToContainerPoint([issue.location!.lat, issue.location!.lng]);
+      return { issue, x: pt.x, y: pt.y, text: calloutText(issue) };
+    });
+    const split = map.latLngToContainerPoint([36.3, 127.7]).x;
+    return placeCallouts(items, {
+      width: size.x,
+      height: size.y,
+      // 위: 바탕 버튼·휴대폰 피드 알약, 아래: 범례, 오른쪽: PC 관제 피드
+      inset: { top: phone ? 56 : 12, right: 10 + rightInset, bottom: phone ? 44 : 96, left: phone ? 8 : 56 },
+      splitX: split,
+      width0: labelWidth,
+      h: H,
+    }).map((p) => ({ p, text: items.find((it) => it.issue.id === p.issue.id)!.text }));
+  }, [top, tick, map, phone, rightInset, region]);
+
+  return placed.map(({ p, text }) => <CalloutMarker key={p.issue.id} p={p} text={text} selected={p.issue.id === selectedId} onSelect={onSelect} />);
+}
