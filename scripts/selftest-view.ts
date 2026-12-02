@@ -491,6 +491,15 @@ test("해제 문자: 중간에 말이 끼어도 해제, 몇 시간 뒤 와도 �
   assert.equal(b.issues[0].resolved, true, "마지막 문자가 해제 → 종료");
 });
 
+test("산불 예방 문자: '발생 증가 추세'는 실제 산불이 아님 (2026-12-02 세종)", () => {
+  const c = (text: string) => classifySms({ step: "안전안내", kind: "산불", text });
+  const prev = c(
+    "세종지역 최근 산불 발생 증가 추세 ▲생활쓰레기 및 영농부산물 소각 금지 ▲산림지역 내 화기사용 금지 ▲차량 운전자 담배꽁초 무단투기 금지 등 산불 예방 수칙을 반드시 준수하여 주시기 바랍니다.[세종시청]",
+  );
+  assert.equal(prev.preventive, true, "예방 안내");
+  assert.equal(c("금일 14:20 OO면 OO리 야산에 산불 발생, 인근 주민은 안전한 곳으로 대피 바랍니다").preventive, false, "실제 산불은 그대로");
+});
+
 test("고속도로: 같은 사고 반복 문자는 하나로, 목록에서 사라진 사고는 종료", () => {
   const ex = (id: string, at: string, seen: string, type = "터널내보행자", lng = 126.9062): RawEventRow => ({
     id,

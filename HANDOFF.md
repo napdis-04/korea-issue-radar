@@ -488,3 +488,10 @@ npm run dev      # http://localhost:3000
 - `public/geo/korea.json`: 시·도를 하나로 합친 대한민국 윤곽(polygon-clipping union, 68개 땅덩이). 가림(세계−윤곽)과 해안선에 씀 (시·도 고리를 쓰면 시·도 경계에도 선이 생김).
 - `KoreaBackdrop` (LeafletMapView): 바다 = 해도 격자 무늬(SVG pattern 48px, 바탕별 색 `SEA`) / 해안선 = 넓은 빛 + 가는 선 / 대전 중심 100·200·300·400km 레이더 고리(점선)·거리 글자·중심 십자 / 서해·동해·남해·대한해협 이름. 고리·이름은 확대 9 미만에서만(동네 이름 안 가리게). 휴대폰은 바다 이름을 안쪽 자리(`phone`)로.
 - 축소 한계(2026-12-02 사용자 요청): `AutoResize` 가 지도 크기에 맞춰 `setMinZoom(대한민국 처음 화면이 꽉 차는 확대 단계)` → 처음 화면보다 더 줄어들지 않음(PC 의 − 버튼은 흐려짐). `maxBounds` [[32.3,123.8],[39.2,132.3]] (독도 포함), `maxBoundsViscosity` 1. 처음 화면 범위는 `homeBounds`/`homePadding`.
+
+## 48. 관제 화면 컨셉: 반전 가림·관제 피드·레이더 눈금/스캔 빔 (2026-12-02, 사용자 요청)
+- `src/components/map/RadarBackdrop.tsx` (47의 KoreaBackdrop 를 대체): 주변 나라 타일은 남기고 대한민국 밖을 **rgba(10,15,25,0.82)** 반투명(+옅은 격자)으로 덮음 → 남한만 스포트라이트. 해안선 네온(하늘색 선 + drop-shadow + 흐린 빛). 바탕(일반/위성/어두운) 상관없이 같은 색.
+- 레이더: 대전 중심 100~400km 고리, 400km 바깥 방위 눈금(5° 짧게, 30° 길게)·N/E/S/W·030 등 각도, 스캔 빔(`.kir-sweep-beam` conic-gradient 7초 회전, pointer-events none, 움직임 줄이기 설정이면 멈춤). 고리·눈금·이름은 확대 9 미만, 빔은 8.5 미만.
+- `src/components/map/RadarHud.tsx`: PC 전용 지도 오른쪽 위 다크 글래스 패널. 진행 중 이슈 수(해제·예방·시험 제외), 긴급 8.5+ 수, TOP 5(점수순, 분류 뱃지·지역·제목·점수). 누르면 `flyRef` → PanToSelected 가 `flyTo(확대 11, 1.2초)` + 상세(오른쪽 목록) 열림. 접기 버튼. 지도로 클릭·휠이 새지 않게 `disableClickPropagation`.
+- PC 처음 화면 오른쪽 여백 `HUD_SPACE` 320px(피드에 남한이 안 가리게), 그래서 PC `maxBounds` 동쪽 135.5 (132.3 이면 처음 화면이 가운데로 다시 밀림).
+- 산불 예방 문자 오분류 수정(2026-12-02): `NOT_EVENT_RE` 에 "발생 증가/급증/추세/건수/사례" 추가 → "최근 산불 발생 증가 추세 … 예방 수칙 준수" 문자는 예방 안내(점수 2.0)로. 자체 테스트 추가.
