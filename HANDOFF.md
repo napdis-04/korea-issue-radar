@@ -487,3 +487,4 @@ npm run dev      # http://localhost:3000
 - 버그: 확대한 채 끌거나 두 손가락으로 줄이면 가장자리에 북한·중국이 잠깐 보였음 — Leaflet SVG 기본 여백(0.1)만큼만 가림을 그려 두기 때문. → 가림·꾸밈은 전용 렌더러 `L.svg({ padding: 1.5 })`.
 - `public/geo/korea.json`: 시·도를 하나로 합친 대한민국 윤곽(polygon-clipping union, 68개 땅덩이). 가림(세계−윤곽)과 해안선에 씀 (시·도 고리를 쓰면 시·도 경계에도 선이 생김).
 - `KoreaBackdrop` (LeafletMapView): 바다 = 해도 격자 무늬(SVG pattern 48px, 바탕별 색 `SEA`) / 해안선 = 넓은 빛 + 가는 선 / 대전 중심 100·200·300·400km 레이더 고리(점선)·거리 글자·중심 십자 / 서해·동해·남해·대한해협 이름. 고리·이름은 확대 9 미만에서만(동네 이름 안 가리게). 휴대폰은 바다 이름을 안쪽 자리(`phone`)로.
+- 축소 한계(2026-12-02 사용자 요청): `AutoResize` 가 지도 크기에 맞춰 `setMinZoom(대한민국 처음 화면이 꽉 차는 확대 단계)` → 처음 화면보다 더 줄어들지 않음(PC 의 − 버튼은 흐려짐). `maxBounds` [[32.3,123.8],[39.2,132.3]] (독도 포함), `maxBoundsViscosity` 1. 처음 화면 범위는 `homeBounds`/`homePadding`.

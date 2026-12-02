@@ -26,13 +26,31 @@ function BoundsWatcher({ onBounds, onClear }: { onBounds: (b: MapBounds) => void
 }
 
 /** 목록 칸 너비를 바꾸는 등 지도 영역 크기가 바뀌면 타일을 다시 맞춘다 */
-function AutoResize() {
+/** 처음 화면: 제주까지 남한 전체. 아래 범례(휴대폰은 핫이슈 안내)에 제주가 가리지 않도록 아래쪽 여백 */
+const homeBounds = (phone: boolean): L.LatLngBoundsExpression =>
+  phone ? [[33.05, 125.8], [38.45, 129.6]] : [[33.05, 125.2], [38.65, 130.0]];
+const homePadding = (phone: boolean) => ({ paddingTopLeft: [8, phone ? 8 : 16] as L.PointTuple, paddingBottomRight: [8, phone ? 52 : 72] as L.PointTuple });
+
+/**
+ * 지도 영역 크기가 바뀌면(목록 칸 너비 등) 타일을 다시 맞추고,
+ * 축소 한계를 "대한민국 전체가 꽉 차는 크기"로 다시 정한다 → 그보다 더 멀리 줄어들지 않음.
+ */
+function AutoResize({ phone }: { phone: boolean }) {
   const map = useMap();
   useEffect(() => {
-    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    const fitMin = () => {
+      const { paddingTopLeft: a, paddingBottomRight: b } = homePadding(phone);
+      const z = map.getBoundsZoom(L.latLngBounds(homeBounds(phone) as L.LatLngBoundsLiteral), false, L.point(a[0] + b[0], a[1] + b[1]));
+      if (Number.isFinite(z)) map.setMinZoom(z);
+    };
+    fitMin();
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+      fitMin();
+    });
     ro.observe(map.getContainer());
     return () => ro.disconnect();
-  }, [map]);
+  }, [map, phone]);
   return null;
 }
 
@@ -298,14 +316,13 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
   const [phone] = useState(() => window.innerWidth < 768);
   return (
     <MapContainer
-      // 처음 화면: 제주까지 남한 전체가 보이게. 아래 범례(휴대폰은 핫이슈 안내)에 제주가 가리지 않도록 아래쪽 여백
-      bounds={(phone ? [[33.05, 125.8], [38.45, 129.6]] : [[33.05, 125.2], [38.65, 130.0]]) as L.LatLngBoundsExpression}
-      boundsOptions={{ paddingTopLeft: [8, phone ? 8 : 16], paddingBottomRight: [8, phone ? 52 : 72] }}
+      bounds={homeBounds(phone)}
+      boundsOptions={homePadding(phone)}
       zoomSnap={0.25}
       minZoom={5}
       // 대한민국 주변에서 너무 멀리 끌려가지 않게
-      maxBounds={[[30.5, 121.5], [40.5, 134]]}
-      maxBoundsViscosity={0.8}
+      maxBounds={[[32.3, 123.8], [39.2, 132.3]]}
+      maxBoundsViscosity={1}
       className="h-full w-full"
       zoomControl={!phone}
     >
@@ -316,7 +333,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       <KoreaBackdrop basemap={basemap} phone={phone} />
       <BoundsWatcher onBounds={onBounds} onClear={() => onSelect(null)} />
       <PanToSelected issue={selected} bottomInset={bottomInset} />
-      <AutoResize />
+      <AutoResize phone={phone} />
       {onRegion && <RegionLayer region={region} onRegion={onRegion} />}
       {issues.filter((i) => i.location).map((i) => (
         <IssueMarker key={i.id} issue={i} selected={i.id === selectedId} onSelect={onSelect} />
