@@ -143,51 +143,152 @@ function RegionLayer({ region, onRegion }: { region: SelectedRegion | null; onRe
 }
 
 /**
- * 대한민국 밖(북한·중국·일본 등)을 바다색으로 덮어 가린다.
- * 세계 전체 사각형 + 시·도 경계의 모든 고리를 구멍으로 (짝홀 규칙 → 섬·광주처럼 다른 시·도에 둘러싸인 곳도 정확히 뚫림).
- * 타일 위·지역 경계 아래 전용 층에 그려 핀·경계 클릭은 그대로.
+ * 대한민국 밖을 바다로 덮고, 바다에 레이더 느낌의 꾸밈을 얹는다.
+ * - 가림: 세계 사각형 − 대한민국 윤곽(/geo/korea.json, 시·도를 합친 것). 짝홀 규칙으로 섬도 정확히 뚫림.
+ * - 바다: 은은한 해도(海圖) 격자 무늬 + 해안선 빛 테두리 + 대전 중심 100km 간격 레이더 고리 + 서해·동해·남해 이름.
+ * - 전용 SVG 렌더러에 여백(padding 1.5)을 크게 줘서, 확대한 채 끌거나 두 손가락으로 줄일 때도
+ *   가장자리에 다른 나라가 비치지 않게 한다 (기본 여백 0.1 → 끄는 동안 바깥이 그대로 보였음).
  */
-/** 바탕별 가림 색 — 그 바탕의 바다색에 맞춰 해안선이 자연스럽게 */
-const MASK_FILL: Record<Basemap, string> = { normal: "#c9dfe6", dark: "#1d2833", satellite: "#0b1a2b" };
+type Ring = [number, number][];
 
-function KoreaMask({ basemap }: { basemap: Basemap }) {
+const SEA: Record<Basemap, { fill: string; grid: string; deco: string; coast: string; glow: string; label: string }> = {
+  normal: { fill: "#c9dfe6", grid: "#b2ccd6", deco: "rgba(31,42,68,0.22)", coast: "rgba(60,96,120,0.55)", glow: "rgba(255,255,255,0.75)", label: "#6c8a9c" },
+  dark: { fill: "#1b2530", grid: "#24313e", deco: "rgba(169,189,234,0.2)", coast: "rgba(169,189,234,0.45)", glow: "rgba(122,162,240,0.18)", label: "#5f7590" },
+  satellite: { fill: "#0b1a2b", grid: "#13263b", deco: "rgba(169,189,234,0.25)", coast: "rgba(200,220,255,0.55)", glow: "rgba(122,162,240,0.22)", label: "#6f87a6" },
+};
+
+/** 레이더 중심 (대전 부근 — 남한 한가운데) */
+const RADAR_CENTER: [number, number] = [36.35, 127.85];
+/** 바다 이름 자리. phone 은 휴대폰 첫 화면 가장자리에 잘리지 않게 안쪽으로 */
+const SEA_LABELS: { name: string; at: [number, number]; phone?: [number, number]; size: "lg" | "sm" }[] = [
+  { name: "서 해", at: [36.15, 125.25], phone: [36.0, 125.72], size: "lg" },
+  { name: "동 해", at: [37.05, 130.05], phone: [37.75, 129.78], size: "lg" },
+  { name: "남 해", at: [33.95, 127.45], size: "lg" },
+  { name: "대한해협", at: [34.55, 129.15], size: "sm" },
+];
+
+let koreaRings: Promise<Ring[]> | null = null;
+const loadKorea = () =>
+  (koreaRings ??= fetch("/geo/korea.json")
+    .then((r) => r.json() as Promise<{ geometry: GeoJSON.MultiPolygon }>)
+    .then((f) => f.geometry.coordinates.flatMap((poly) => poly.map((ring) => ring.map(([x, y]) => [y, x] as [number, number])))));
+
+function ensurePattern(svg: SVGSVGElement, id: string, fill: string, grid: string) {
+  const NS = "http://www.w3.org/2000/svg";
+  let defs = svg.querySelector("defs");
+  if (!defs) {
+    defs = document.createElementNS(NS, "defs");
+    svg.prepend(defs);
+  }
+  if (defs.querySelector(`#${id}`)) return;
+  const p = document.createElementNS(NS, "pattern");
+  p.setAttribute("id", id);
+  p.setAttribute("patternUnits", "userSpaceOnUse");
+  p.setAttribute("width", "48");
+  p.setAttribute("height", "48");
+  // 바다색 바탕 + 가는 격자선 + 교차점의 작은 점 (해도 느낌)
+  p.innerHTML = `<rect width="48" height="48" fill="${fill}"/><path d="M48 0H0V48" fill="none" stroke="${grid}" stroke-width="1"/><circle cx="0" cy="0" r="1.6" fill="${grid}"/>`;
+  defs.appendChild(p);
+}
+
+function KoreaBackdrop({ basemap, phone }: { basemap: Basemap; phone: boolean }) {
   const map = useMap();
-  const [rings, setRings] = useState<[number, number][][] | null>(null);
+  const [rings, setRings] = useState<Ring[] | null>(null);
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
   useEffect(() => {
     let alive = true;
-    loadGeo("sido")
-      .then((fc) => {
-        if (!alive) return;
-        const out: [number, number][][] = [];
-        for (const f of fc.features) {
-          const g = f.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon;
-          const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
-          for (const poly of polys) for (const ring of poly) out.push(ring.map(([x, y]) => [y, x] as [number, number]));
-        }
-        setRings(out);
-      })
+    loadKorea()
+      .then((r) => alive && setRings(r))
       .catch(() => {});
     return () => {
       alive = false;
     };
   }, []);
+
+  // 가림 + 해안선 (바탕이 바뀔 때만 다시)
   useEffect(() => {
     if (!rings) return;
     if (!map.getPane("kir-mask")) map.createPane("kir-mask").style.zIndex = "350";
-    const world: [number, number][] = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
-    const layer = L.polygon([world, ...rings], {
+    const renderer = L.svg({ pane: "kir-mask", padding: 1.5 });
+    const c = SEA[basemap];
+    const world: Ring = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+    const mask = L.polygon([world, ...rings], {
+      renderer,
       pane: "kir-mask",
       className: "kir-mask",
       interactive: false,
       stroke: false,
-      fillColor: MASK_FILL[basemap],
+      fillColor: c.fill,
       fillOpacity: 1,
       fillRule: "evenodd",
     }).addTo(map);
+    const svg = (mask.getElement() as SVGPathElement | undefined)?.ownerSVGElement;
+    if (svg) {
+      const id = `kir-sea-${basemap}`;
+      ensurePattern(svg, id, c.fill, c.grid);
+      mask.setStyle({ fillColor: `url(#${id})` });
+    }
+    // 해안선: 넓고 옅은 빛 + 가는 선 (땅이 바다 위로 살짝 떠 보이게)
+    const glow = L.polygon(rings, { renderer, pane: "kir-mask", interactive: false, fill: false, color: c.glow, weight: 7, opacity: 1, lineJoin: "round" }).addTo(map);
+    const coast = L.polygon(rings, { renderer, pane: "kir-mask", interactive: false, fill: false, color: c.coast, weight: 1.1, opacity: 1, lineJoin: "round" }).addTo(map);
     return () => {
-      layer.remove();
+      mask.remove();
+      glow.remove();
+      coast.remove();
+      renderer.remove();
     };
   }, [rings, basemap, map]);
+
+  // 레이더 고리·바다 이름 (멀리서 볼 때만 — 확대하면 길·동네 이름을 가리지 않게)
+  const showDeco = zoom < 9;
+  useEffect(() => {
+    if (!showDeco) return;
+    if (!map.getPane("kir-deco")) {
+      const pane = map.createPane("kir-deco");
+      pane.style.zIndex = "360";
+      pane.style.pointerEvents = "none";
+    }
+    const c = SEA[basemap];
+    const renderer = L.svg({ pane: "kir-deco", padding: 1.5 });
+    const layers: L.Layer[] = [];
+    for (const km of [100, 200, 300, 400]) {
+      layers.push(
+        L.circle(RADAR_CENTER, { renderer, pane: "kir-deco", radius: km * 1000, interactive: false, fill: false, color: c.deco, weight: 1, dashArray: km % 200 ? "2 6" : "6 6" }),
+      );
+      // 고리 거리 표시 (고리의 남서쪽 바다 위)
+      const at = L.latLng(RADAR_CENTER[0] - (km / 111) * 0.7071, RADAR_CENTER[1] - (km / (111 * Math.cos((RADAR_CENTER[0] * Math.PI) / 180))) * 0.7071);
+      layers.push(
+        L.marker(at, {
+          pane: "kir-deco",
+          interactive: false,
+          keyboard: false,
+          icon: L.divIcon({ className: "kir-ring-label", html: `<span style="color:${c.label}">${km}km</span>`, iconSize: [0, 0] }),
+        }),
+      );
+    }
+    // 레이더 중심 십자
+    layers.push(
+      L.polyline([[RADAR_CENTER[0], RADAR_CENTER[1] - 4.3], [RADAR_CENTER[0], RADAR_CENTER[1] + 4.3]], { renderer, pane: "kir-deco", interactive: false, color: c.deco, weight: 1, dashArray: "1 7" }),
+      L.polyline([[RADAR_CENTER[0] - 3.6, RADAR_CENTER[1]], [RADAR_CENTER[0] + 3.6, RADAR_CENTER[1]]], { renderer, pane: "kir-deco", interactive: false, color: c.deco, weight: 1, dashArray: "1 7" }),
+    );
+    for (const s of SEA_LABELS) {
+      layers.push(
+        L.marker((phone && s.phone) || s.at, {
+          pane: "kir-deco",
+          interactive: false,
+          keyboard: false,
+          icon: L.divIcon({ className: `kir-sea-label kir-sea-label-${s.size}`, html: `<span style="color:${c.label}">${s.name}</span>`, iconSize: [0, 0] }),
+        }),
+      );
+    }
+    for (const l of layers) l.addTo(map);
+    return () => {
+      for (const l of layers) l.remove();
+      renderer.remove();
+    };
+  }, [showDeco, basemap, phone, map]);
+
   return null;
 }
 
@@ -212,7 +313,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
         // key 에 바탕 이름을 넣어 바꿀 때 타일 층을 새로 만든다
         <TileLayer key={`${basemap}-${l.url}`} url={l.url} attribution={l.attribution} className={l.className} maxZoom={18} />
       ))}
-      <KoreaMask basemap={basemap} />
+      <KoreaBackdrop basemap={basemap} phone={phone} />
       <BoundsWatcher onBounds={onBounds} onClear={() => onSelect(null)} />
       <PanToSelected issue={selected} bottomInset={bottomInset} />
       <AutoResize />
