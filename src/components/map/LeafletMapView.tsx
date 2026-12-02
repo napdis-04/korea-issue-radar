@@ -7,7 +7,7 @@ import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-lea
 import { pinHtml } from "@/lib/format";
 import { SGG_ZOOM, toSelected, type RegionFeature, type RegionLevel, type SelectedRegion } from "@/lib/regionSelect";
 import type { Issue, MapBounds } from "@/lib/types";
-import { BASEMAPS, type MapViewProps } from "./MapView";
+import { BASEMAPS, type Basemap, type MapViewProps } from "./MapView";
 import { KOREA_CENTER } from "./MapView";
 
 function BoundsWatcher({ onBounds, onClear }: { onBounds: (b: MapBounds) => void; onClear: () => void }) {
@@ -143,6 +143,55 @@ function RegionLayer({ region, onRegion }: { region: SelectedRegion | null; onRe
   return null;
 }
 
+/**
+ * 대한민국 밖(북한·중국·일본 등)을 바다색으로 덮어 가린다.
+ * 세계 전체 사각형 + 시·도 경계의 모든 고리를 구멍으로 (짝홀 규칙 → 섬·광주처럼 다른 시·도에 둘러싸인 곳도 정확히 뚫림).
+ * 타일 위·지역 경계 아래 전용 층에 그려 핀·경계 클릭은 그대로.
+ */
+/** 바탕별 가림 색 — 그 바탕의 바다색에 맞춰 해안선이 자연스럽게 */
+const MASK_FILL: Record<Basemap, string> = { normal: "#c9dfe6", dark: "#1d2833", satellite: "#0b1a2b" };
+
+function KoreaMask({ basemap }: { basemap: Basemap }) {
+  const map = useMap();
+  const [rings, setRings] = useState<[number, number][][] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadGeo("sido")
+      .then((fc) => {
+        if (!alive) return;
+        const out: [number, number][][] = [];
+        for (const f of fc.features) {
+          const g = f.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon;
+          const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+          for (const poly of polys) for (const ring of poly) out.push(ring.map(([x, y]) => [y, x] as [number, number]));
+        }
+        setRings(out);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!rings) return;
+    if (!map.getPane("kir-mask")) map.createPane("kir-mask").style.zIndex = "350";
+    const world: [number, number][] = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+    const layer = L.polygon([world, ...rings], {
+      pane: "kir-mask",
+      className: "kir-mask",
+      interactive: false,
+      stroke: false,
+      fillColor: MASK_FILL[basemap],
+      fillOpacity: 1,
+      fillRule: "evenodd",
+    }).addTo(map);
+    return () => {
+      layer.remove();
+    };
+  }, [rings, basemap, map]);
+  return null;
+}
+
 export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal", region = null, onRegion, bottomInset }: MapViewProps) {
   const selected = issues.find((i) => i.id === selectedId);
   // 휴대폰: 처음에 남한 전체가 화면에 꽉 차게, 확대·축소는 두 손가락으로 (+/- 버튼 숨김)
@@ -153,6 +202,9 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
         ? { bounds: [[33.1, 125.8], [38.4, 129.6]] as L.LatLngBoundsExpression, zoomSnap: 0.25 }
         : { center: [KOREA_CENTER.lat, KOREA_CENTER.lng] as L.LatLngExpression, zoom: 7 })}
       minZoom={5}
+      // 대한민국 주변에서 너무 멀리 끌려가지 않게
+      maxBounds={[[30.5, 121.5], [40.5, 134]]}
+      maxBoundsViscosity={0.8}
       className="h-full w-full"
       zoomControl={!phone}
     >
@@ -160,6 +212,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
         // key 에 바탕 이름을 넣어 바꿀 때 타일 층을 새로 만든다
         <TileLayer key={`${basemap}-${l.url}`} url={l.url} attribution={l.attribution} className={l.className} maxZoom={18} />
       ))}
+      <KoreaMask basemap={basemap} />
       <BoundsWatcher onBounds={onBounds} onClear={() => onSelect(null)} />
       <PanToSelected issue={selected} bottomInset={bottomInset} />
       <AutoResize />

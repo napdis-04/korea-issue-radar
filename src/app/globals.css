@@ -165,6 +165,8 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 /* OSM 기본 타일: 밝게, 바다는 맑은 하늘색 쪽으로 (빨간 핀이 잘 보이도록 채도는 살짝만 낮춤) */
 .kir-tiles { filter: saturate(0.62) brightness(1.1) contrast(0.96) hue-rotate(-8deg); }
 .kir-tiles-dark { filter: invert(1) hue-rotate(180deg) saturate(0.35) brightness(0.92) contrast(0.88); }
+/* 대한민국 밖 가림 (LeafletMapView KoreaMask, 색은 MASK_FILL) */
+.kir-mask { pointer-events: none; }
 
 /* React Flow */
 .react-flow__attribution { background: transparent !important; }
