@@ -24,6 +24,15 @@ interface Props {
   onDate: (d: string) => void;
   lastCollected?: CollectedAt[];
   refreshError: boolean;
+  /** 휴대폰: 날짜를 짧게 (12/2) */
+  compact?: boolean;
+}
+
+/** "2026-12-02" → "12/2 (수)" */
+function shortDate(date: string): string {
+  const [, m, d] = date.split("-");
+  const wd = ["일", "월", "화", "수", "목", "금", "토"][new Date(`${date}T12:00:00Z`).getUTCDay()];
+  return `${Number(m)}/${Number(d)} (${wd})`;
 }
 
 /** 이보다 오래되면 "마지막 수집"을 주황색으로 표시 (수집 주기 5분 + 여유) */
@@ -62,7 +71,7 @@ function LastCollected({ items, refreshError }: { items?: CollectedAt[]; refresh
   return (
     <a
       href="/status"
-      className={`hidden text-[13px] tabular-nums underline-offset-2 hover:underline sm:inline ${refreshError ? "text-hot" : stale ? "text-warn-ink" : "text-mute"}`}
+      className={`order-8 hidden text-[13px] tabular-nums underline-offset-2 hover:underline sm:inline md:order-none ${refreshError ? "text-hot" : stale ? "text-warn-ink" : "text-mute"}`}
       title={`${detail}
 
 클릭하면 데이터 수집 현황 페이지가 열려요.`}
@@ -86,10 +95,12 @@ export default function TopBar(p: Props) {
   const newer = p.dates[idx - 1];
 
   return (
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-2 px-3 py-2.5 md:px-4 md:py-3">
+    // 휴대폰(md 미만)에서는 order 로 줄을 다시 짠다:
+    //   1줄 — 로고 · 날짜   2줄 — 지도/마인드맵 · 핫이슈 · 테마/점수   3줄 — 카테고리(옆으로 밀기)
+    <header className="flex flex-wrap items-center gap-x-2 gap-y-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:gap-x-5 md:px-4 md:py-3">
       {/* 로고 */}
-      <Link href="/" title="첫 화면으로" className="flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy">
+      <Link href="/" title="첫 화면으로" className="order-1 flex min-w-0 items-center gap-2 md:order-none md:gap-2.5">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
             <circle cx="12" cy="12" r="8.5" opacity=".45" />
             <circle cx="12" cy="12" r="4.5" opacity=".75" />
@@ -98,7 +109,7 @@ export default function TopBar(p: Props) {
           </svg>
         </div>
         <div className="leading-tight">
-          <div className="text-[16.5px] font-extrabold tracking-tight text-focus">KOREA ISSUE RADAR</div>
+          <div className="truncate text-[15px] font-extrabold tracking-tight text-focus md:text-[16.5px]">KOREA ISSUE RADAR</div>
           <div className="hidden items-center gap-1.5 text-[12.5px] text-mute sm:flex">
             <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-hot" />
             실시간 재난·안전 이슈 지도
@@ -107,29 +118,33 @@ export default function TopBar(p: Props) {
         </div>
       </Link>
 
+      {/* 휴대폰: 여기서 줄 바꿈 */}
+      <div className="order-3 h-0 basis-full md:hidden" aria-hidden />
+
       {/* 뷰 전환 */}
-      <div className="flex rounded-lg border border-line bg-panel p-0.5 shadow-sm">
+      <div className="order-4 flex rounded-lg border border-line bg-panel p-0.5 shadow-sm md:order-none">
         {(
           [
-            ["map", "이슈 지도", "M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z M9 4v13 M15 6.5v13"],
-            ["mindmap", "마인드맵", "M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z M5 4.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M19 4.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M12 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M6.7 7.6 10 10.5 M17.3 7.6 14 10.5 M12 14.5V18"],
+            ["map", "이슈 지도", "지도", "M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z M9 4v13 M15 6.5v13"],
+            ["mindmap", "마인드맵", "마인드맵", "M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z M5 4.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M19 4.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M12 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M6.7 7.6 10 10.5 M17.3 7.6 14 10.5 M12 14.5V18"],
           ] as const
-        ).map(([v, label, d]) => (
+        ).map(([v, label, short, d]) => (
           <button
             key={v}
             onClick={() => p.onView(v)}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[14.5px] font-semibold transition ${
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-[14px] font-semibold transition md:text-[14.5px] ${
               p.view === v ? "bg-navy text-white shadow-sm" : "text-ink-2 hover:bg-panel-2"
             }`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
-            {label}
+            <span className="md:hidden">{short}</span>
+            <span className="hidden md:inline">{label}</span>
           </button>
         ))}
       </div>
 
       {/* 카테고리 필터 */}
-      <div className="thin-scroll order-last -mx-1 flex w-full items-center gap-1.5 overflow-x-auto px-1 pb-0.5 lg:order-none lg:mx-0 lg:w-auto lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0">
+      <div className="no-scrollbar order-last -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-1.5 overflow-x-auto px-3 md:-mx-1 md:w-full md:px-1 lg:order-none lg:mx-0 lg:w-auto lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0">
         {CATEGORY_ORDER.map((c) => {
           const on = p.activeCats.has(c);
           return (
@@ -148,34 +163,38 @@ export default function TopBar(p: Props) {
         })}
       </div>
 
-      <div className="ml-auto flex items-center gap-2 md:gap-3">
-        <ThemeToggle />
-        <ScoreGuide />
+      {/* 휴대폰에서는 contents 로 풀어서 각 버튼이 위 order 에 따라 줄을 찾아간다 */}
+      <div className="contents md:ml-auto md:flex md:items-center md:gap-3">
+        <div className="order-6 ml-auto flex items-center gap-2 md:order-none md:ml-0 md:gap-3">
+          <ThemeToggle />
+          <ScoreGuide />
+        </div>
         {/* 핫이슈 토글 */}
         <button
           onClick={() => p.onHotOnly(!p.hotOnly)}
-          className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[14.5px] font-semibold shadow-sm transition ${
+          className={`order-5 flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-[14px] font-semibold shadow-sm transition md:order-none md:gap-2 md:text-[14.5px] ${
             p.hotOnly ? "border-hot bg-hot text-white" : "border-line bg-panel text-ink-2 hover:border-hot/50"
           }`}
           aria-pressed={p.hotOnly}
         >
           <FlameIcon size={14} className={p.hotOnly ? "text-white" : "text-hot"} />
-          핫이슈만 <span className={`hidden text-[12.5px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
+          <span className="md:hidden">핫이슈</span>
+          <span className="hidden md:inline">핫이슈만</span> <span className={`hidden text-[12.5px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
         </button>
 
         {/* 날짜 아카이브 */}
-        <div className="flex items-center rounded-lg border border-line bg-panel shadow-sm">
+        <div className="order-2 ml-auto flex shrink-0 items-center rounded-lg border border-line bg-panel shadow-sm md:order-none md:ml-0">
           <button disabled={!older} onClick={() => older && p.onDate(older)} className="px-2 py-1.5 text-ink-2 disabled:opacity-30" aria-label="이전 날짜">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m15 5-7 7 7 7" /></svg>
           </button>
           <select
             value={p.date}
             onChange={(e) => p.onDate(e.target.value)}
-            className="cursor-pointer appearance-none bg-transparent px-1 py-1.5 text-center text-[14.5px] font-semibold text-ink outline-none"
+            className="cursor-pointer appearance-none bg-transparent px-0.5 py-1.5 text-center text-[13.5px] font-semibold text-ink outline-none md:px-1 md:text-[14.5px]"
           >
             {p.dates.map((d, i) => (
               <option key={d} value={d}>
-                {formatDateLabel(d)}{i === 0 ? " · 오늘" : ""}
+                {p.compact ? (i === 0 ? `오늘 ${shortDate(d)}` : shortDate(d)) : `${formatDateLabel(d)}${i === 0 ? " · 오늘" : ""}`}
               </option>
             ))}
           </select>
@@ -184,7 +203,7 @@ export default function TopBar(p: Props) {
           </button>
         </div>
         {p.loadingDate ? (
-          <span className="text-[13.5px] text-mute">불러오는 중…</span>
+          <span className="order-8 text-[13.5px] text-mute md:order-none">불러오는 중…</span>
         ) : (
           <LastCollected items={p.lastCollected} refreshError={p.refreshError} />
         )}

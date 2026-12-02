@@ -37,10 +37,17 @@ function AutoResize() {
   return null;
 }
 
-function PanToSelected({ issue }: { issue: Issue | undefined }) {
+function PanToSelected({ issue, bottomInset = 0 }: { issue: Issue | undefined; bottomInset?: number }) {
   const map = useMap();
+  const insetRef = useRef(bottomInset);
   useEffect(() => {
-    if (issue?.location) map.panTo([issue.location.lat, issue.location.lng], { animate: true });
+    insetRef.current = bottomInset;
+  }, [bottomInset]);
+  useEffect(() => {
+    if (!issue?.location) return;
+    // 서랍에 가려진 만큼 화면 중심을 아래로 → 핀이 보이는 지도 영역 가운데에 온다
+    const p = map.project([issue.location.lat, issue.location.lng]).add([0, insetRef.current / 2]);
+    map.panTo(map.unproject(p), { animate: true });
   }, [issue?.id, issue?.location, map]);
   return null;
 }
@@ -136,16 +143,25 @@ function RegionLayer({ region, onRegion }: { region: SelectedRegion | null; onRe
   return null;
 }
 
-export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal", region = null, onRegion }: MapViewProps) {
+export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal", region = null, onRegion, bottomInset }: MapViewProps) {
   const selected = issues.find((i) => i.id === selectedId);
+  // 휴대폰: 처음에 남한 전체가 화면에 꽉 차게, 확대·축소는 두 손가락으로 (+/- 버튼 숨김)
+  const [phone] = useState(() => window.innerWidth < 768);
   return (
-    <MapContainer center={[KOREA_CENTER.lat, KOREA_CENTER.lng]} zoom={7} minZoom={5} className="h-full w-full" zoomControl>
+    <MapContainer
+      {...(phone
+        ? { bounds: [[33.1, 125.8], [38.4, 129.6]] as L.LatLngBoundsExpression, zoomSnap: 0.25 }
+        : { center: [KOREA_CENTER.lat, KOREA_CENTER.lng] as L.LatLngExpression, zoom: 7 })}
+      minZoom={5}
+      className="h-full w-full"
+      zoomControl={!phone}
+    >
       {BASEMAPS[basemap].layers.map((l) => (
         // key 에 바탕 이름을 넣어 바꿀 때 타일 층을 새로 만든다
         <TileLayer key={`${basemap}-${l.url}`} url={l.url} attribution={l.attribution} className={l.className} maxZoom={18} />
       ))}
       <BoundsWatcher onBounds={onBounds} onClear={() => onSelect(null)} />
-      <PanToSelected issue={selected} />
+      <PanToSelected issue={selected} bottomInset={bottomInset} />
       <AutoResize />
       {onRegion && <RegionLayer region={region} onRegion={onRegion} />}
       {issues.filter((i) => i.location).map((i) => (

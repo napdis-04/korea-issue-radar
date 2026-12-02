@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: { title: "KOREA ISSUE RADAR", description: DESCRIPTION, type: "website", locale: "ko_KR" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1f2a44" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#1f2a44" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -17,6 +17,8 @@ export interface MapViewProps {
   /** 지도에서 고른 지역 (없으면 전국) */
   region?: SelectedRegion | null;
   onRegion?: (r: SelectedRegion | null) => void;
+  /** 지도 아래쪽이 서랍에 가려진 높이(px, 휴대폰). 고른 핀을 그만큼 위로 올려 보이게 한다 */
+  bottomInset?: number;
 }
 
 export type Basemap = "normal" | "satellite" | "dark";

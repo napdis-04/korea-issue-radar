@@ -29,6 +29,21 @@ body {
   height: 100%;
 }
 
+/* 휴대폰 목록 서랍이 접혔을 때 높이 (손잡이 + 제목 + 한 줄 요약 + 여백) */
+:root {
+  --sheet-peek: 112px;
+}
+
+/* 가로로 넘기는 줄(카테고리 버튼 등)에서 스크롤 막대 숨김 */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* 휴대폰: 핀을 조금 작게 (겹침 줄이기) · 누를 때 회색 번쩍임 없애기 */
+@media (max-width: 767.98px) {
+  .kir-pin { transform: scale(0.82); }
+  html { -webkit-tap-highlight-color: transparent; }
+}
+
 /* OS 설정과 무관하게 사이트 안 버튼으로 고른 테마를 쓴다 (React Flow 13은 CSS light-dark() 사용) */
 :root {
   color-scheme: light;

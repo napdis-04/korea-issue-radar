@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_ORDER } from "@/lib/categories";
 import { inBounds, isHot } from "@/lib/format";
 import { issueInRegion, type SelectedRegion } from "@/lib/regionSelect";
+import { useIsMobile } from "@/lib/useIsMobile";
 import type { Category, DailyBriefing, MapBounds } from "@/lib/types";
 import TopBar from "./TopBar";
 import Sidebar from "./Sidebar";
@@ -18,6 +19,8 @@ function CanvasLoading() {
 
 export type ViewMode = "map" | "mindmap";
 export type SortMode = "time" | "score";
+/** 휴대폰에서 목록 서랍의 높이: 제목만 / 절반 / 거의 전체 */
+export type SheetState = "peek" | "half" | "full";
 
 /** 화면을 열어두면 이 간격으로 새 데이터를 불러온다 (수집 주기 5분) */
 const REFRESH_MS = 2 * 60_000;
@@ -48,6 +51,17 @@ export default function RadarApp({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [includeNational, setIncludeNational] = useState(true);
+  const mobile = useIsMobile();
+  const [sheet, setSheet] = useState<SheetState>("peek");
+
+  // 휴대폰: 지도에서 핀을 누르면 아래 서랍을 올려 상세 내용을 보여 준다
+  const select = useCallback(
+    (id: string | null) => {
+      setSelectedId(id);
+      if (id && mobile) setSheet((s) => (s === "peek" ? "half" : s));
+    },
+    [mobile],
+  );
 
   const load = useCallback(async (date: string | null): Promise<ApiResponse | null> => {
     try {
@@ -197,24 +211,39 @@ export default function RadarApp({
         onDate={changeDate}
         lastCollected={briefing.lastCollected}
         refreshError={refreshError}
+        compact={mobile}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-2 p-2 pt-0 md:flex-row md:gap-3 md:p-3 md:pt-0">
-        <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-panel-2 shadow-sm">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row md:gap-3 md:p-3 md:pt-0">
+        {/* 휴대폰: 지도가 화면을 가득 채우고, 목록은 아래 서랍(Sidebar)으로 */}
+        <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden border-t border-line bg-panel-2 md:rounded-xl md:border md:shadow-sm">
           {view === "map" ? (
-            <MapView issues={mapIssues} selectedId={selectedId} onSelect={setSelectedId} onBounds={setBounds} region={region} onRegion={setRegion} />
+            <MapView
+              issues={mapIssues}
+              selectedId={selectedId}
+              onSelect={select}
+              onBounds={setBounds}
+              region={region}
+              onRegion={setRegion}
+              bottomInset={mobile && sheet === "half" ? sheetCover() : 0}
+            />
           ) : (
-            <MindMapView briefing={briefing} issues={visibleIssues} selectedId={selectedId} onSelect={setSelectedId} />
+            <MindMapView briefing={briefing} issues={visibleIssues} selectedId={selectedId} onSelect={select} />
           )}
           {freshState !== "idle" && <FreshToast state={freshState} added={freshAdded} />}
         </main>
+        {/* 휴대폰: 접힌 서랍 높이만큼 비워 둬서 지도 아래쪽(범례)이 가려지지 않게 */}
+        <div className="h-[calc(var(--sheet-peek)+env(safe-area-inset-bottom))] shrink-0 md:hidden" />
         <Sidebar
+          mobile={mobile}
+          sheet={sheet}
+          onSheet={setSheet}
           view={view}
           briefing={briefing}
           issues={feedIssues}
           sort={sort}
           onSort={setSort}
           selected={selected}
-          onSelect={setSelectedId}
+          onSelect={select}
           counts={counts}
           includeNational={includeNational}
           onIncludeNational={setIncludeNational}
@@ -226,6 +255,13 @@ export default function RadarApp({
       </div>
     </div>
   );
+}
+
+/** 휴대폰에서 서랍을 절반 올렸을 때 지도를 가리는 높이(px) — 서랍 높이 52dvh 에서 접힌 높이를 뺀 값 */
+function sheetCover(): number {
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const peek = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sheet-peek")) || 112;
+  return Math.max(0, vh * 0.52 - peek);
 }
 
 /** '시작하기'로 들어왔을 때 최신 정보 수집 진행 표시 */

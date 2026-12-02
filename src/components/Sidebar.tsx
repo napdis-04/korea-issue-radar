@@ -6,11 +6,15 @@ import { formatTime, isHot } from "@/lib/format";
 import { BOUNDARY_CREDIT, SOURCES } from "@/lib/sources";
 import type { DailyBriefing, Issue } from "@/lib/types";
 import { IssueIcon, LevelBadge, ScoreBadge } from "./CategoryIcon";
-import type { SortMode, ViewMode } from "./RadarApp";
+import type { SheetState, SortMode, ViewMode } from "./RadarApp";
 import { openScoreGuide } from "./ScoreGuide";
 import type { SelectedRegion } from "@/lib/regionSelect";
 
 interface Props {
+  /** 휴대폰 화면이면 아래에서 끌어올리는 서랍으로 보인다 */
+  mobile: boolean;
+  sheet: SheetState;
+  onSheet: (s: SheetState) => void;
   view: ViewMode;
   briefing: DailyBriefing;
   issues: Issue[];
@@ -78,9 +82,74 @@ function useSidebarWidth() {
   return { width, startDrag, reset };
 }
 
+/** 서랍 높이(px): 접힘 / 절반 / 거의 전체 */
+function sheetHeights() {
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const peek = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sheet-peek")) || 104;
+  return { peek, half: Math.round(vh * 0.52), full: Math.round(vh - 72) };
+}
+
+/** 휴대폰 서랍: 손잡이를 위아래로 끌면 따라오고, 놓으면 가까운 높이에 붙는다. 톡 누르면 한 단계씩 */
+function useSheetDrag(sheet: SheetState, onSheet: (s: SheetState) => void) {
+  const [dragH, setDragH] = useState<number | null>(null);
+  const start = useRef<{ y: number; h: number; t: number } | null>(null);
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      if ((e.target as HTMLElement).closest("button, label, input, select, a")) return;
+      const aside = e.currentTarget.closest("aside");
+      if (!aside) return;
+      start.current = { y: e.clientY, h: aside.getBoundingClientRect().height, t: performance.now() };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    [],
+  );
+  const onPointerMove = useCallback((e: React.PointerEvent) => {
+    const s = start.current;
+    if (!s) return;
+    const dy = s.y - e.clientY;
+    if (Math.abs(dy) < 4 && dragH === null) return;
+    const { peek, full } = sheetHeights();
+    setDragH(Math.min(full, Math.max(peek, s.h + dy)));
+  }, [dragH]);
+  const onPointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      const s = start.current;
+      start.current = null;
+      if (!s) return;
+      const dy = s.y - e.clientY;
+      setDragH(null);
+      if (Math.abs(dy) < 6) {
+        // 톡 누름: 접힘 → 절반 → 전체 → 접힘
+        onSheet(sheet === "peek" ? "half" : sheet === "half" ? "full" : "peek");
+        return;
+      }
+      const h = sheetHeights();
+      const v = dy / Math.max(1, performance.now() - s.t); // px/ms, 위로 + 
+      const target = s.h + dy + v * 180; // 빠르게 튕기면 그 방향으로 한 단계 더
+      const order: [SheetState, number][] = [
+        ["peek", h.peek],
+        ["half", h.half],
+        ["full", h.full],
+      ];
+      onSheet(order.reduce((a, b) => (Math.abs(b[1] - target) < Math.abs(a[1] - target) ? b : a))[0]);
+    },
+    [sheet, onSheet],
+  );
+  return { dragH, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp } };
+}
+
+const SHEET_H: Record<SheetState, string> = {
+  peek: "calc(var(--sheet-peek) + env(safe-area-inset-bottom))",
+  half: "52dvh",
+  full: "calc(100dvh - 72px)",
+};
+
 export default function Sidebar(p: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   const { width, startDrag, reset } = useSidebarWidth();
+  const { dragH, handlers } = useSheetDrag(p.sheet, p.onSheet);
+  const sheetH = dragH !== null ? `${dragH}px` : SHEET_H[p.sheet];
 
   useEffect(() => {
     if (!p.selected) return;
@@ -91,8 +160,11 @@ export default function Sidebar(p: Props) {
 
   return (
     <aside
-      className="relative flex h-[52%] w-full shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-sm [--fs:1] md:h-auto md:w-(--sbw) md:[--fs:var(--fsd)]"
-      style={{ "--sbw": `${width}px`, "--fsd": (width / BASE_W).toFixed(3) } as React.CSSProperties}
+      className={`fixed inset-x-0 bottom-0 z-[1000] flex h-(--sheet-h) flex-col overflow-hidden rounded-t-2xl border border-b-0 border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-6px_rgba(20,30,50,0.28)] [--fs:1] ${
+        dragH === null ? "transition-[height] duration-300 ease-out" : ""
+      } md:relative md:inset-auto md:z-auto md:h-auto md:w-(--sbw) md:shrink-0 md:rounded-xl md:border-b md:pb-0 md:shadow-sm md:transition-none md:[--fs:var(--fsd)]`}
+      style={{ "--sbw": `${width}px`, "--fsd": (width / BASE_W).toFixed(3), "--sheet-h": sheetH } as React.CSSProperties}
+      aria-label="이슈 목록"
     >
       {/* 너비 조절 손잡이 (PC) — 끌어서 넓히면 글자도 커진다, 더블클릭하면 원래대로 */}
       <div
@@ -107,8 +179,11 @@ export default function Sidebar(p: Props) {
         <span className="absolute inset-y-0 left-0 w-[3px] bg-transparent transition group-hover:bg-navy/25" />
         <span className="absolute left-[3px] top-1/2 h-10 w-1 -translate-y-1/2 rounded-full bg-line transition group-hover:bg-navy/50" />
       </div>
-      {/* 헤더 */}
-      <div className="border-b border-line-soft px-4 pb-3 pt-3.5">
+      {/* 헤더 — 휴대폰에서는 여기를 끌어서 서랍을 올리고 내린다 */}
+      <div className="touch-none border-b border-line-soft px-4 pb-3 pt-1 md:touch-auto md:pt-3.5" {...(p.mobile ? handlers : {})}>
+        <div className="flex justify-center pb-2 pt-1 md:hidden" aria-hidden>
+          <span className="h-1.5 w-10 rounded-full bg-line" />
+        </div>
         <div className="flex items-center justify-between">
           <h2 className="text-[length:calc(15.5px*var(--fs,1))] font-bold text-ink">
             실시간 타임라인 <span className="ml-1 font-semibold text-mute tabular-nums">{p.issues.length}</span>
@@ -143,9 +218,9 @@ export default function Sidebar(p: Props) {
             </button>
           </div>
         ) : (
-          <p className="mt-1.5 text-[length:calc(13.5px*var(--fs,1))] leading-snug text-mute">{p.briefing.headline}</p>
+          <p className="mt-1.5 truncate text-[length:calc(13.5px*var(--fs,1))] leading-snug text-mute md:whitespace-normal">{p.briefing.headline}</p>
         )}
-        <div className="mt-2.5 space-y-1 rounded-md bg-panel-2 px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft">
+        <div className={`mt-2.5 space-y-1 rounded-md bg-panel-2 ${p.selected ? "max-md:hidden" : ""} px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft`}>
           {p.view === "map" && (
             <div className="flex items-center justify-between">
               <span>
@@ -167,7 +242,7 @@ export default function Sidebar(p: Props) {
       </div>
 
       {/* 피드 */}
-      <div ref={listRef} className="thin-scroll min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+      <div ref={listRef} className={`thin-scroll min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 ${p.selected ? "max-md:hidden" : ""}`}>
         {p.issues.length === 0 && (
           <div className="py-12 text-center text-[length:calc(14.5px*var(--fs,1))] text-mute">조건에 맞는 이슈가 없습니다.</div>
         )}
@@ -252,7 +327,7 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
     .filter((r) => r.other);
 
   return (
-    <section className="thin-scroll max-h-[62%] shrink-0 overflow-y-auto border-t border-line bg-card px-4 pb-4 pt-3 shadow-[0_-6px_16px_-10px_rgba(20,30,50,0.25)]">
+    <section className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain border-t md:max-h-[62%] md:flex-none md:shrink-0 border-line bg-card px-4 pb-4 pt-3 shadow-[0_-6px_16px_-10px_rgba(20,30,50,0.25)]">
       <div className="flex items-center gap-2">
         <span className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[length:calc(12.5px*var(--fs,1))] font-bold text-white" style={{ background: meta.color }}>
           <IssueIcon issue={i} size={11} color="#fff" />

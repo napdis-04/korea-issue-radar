@@ -6,7 +6,7 @@ import { pinHtml } from "@/lib/format";
 import type { MapViewProps } from "./MapView";
 import { KOREA_CENTER } from "./MapView";
 
-export default function KakaoMapView({ appKey, issues, selectedId, onSelect, onBounds }: MapViewProps & { appKey: string }) {
+export default function KakaoMapView({ appKey, issues, selectedId, onSelect, onBounds, bottomInset = 0 }: MapViewProps & { appKey: string }) {
   const [loading, error] = useKakaoLoader({ appkey: appKey, libraries: ["services"] });
   const [map, setMap] = useState<kakao.maps.Map | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -30,7 +30,11 @@ export default function KakaoMapView({ appKey, issues, selectedId, onSelect, onB
   useEffect(() => {
     if (!map || !selectedId) return;
     const loc = issues.find((i) => i.id === selectedId)?.location;
-    if (loc) map.panTo(new kakao.maps.LatLng(loc.lat, loc.lng));
+    if (!loc) return;
+    // 서랍에 가려진 만큼 핀을 위로 (휴대폰)
+    if (bottomInset > 0) map.setCenter(new kakao.maps.LatLng(loc.lat, loc.lng));
+    else map.panTo(new kakao.maps.LatLng(loc.lat, loc.lng));
+    if (bottomInset > 0) map.panBy(0, bottomInset / 2);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, selectedId]);
 
@@ -47,7 +51,7 @@ export default function KakaoMapView({ appKey, issues, selectedId, onSelect, onB
     <div ref={boxRef} className="h-full w-full">
     <Map
       center={KOREA_CENTER}
-      level={12}
+      level={window.innerWidth < 768 ? 13 : 12}
       style={{ width: "100%", height: "100%" }}
       onCreate={(m) => {
         if (m !== map) {
