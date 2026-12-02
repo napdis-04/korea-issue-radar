@@ -11,6 +11,7 @@ import { locateDustArea, parseDustTime } from "@/lib/collectors/dust";
 import { dmsToDeg } from "@/lib/collectors/flood";
 import { SCORE_GUIDE } from "@/lib/scoreGuide";
 import { buildSpots } from "@/lib/spots";
+import { regionStats, tierOf } from "@/lib/regionStats";
 import type { Issue } from "@/lib/types";
 
 let passed = 0;
@@ -569,6 +570,36 @@ test("대표 마커 압축: 가까우면 대표 1개 + 묶음, 긴급이 반드�
   assert.equal(calm[0].rep.id, "live", "종료된 이슈보다 진행 중이 대표");
   const many = buildSpots(Array.from({ length: 50 }, (_, k) => mk(String(k), k * 0.7, 3 + (k % 5))), px, 40);
   for (const a of many) for (const b of many) if (a !== b) assert.ok(Math.abs(px(a.rep).x - px(b.rep).x) >= 40, "대표끼리 겹치지 않음");
+});
+
+test("지역 색칠 집계: 경계 안 이슈 수·최고·평균, 종료는 수에만, 단계(긴급 8.5+/주의 7+/일반/없음)", () => {
+  assert.deepEqual([tierOf(9, 1), tierOf(8.4, 2), tierOf(7, 1), tierOf(6.9, 3), tierOf(0, 0)], ["hot", "warn", "warn", "calm", "none"]);
+  const sq = (code: string, x0: number): RegionFeature => ({
+    type: "Feature",
+    properties: { code, name: code, sido: code },
+    geometry: { type: "MultiPolygon", coordinates: [[[[x0, 0], [x0 + 1, 0], [x0 + 1, 1], [x0, 1], [x0, 0]]]] },
+  });
+  const at = (id: string, lng: number, score: number, resolved = false): Issue => ({
+    id,
+    date: "2026-12-02",
+    title: id,
+    category: "disaster",
+    score,
+    provider: "safetydata_sms",
+    level: "안전안내",
+    kind: "화재",
+    preventive: false,
+    test: false,
+    resolved,
+    regionLabel: "",
+    location: { name: "", lat: 0.5, lng },
+    publishedAt: "2026-12-02T10:00:00+09:00",
+    messages: [],
+  });
+  const st = regionStats([sq("A", 0), sq("B", 2), sq("C", 4)], "sido", [at("a1", 0.5, 9), at("a2", 0.6, 5), at("a3", 0.7, 9.5, true), at("b1", 2.5, 7.2)]);
+  assert.deepEqual(st.get("A"), { count: 3, active: 2, max: 9, avg: 7, tier: "hot" });
+  assert.equal(st.get("B")!.tier, "warn");
+  assert.deepEqual(st.get("C"), { count: 0, active: 0, max: 0, avg: 0, tier: "none" });
 });
 
 console.log(`\n화면 변환 ${passed}개 통과${process.exitCode ? " (실패 있음)" : ""}`);

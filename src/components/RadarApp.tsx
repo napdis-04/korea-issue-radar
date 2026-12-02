@@ -164,6 +164,17 @@ export default function RadarApp({
 
   // 지도에서 누른 지역 (시·도 / 시·군·구). 고르면 지도·목록·마인드맵 모두 그 지역 이슈만
   const [region, setRegion] = useState<SelectedRegion | null>(null);
+  // 지도에서 지역을 누르면: 목록은 그 지역 이슈를 점수순으로, 휴대폰은 서랍을 올려 목록을 보여 준다
+  const chooseRegion = useCallback(
+    (r: SelectedRegion | null) => {
+      setRegion(r);
+      if (!r) return;
+      setSort("score");
+      setSelectedId(null);
+      if (mobile) setSheet((s) => (s === "peek" ? "half" : s));
+    },
+    [mobile],
+  );
 
   // 필터(예방문자·핫이슈·카테고리)가 적용된 이슈 — 지도 핀은 지역을 골라도 전국을 그대로 보여 준다
   const mapIssues = useMemo(
@@ -223,7 +234,7 @@ export default function RadarApp({
               onSelect={select}
               onBounds={setBounds}
               region={region}
-              onRegion={setRegion}
+              onRegion={chooseRegion}
               bottomInset={mobile && sheet === "half" ? sheetCover() : 0}
             />
           ) : (

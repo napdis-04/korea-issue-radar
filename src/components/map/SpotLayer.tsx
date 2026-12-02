@@ -6,6 +6,8 @@
  *   (핀 위 팝업은 지도 위쪽 끝에서 잘려서, 지도 왼쪽 위에 고정된 패널로)
  * - 1건짜리 거점은 누르면 바로 상세.
  * - 긴급(8.5+)이 들어 있는 거점은 긴급이 대표(붉은 파동), 맨 위에.
+ * - 지역 색칠(ChoroplethLayer)과 합침: 확대 10 미만에서는 긴급·선택된 이슈(+고른 지역 안 이슈)만 핀으로,
+ *   확대 10 이상에서 모든 대표 마커. 첫 화면은 지역 색이 주인공이고 핀은 위험 신호만.
  */
 
 import L from "leaflet";
@@ -13,7 +15,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Marker, useMap, useMapEvents } from "react-leaflet";
 import { isHot, pinHtml } from "@/lib/format";
 import { buildSpots, type Spot } from "@/lib/spots";
+import { issueInRegion, type SelectedRegion } from "@/lib/regionSelect";
 import type { Issue } from "@/lib/types";
+
+/** 이 확대 단계부터 모든 대표 마커 */
+export const PIN_ZOOM = 10;
 
 function SpotMarker({ spot, selectedId, onOpen, onSelect }: { spot: Spot; selectedId: string | null; onOpen: (s: Spot) => void; onSelect: (id: string) => void }) {
   const { rep, members } = spot;
@@ -36,12 +42,14 @@ function SpotMarker({ spot, selectedId, onOpen, onSelect }: { spot: Spot; select
 
 export default function SpotLayer({
   issues,
+  region,
   selectedId,
   onSelect,
   radius,
   onGroup,
 }: {
   issues: Issue[];
+  region: SelectedRegion | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
   radius: number;
@@ -60,9 +68,13 @@ export default function SpotLayer({
     zoomend: () => setZoom(map.getZoom()),
   });
 
+  const shown = useMemo(
+    () => (zoom >= PIN_ZOOM ? issues : issues.filter((i) => isHot(i) || i.id === selectedId || (region !== null && issueInRegion(i, region)))),
+    [issues, zoom, region, selectedId],
+  );
   const spots = useMemo(
-    () => buildSpots(issues, (i) => map.project([i.location!.lat, i.location!.lng], zoom), radius, selectedId),
-    [issues, zoom, radius, selectedId, map],
+    () => buildSpots(shown, (i) => map.project([i.location!.lat, i.location!.lng], zoom), radius, selectedId),
+    [shown, zoom, radius, selectedId, map],
   );
 
   // 이슈 목록이 바뀌면(날짜·필터) 열린 목록은 닫는다

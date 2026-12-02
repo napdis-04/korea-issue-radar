@@ -202,7 +202,33 @@ body {
 html[data-theme="dark"] .kir-region { stroke: #a9bdea; stroke-opacity: 0.3; }
 html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 .kir-region-selected { stroke: var(--color-accent); stroke-opacity: 1; }
-.leaflet-tooltip.kir-region-tip { background: var(--color-panel); color: var(--color-ink); border: 1px solid var(--color-line); border-radius: 6px; font-family: var(--font-sans); font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgba(20, 30, 50, 0.2); padding: 3px 8px; }
+/* 네온 지역 색칠 (map/ChoroplethLayer.tsx). 진하기(fill-opacity)는 지역마다 코드에서, 색·발광은 여기서 */
+.kir-choro:focus, .kir-choro:focus-visible { outline: none; }
+.kir-choro { cursor: pointer; transition: fill-opacity 0.18s ease, stroke-opacity 0.18s ease, filter 0.18s ease; }
+.kir-choro-none { fill: #0a0f19; stroke: rgba(125, 200, 255, 0.22); stroke-opacity: 1; }
+.kir-choro-calm { fill: #22d3ee; stroke: #67e8f9; stroke-opacity: 0.6; }
+.kir-choro-warn { fill: #f59e0b; stroke: #fbbf24; stroke-opacity: 0.95; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.75)); }
+.kir-choro-hot { fill: #ff2d55; stroke: #ff5c7a; stroke-opacity: 1; filter: drop-shadow(0 0 7px rgba(255, 45, 85, 0.95)); animation: kir-choro-pulse 2.2s ease-in-out infinite; }
+@keyframes kir-choro-pulse { 50% { fill-opacity: 0.62; filter: drop-shadow(0 0 13px rgba(255, 45, 85, 1)); } }
+@media (prefers-reduced-motion: reduce) { .kir-choro-hot { animation: none; } }
+/* 마우스를 올리면 밝아지고 외곽선 강조 */
+.kir-choro:hover { fill-opacity: 0.5; stroke-opacity: 1; filter: brightness(1.25) drop-shadow(0 0 6px rgba(103, 232, 249, 0.8)); }
+.kir-choro-none:hover { fill: #22d3ee; fill-opacity: 0.12; }
+.kir-choro-hot:hover { fill-opacity: 0.68; filter: brightness(1.2) drop-shadow(0 0 12px rgba(255, 45, 85, 1)); }
+.kir-choro.kir-region-dim { fill: #000; fill-opacity: 0.45; stroke-opacity: 0.25; filter: none; animation: none; }
+/* 지역 툴팁: 다크 글래스 [지역명 / 총 N건 / 최고 점수] */
+.leaflet-tooltip.kir-region-tip { background: rgba(12, 18, 30, 0.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; border: 1px solid rgba(140, 190, 255, 0.25); border-radius: 10px; font-family: var(--font-sans); box-shadow: 0 8px 22px rgba(5, 10, 20, 0.45); padding: 7px 11px; }
+.kir-tip-name { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; }
+.kir-tip-row { margin-top: 2px; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.7); }
+.kir-tip-row b { color: #fff; font-weight: 800; }
+.kir-tip-dim, .kir-tip-empty { color: rgba(255, 255, 255, 0.45); }
+.kir-tip-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(125, 200, 255, 0.35); }
+.kir-tip-dot.kir-tip-calm { background: #22d3ee; box-shadow: 0 0 6px #22d3ee; }
+.kir-tip-dot.kir-tip-warn { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+.kir-tip-dot.kir-tip-hot { background: #ff2d55; box-shadow: 0 0 8px #ff2d55; }
+.kir-tip-row b.kir-tip-warn { color: #fbbf24; }
+.kir-tip-row b.kir-tip-hot { color: #ff6b85; }
+.kir-tip-row b.kir-tip-calm { color: #67e8f9; }
 .leaflet-tooltip.kir-region-tip::before { display: none; }
 
 /* Leaflet divIcon 기본 스타일 제거 */
@@ -212,7 +238,8 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 .leaflet-container.leaflet-container { background: var(--color-map-bg); font-family: var(--font-sans); }
 /* OSM 기본 타일: 밝게, 바다는 맑은 하늘색 쪽으로 (빨간 핀이 잘 보이도록 채도는 살짝만 낮춤) */
 .kir-tiles { filter: saturate(0.62) brightness(1.1) contrast(0.96) hue-rotate(-8deg); }
-.kir-tiles-dark { filter: invert(1) hue-rotate(180deg) saturate(0.35) brightness(0.92) contrast(0.88); }
+/* 어두운 바탕: 지역 네온 색이 돋보이게 더 어둡게 (2026-12-02) */
+.kir-tiles-dark { filter: invert(1) hue-rotate(180deg) saturate(0.3) brightness(0.68) contrast(0.95); }
 /* 관제 화면 바탕 (map/RadarBackdrop.tsx): 반전 가림·네온 해안선·레이더 눈금·스캔 빔 — 모두 클릭 통과 */
 .kir-mask, .kir-coast, .kir-coast-glow { pointer-events: none; }
 .kir-coast { filter: drop-shadow(0 0 3px rgba(56, 189, 248, 0.85)); }

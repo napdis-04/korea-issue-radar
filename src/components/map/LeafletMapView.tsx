@@ -4,11 +4,11 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
-import { SGG_ZOOM, toSelected, type RegionFeature, type RegionLevel, type SelectedRegion } from "@/lib/regionSelect";
 import type { Spot } from "@/lib/spots";
 import type { Issue, MapBounds } from "@/lib/types";
 import { BASEMAPS, type MapViewProps } from "./MapView";
 import RadarBackdrop from "./RadarBackdrop";
+import ChoroplethLayer from "./ChoroplethLayer";
 import GroupPanel from "./GroupPanel";
 import RadarHud from "./RadarHud";
 import SpotLayer from "./SpotLayer";
@@ -84,86 +84,12 @@ function PanToSelected({ issue, bottomInset = 0, flyRef }: { issue: Issue | unde
   return null;
 }
 
-type Collection = { type: "FeatureCollection"; features: RegionFeature[] };
-const geoCache: Partial<Record<RegionLevel, Promise<Collection>>> = {};
-const loadGeo = (level: RegionLevel) => (geoCache[level] ??= fetch(`/geo/${level}.json`).then((r) => r.json() as Promise<Collection>));
-
-/**
- * 지역 경계 (멀리서는 시·도, 확대하면 시·군·구). 누르면 그 지역을 고르고 그곳으로 확대한다.
- * 색은 CSS(.kir-region*)가 정한다 — 다크 모드 색 변수를 쓰기 위해.
- */
-function RegionLayer({ region, onRegion }: { region: SelectedRegion | null; onRegion: (r: SelectedRegion | null) => void }) {
-  const map = useMap();
-  const [zoom, setZoom] = useState(() => map.getZoom());
-  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
-  const level: RegionLevel = zoom >= SGG_ZOOM ? "sgg" : "sido";
-  const [data, setData] = useState<Partial<Record<RegionLevel, Collection>>>({});
-  const onRegionRef = useRef(onRegion);
-  useEffect(() => {
-    onRegionRef.current = onRegion;
-  }, [onRegion]);
-
-  useEffect(() => {
-    if (data[level]) return;
-    let alive = true;
-    loadGeo(level)
-      .then((fc) => alive && setData((d) => ({ ...d, [level]: fc })))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [level, data]);
-
-  // 지역 경계 층
-  useEffect(() => {
-    const fc = data[level];
-    if (!fc) return;
-    const dimmed = (f: RegionFeature) => {
-      if (!region) return false;
-      if (region.level === level) return f.properties.code !== region.code;
-      // 시·도를 골랐는데 시·군·구가 보일 때: 같은 시·도면 밝게. 시·군·구를 골랐는데 시·도가 보일 때: 그 시·도만 밝게
-      return f.properties.sido !== region.sido;
-    };
-    const layer = L.geoJSON(fc as unknown as GeoJSON.FeatureCollection, {
-      style: (f) => ({
-        className: `kir-region${dimmed(f as unknown as RegionFeature) ? " kir-region-dim" : ""}`,
-        weight: level === "sido" ? 1.2 : 0.8,
-      }),
-      onEachFeature: (f, l) => {
-        const feature = f as unknown as RegionFeature;
-        l.bindTooltip(feature.properties.name, { sticky: true, direction: "top", offset: [0, -6], className: "kir-region-tip" });
-        l.on("click", (e: L.LeafletMouseEvent) => {
-          L.DomEvent.stopPropagation(e);
-          onRegionRef.current(toSelected(feature, level));
-          map.flyToBounds((l as L.Polygon).getBounds(), { padding: [36, 36], maxZoom: 11, duration: 0.6 });
-        });
-      },
-    });
-    layer.addTo(map);
-    return () => {
-      layer.remove();
-    };
-  }, [data, level, region, map]);
-
-  // 고른 지역 테두리 (경계 단계가 바뀌어도 보이도록 따로 그림)
-  useEffect(() => {
-    if (!region) return;
-    const outline = L.polygon(
-      region.rings.map((ring) => ring.map(([x, y]) => [y, x] as [number, number])),
-      { className: "kir-region-selected", interactive: false, weight: 2.4, fill: false },
-    ).addTo(map);
-    return () => {
-      outline.remove();
-    };
-  }, [region, map]);
-
-  return null;
-}
-
 export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal", region = null, onRegion, bottomInset }: MapViewProps) {
   const selected = issues.find((i) => i.id === selectedId);
   // 휴대폰: 처음에 남한 전체가 화면에 꽉 차게, 확대·축소는 두 손가락으로 (+/- 버튼 숨김)
   const [phone] = useState(() => window.innerWidth < 768);
+  // 휴대폰: 지역을 누르면 목록 서랍이 절반(52dvh)까지 올라오므로, 그 지역으로 확대할 때 그만큼 아래를 비운다
+  const [halfSheet] = useState(() => Math.round(window.innerHeight * 0.52) - 40);
   const flyRef = useRef(false);
   // +N 대표 마커를 눌러 연 "이 구역 이슈" 목록
   const [group, setGroup] = useState<Spot | null>(null);
@@ -175,8 +101,9 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       zoomSnap={0.25}
       minZoom={5}
       // 대한민국 주변에서 너무 멀리 끌려가지 않게
-      // PC 는 오른쪽 관제 피드 자리까지 동쪽으로 여유 (모자라면 처음 화면이 다시 가운데로 밀림)
-      maxBounds={[[32.3, 123.8], [39.2, phone ? 132.3 : 135.5]]}
+      // PC 는 오른쪽 관제 피드 자리까지 동쪽으로 여유 (모자라면 처음 화면이 다시 가운데로 밀림).
+      // 휴대폰은 지역을 고르면 아래 목록 서랍이 올라와 지도가 남쪽으로 내려가야 하므로 남쪽 여유
+      maxBounds={[[phone ? 30.0 : 32.3, 123.8], [39.2, phone ? 132.3 : 135.5]]}
       maxBoundsViscosity={1}
       className="h-full w-full"
       zoomControl={!phone}
@@ -196,9 +123,10 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       />
       <PanToSelected issue={selected} bottomInset={bottomInset} flyRef={flyRef} />
       <AutoResize phone={phone} />
-      {onRegion && <RegionLayer region={region} onRegion={onRegion} />}
+      {/* 네온 지역 색칠: 지역별 이슈 단계로 경계를 채움. 누르면 그 지역 고르기 */}
+      {onRegion && <ChoroplethLayer issues={issues} region={region} onRegion={onRegion} rightInset={phone ? 0 : HUD_SPACE} bottomInset={phone ? halfSheet : 60} />}
       {/* 대표 마커 압축: 화면에서 가까운 이슈는 대표 1개 + "+N" (겹침 0). 긴급(8.5+)은 항상 대표 */}
-      <SpotLayer issues={issues} selectedId={selectedId} onSelect={onSelect} radius={phone ? 36 : 42} onGroup={setGroup} />
+      <SpotLayer issues={issues} region={region} selectedId={selectedId} onSelect={onSelect} radius={phone ? 36 : 42} onGroup={setGroup} />
       {group && (
         <GroupPanel
           spot={group}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK, pathSvg } from "@/lib/categories";
-import { currentTheme, onThemeChange } from "@/lib/theme";
+import { onThemeChange } from "@/lib/theme";
 import type { SelectedRegion } from "@/lib/regionSelect";
 import type { Issue, MapBounds } from "@/lib/types";
 import KakaoMapView from "./KakaoMapView";
@@ -56,8 +56,8 @@ export default function MapView(props: MapViewProps) {
   // 고른 바탕은 이 브라우저에 기억 (처음 그릴 때는 서버 화면과 같게 "일반" → 읽어 온 뒤 바꿈)
   useEffect(() => {
     const saved = window.localStorage.getItem(BASEMAP_KEY);
-    // 저장된 바탕이 없으면 화면 테마를 따른다 (어두운 화면이면 어두운 지도)
-    const initial = saved && saved in BASEMAPS ? (saved as Basemap) : currentTheme() === "dark" ? "dark" : "normal";
+    // 저장된 바탕이 없으면 어두운 지도 (네온 지역 색이 가장 잘 보임, 2026-12-02)
+    const initial = saved && saved in BASEMAPS ? (saved as Basemap) : "dark";
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setBasemap(initial);
     // 화면 테마를 바꾸면 일반↔어두운 지도도 함께 바꾼다 (위성은 그대로)
@@ -99,10 +99,27 @@ function BasemapSwitch({ value, onChange }: { value: Basemap; onChange: (b: Base
   );
 }
 
+/** 지역 색 단계 (globals.css .kir-choro-* 와 같은 색) */
+const TIERS = [
+  { label: "일반 7점 미만", short: "일반", color: "#22d3ee" },
+  { label: "주의 7~8.4", short: "주의 7+", color: "#f59e0b" },
+  { label: "긴급 8.5+", short: "긴급 8.5+", color: "#ff2d55" },
+];
+
 function Legend({ fallback }: { fallback: boolean }) {
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex flex-col gap-1.5">
       <div className="pointer-events-auto hidden rounded-lg border border-line bg-panel/95 px-3 py-2 shadow-md backdrop-blur sm:block">
+        {/* 지역 색 단계 (ChoroplethLayer) */}
+        <div className="mb-1.5 flex items-center gap-3 border-b border-line pb-1.5 text-[13px] text-ink-2">
+          <span className="font-semibold text-ink">지역 색</span>
+          {TIERS.map((t) => (
+            <span key={t.label} className="flex items-center gap-1.5">
+              <span className="h-2.5 w-4 rounded-sm" style={{ background: t.color, boxShadow: `0 0 6px ${t.color}` }} />
+              {t.label}
+            </span>
+          ))}
+        </div>
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {CATEGORY_ORDER.map((c) => (
             <span key={c} className="flex items-center gap-1.5 text-[13px] text-ink-2">
@@ -127,10 +144,14 @@ function Legend({ fallback }: { fallback: boolean }) {
           </span>
         </div>
       </div>
-      {/* 모바일: 핫이슈 표시만 짧게 */}
-      <div className="pointer-events-auto flex w-fit items-center gap-1.5 rounded-md border border-line bg-panel/95 px-2 py-1 text-[12.5px] text-ink-2 shadow sm:hidden">
-        <span className="h-2 w-2 rounded-full bg-hot" />
-        8.5점 이상 핫이슈
+      {/* 모바일: 지역 색 단계만 짧게 */}
+      <div className="pointer-events-auto flex w-fit items-center gap-2 rounded-md border border-line bg-panel/95 px-2 py-1 text-[12px] text-ink-2 shadow sm:hidden">
+        {TIERS.map((t) => (
+          <span key={t.label} className="flex items-center gap-1">
+            <span className="h-2 w-3 rounded-sm" style={{ background: t.color }} />
+            {t.short}
+          </span>
+        ))}
       </div>
       {fallback && (
         <div className="pointer-events-auto w-fit rounded-md bg-navy/85 px-2.5 py-1 text-[12.5px] text-white/90 shadow">
