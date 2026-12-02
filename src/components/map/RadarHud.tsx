@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * 지도 오른쪽 위 관제 피드 (PC 전용, Leaflet 지도 안에 띄움).
+ * 지도 위 관제 피드 (Leaflet 지도 안에 띄움). PC: 오른쪽 위, 펼친 채로.
+ * 휴대폰(compact): 왼쪽 위에 접힌 알약("LIVE 129 · 긴급 0") → 누르면 펼쳐지고, 이슈를 고르면 다시 접힘.
  * - 요약: 진행 중 이슈 수 · 긴급(8.5점 이상) 수
  * - TOP 5: 진행 중 이슈를 점수순으로. 누르면 지도가 그 핀으로 부드럽게 확대해 날아가고(onFly) 상세가 열린다(onSelect).
  * 지도 위에 떠 있으므로 누르기·휠이 지도로 새지 않게 막는다.
@@ -14,9 +15,19 @@ import { HOT_THRESHOLD, type Issue } from "@/lib/types";
 
 const active = (i: Issue) => !i.resolved && !i.preventive && !i.test;
 
-export default function RadarHud({ issues, selectedId, onPick }: { issues: Issue[]; selectedId: string | null; onPick: (i: Issue) => void }) {
+export default function RadarHud({
+  issues,
+  selectedId,
+  onPick,
+  compact = false,
+}: {
+  issues: Issue[];
+  selectedId: string | null;
+  onPick: (i: Issue) => void;
+  compact?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(!compact);
   useEffect(() => {
     if (!ref.current) return;
     L.DomEvent.disableClickPropagation(ref.current);
@@ -35,13 +46,33 @@ export default function RadarHud({ issues, selectedId, onPick }: { issues: Issue
     };
   }, [issues]);
 
+  const pick = (i: Issue) => {
+    if (compact) setOpen(false);
+    onPick(i);
+  };
+
+  if (compact && !open)
+    return (
+      <div ref={ref} className="absolute left-3 top-3 z-[500]">
+        <button onClick={() => setOpen(true)} className="kir-hud flex items-center gap-2 rounded-full! py-2 pl-3 pr-3.5" aria-expanded={false} aria-label="실시간 관제 피드 펼치기">
+          <LiveDot />
+          <span className="text-[11px] font-bold tracking-[0.16em] text-[#9fd8ff]">LIVE</span>
+          <span className="text-[13px] font-extrabold tabular-nums text-white">{total}</span>
+          <span className="h-3 w-px bg-white/20" />
+          <span className={`text-[12px] font-bold tabular-nums ${hot ? "text-[#ff9a6b]" : "text-white/60"}`}>긴급 {hot}</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="text-white/55"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+      </div>
+    );
+
   return (
-    <div ref={ref} className="kir-hud absolute right-3 top-[3.6rem] z-[500] hidden w-[300px] md:block" aria-label="실시간 관제 피드">
+    <div
+      ref={ref}
+      className={`kir-hud absolute z-[500] ${compact ? "left-3 top-[3.4rem] max-h-[calc(100%-6.5rem)] w-[min(320px,calc(100%-1.5rem))] overflow-y-auto" : "right-3 top-[3.6rem] w-[300px]"}`}
+      aria-label="실시간 관제 피드"
+    >
       <div className="flex items-center gap-2 px-3.5 pb-2 pt-3">
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inset-0 animate-ping rounded-full bg-[#38bdf8]/70" />
-          <span className="relative h-2 w-2 rounded-full bg-[#38bdf8]" />
-        </span>
+        <LiveDot />
         <span className="text-[11px] font-bold tracking-[0.18em] text-[#9fd8ff]">LIVE FEED</span>
         <button
           onClick={() => setOpen((v) => !v)}
@@ -80,7 +111,7 @@ export default function RadarHud({ issues, selectedId, onPick }: { issues: Issue
                 return (
                   <li key={i.id}>
                     <button
-                      onClick={() => onPick(i)}
+                      onClick={() => pick(i)}
                       className={`group flex w-full items-start gap-2.5 px-3.5 py-2 text-left transition hover:bg-white/[0.07] ${selectedId === i.id ? "bg-white/[0.09]" : ""}`}
                     >
                       <span className="mt-0.5 w-3 shrink-0 text-[11px] font-bold tabular-nums text-white/35">{k + 1}</span>
@@ -107,5 +138,14 @@ export default function RadarHud({ issues, selectedId, onPick }: { issues: Issue
         </div>
       )}
     </div>
+  );
+}
+
+function LiveDot() {
+  return (
+    <span className="relative flex h-2 w-2">
+      <span className="absolute inset-0 animate-ping rounded-full bg-[#38bdf8]/70" />
+      <span className="relative h-2 w-2 rounded-full bg-[#38bdf8]" />
+    </span>
   );
 }

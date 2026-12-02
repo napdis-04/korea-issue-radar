@@ -469,6 +469,9 @@ test("해제 문자: 중간에 말이 끼어도 해제, 몇 시간 뒤 와도 �
   assert.equal(c("싱크홀 복구 작업으로 통제 중이던 중봉대로 일원의 도로 통제가 18:00부로 전면해제되어 정상 통행이 가능함"), true);
   assert.equal(c("도로 통제가 해제될 때까지 우회하시기 바랍니다"), false);
   assert.equal(c("통제 해제 시 다시 안내드리겠습니다"), false);
+  // 2026-12-02 증평 암모니아 누출 종료 문자
+  assert.equal(c("금일 도안면 노암리 암모니아 누출관련 긴급조치 완료되어 안심하고 외부활동 가능함을 알려드립니다"), true);
+  assert.equal(c("방제 작업 완료 시까지 접근을 금지합니다"), false);
   const sms = (id: string, at: string, text: string): RawEventRow => ({
     id,
     provider: "safetydata_sms",

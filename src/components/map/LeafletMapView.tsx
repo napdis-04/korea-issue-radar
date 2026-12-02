@@ -27,7 +27,6 @@ function BoundsWatcher({ onBounds, onClear }: { onBounds: (b: MapBounds) => void
   return null;
 }
 
-/** 목록 칸 너비를 바꾸는 등 지도 영역 크기가 바뀌면 타일을 다시 맞춘다 */
 /** PC: 오른쪽 위 관제 피드(RadarHud, 폭 300px) 자리만큼 오른쪽을 비워 남한이 피드에 가리지 않게 */
 const HUD_SPACE = 320;
 
@@ -70,7 +69,10 @@ function PanToSelected({ issue, bottomInset = 0, flyRef }: { issue: Issue | unde
     if (!issue?.location) return;
     if (flyRef.current) {
       flyRef.current = false;
-      map.flyTo([issue.location.lat, issue.location.lng], Math.max(map.getZoom(), 11), { duration: 1.2 });
+      // 휴대폰은 상세 서랍이 아래를 가리므로, 그 높이의 절반만큼 중심을 내려 핀이 보이는 곳에 오게
+      const z = Math.max(map.getZoom(), 11);
+      const target = map.unproject(map.project([issue.location.lat, issue.location.lng], z).add([0, insetRef.current / 2]), z);
+      map.flyTo(target, z, { duration: 1.2 });
       return;
     }
     // 서랍에 가려진 만큼 화면 중심을 아래로 → 핀이 보이는 지도 영역 가운데에 온다
@@ -203,21 +205,21 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       {issues.filter((i) => i.location).map((i) => (
         <IssueMarker key={i.id} issue={i} selected={i.id === selectedId} onSelect={onSelect} />
       ))}
-      {!phone && (
-        <RadarHud
-          issues={issues}
-          selectedId={selectedId}
-          onPick={(i) => {
-            // 이미 고른 이슈를 다시 누르면 선택이 바뀌지 않으므로 바로 날아간다
-            if (i.id === selectedId && i.location) {
-              flyRef.current = false;
-              return void mapRef.current?.flyTo([i.location.lat, i.location.lng], Math.max(mapRef.current.getZoom(), 11), { duration: 1.2 });
-            }
-            flyRef.current = true;
-            onSelect(i.id);
-          }}
-        />
-      )}
+      {/* 관제 피드: PC 는 오른쪽 위 펼침, 휴대폰은 왼쪽 위 접힌 알약 */}
+      <RadarHud
+        compact={phone}
+        issues={issues}
+        selectedId={selectedId}
+        onPick={(i) => {
+          // 이미 고른 이슈를 다시 누르면 선택이 바뀌지 않으므로 바로 날아간다
+          if (i.id === selectedId && i.location) {
+            flyRef.current = false;
+            return void mapRef.current?.flyTo([i.location.lat, i.location.lng], Math.max(mapRef.current.getZoom(), 11), { duration: 1.2 });
+          }
+          flyRef.current = true;
+          onSelect(i.id);
+        }}
+      />
     </MapContainer>
   );
 }
