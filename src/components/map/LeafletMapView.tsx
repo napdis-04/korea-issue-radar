@@ -36,7 +36,32 @@ const HUD_SPACE = 320;
 /** 처음 화면: 제주까지 남한 전체. 아래 범례(휴대폰은 핫이슈 안내)에 제주가 가리지 않도록 아래쪽 여백 */
 const homeBounds = (phone: boolean): L.LatLngBoundsExpression =>
   phone ? [[33.05, 125.8], [38.45, 129.6]] : [[33.05, 125.2], [38.65, 130.0]];
-const homePadding = (phone: boolean) => ({ paddingTopLeft: [8, phone ? 8 : 16] as L.PointTuple, paddingBottomRight: [phone ? 8 : HUD_SPACE, phone ? 52 : 72] as L.PointTuple });
+// PC 처음 화면의 확대 단계는 오른쪽 피드 자리를 비운 채로 정하고, 가로 위치는 CenterHome 이 다시 맞춘다
+const HOME_RIGHT = 240;
+
+/**
+ * PC 처음 화면: 남한을 지도 가운데에 두되, 오른쪽 관제 피드(HUD_SPACE)에 닿지 않는 만큼만 왼쪽으로.
+ * (넓은 화면에서는 정가운데, 좁은 화면에서는 피드 바로 왼쪽) — 2026-12-02 사용자 요청 "왼쪽으로 치우쳐 보여"
+ */
+function CenterHome({ phone }: { phone: boolean }) {
+  const map = useMap();
+  useEffect(() => {
+    if (phone) return;
+    map.whenReady(() => {
+      // 가운데 맞춤은 본토(서해안~포항) 기준 — 울릉도·바다까지 넣으면 피드에 막혀 왼쪽에 머묾
+      const b = L.latLngBounds([[34.3, 126.1], [38.3, 129.6]]);
+      const west = map.latLngToContainerPoint(b.getSouthWest()).x;
+      const east = map.latLngToContainerPoint(b.getNorthEast()).x;
+      const width = map.getSize().x;
+      const half = (east - west) / 2;
+      const want = Math.min(width / 2, width - HUD_SPACE - half);
+      const now = (west + east) / 2;
+      if (Math.abs(want - now) > 2) map.panBy([now - want, 0], { animate: false });
+    });
+  }, [map, phone]);
+  return null;
+}
+const homePadding = (phone: boolean) => ({ paddingTopLeft: [8, phone ? 8 : 16] as L.PointTuple, paddingBottomRight: [phone ? 8 : HOME_RIGHT, phone ? 52 : 72] as L.PointTuple });
 
 /**
  * 지도 영역 크기가 바뀌면(목록 칸 너비 등) 타일을 다시 맞추고,
@@ -104,7 +129,8 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       // 대한민국 주변에서 너무 멀리 끌려가지 않게
       // PC 는 오른쪽 관제 피드 자리까지 동쪽으로 여유 (모자라면 처음 화면이 다시 가운데로 밀림).
       // 휴대폰은 지역을 고르면 아래 목록 서랍이 올라와 지도가 남쪽으로 내려가야 하므로 남쪽 여유
-      maxBounds={[[phone ? 30.0 : 32.3, 123.8], [39.2, phone ? 132.3 : 135.5]]}
+      // PC 서쪽도 여유: 넓은 화면에서 남한을 가운데로 옮길 때 서쪽 끝에 걸려 다시 밀리지 않게
+      maxBounds={[[phone ? 30.0 : 32.3, phone ? 123.8 : 120.5], [39.2, phone ? 132.3 : 135.5]]}
       maxBoundsViscosity={1}
       className="h-full w-full"
       zoomControl={!phone}
@@ -124,6 +150,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       />
       <PanToSelected issue={selected} bottomInset={bottomInset} flyRef={flyRef} />
       <AutoResize phone={phone} />
+      <CenterHome phone={phone} />
       {/* 네온 지역 색칠: 지역별 이슈 단계로 경계를 채움. 누르면 그 지역 고르기 */}
       {onRegion && <ChoroplethLayer issues={issues} region={region} onRegion={onRegion} rightInset={phone ? 0 : HUD_SPACE} bottomInset={phone ? halfSheet : 60} />}
       {/* 대표 마커 압축: 화면에서 가까운 이슈는 대표 1개 + "+N" (겹침 0). 긴급(8.5+)은 항상 대표 */}
