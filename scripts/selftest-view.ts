@@ -10,6 +10,7 @@ import { airGrade, stationArea } from "@/lib/collectors/air";
 import { locateDustArea, parseDustTime } from "@/lib/collectors/dust";
 import { dmsToDeg } from "@/lib/collectors/flood";
 import { SCORE_GUIDE } from "@/lib/scoreGuide";
+import { buildSpots } from "@/lib/spots";
 import type { Issue } from "@/lib/types";
 
 let passed = 0;
@@ -538,6 +539,36 @@ test("고속도로: 같은 사고 반복 문자는 하나로, 목록에서 사�
   assert.match(old.messages[0].text, /\[상태\] 종료/);
   const noFeed = buildBriefing("2026-12-02", [ex("d", "2026-12-02T04:51:00Z", "2026-12-02T05:00:35Z", "고장")], NOW);
   assert.equal(noFeed.issues[0].resolved, false, "수집 시각을 모르면 판단하지 않음");
+});
+
+test("대표 마커 압축: 가까우면 대표 1개 + 묶음, 긴급이 반드시 대표, 종료보다 진행 중, 대표끼리는 반경 밖", () => {
+  const mk = (id: string, x: number, score: number, resolved = false): Issue => ({
+    id,
+    date: "2026-12-02",
+    title: id,
+    category: "disaster",
+    score,
+    provider: "safetydata_sms",
+    level: "안전안내",
+    kind: "화재",
+    preventive: false,
+    test: false,
+    resolved,
+    regionLabel: "",
+    location: { name: "", lat: 37, lng: x },
+    publishedAt: "2026-12-02T10:00:00+09:00",
+    messages: [],
+  });
+  const px = (i: Issue) => ({ x: i.location!.lng * 10, y: 0 });
+  const spots = buildSpots([mk("a", 0, 5), mk("hot", 1, 9), mk("b", 2, 6, true), mk("c", 3, 4), mk("far", 100, 3)], px, 40);
+  assert.equal(spots.length, 2);
+  const near = spots.find((s) => s.members.length > 1)!;
+  assert.equal(near.rep.id, "hot", "긴급이 대표");
+  assert.deepEqual(near.members.map((m) => m.id), ["hot", "b", "a", "c"], "목록은 점수순");
+  const calm = buildSpots([mk("done", 0, 6.7, true), mk("live", 1, 5.5)], px, 40);
+  assert.equal(calm[0].rep.id, "live", "종료된 이슈보다 진행 중이 대표");
+  const many = buildSpots(Array.from({ length: 50 }, (_, k) => mk(String(k), k * 0.7, 3 + (k % 5))), px, 40);
+  for (const a of many) for (const b of many) if (a !== b) assert.ok(Math.abs(px(a.rep).x - px(b.rep).x) >= 40, "대표끼리 겹치지 않음");
 });
 
 console.log(`\n화면 변환 ${passed}개 통과${process.exitCode ? " (실패 있음)" : ""}`);

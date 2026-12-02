@@ -93,32 +93,53 @@ body {
   height: 0;
   cursor: pointer;
 }
+/* 슬림 네온 핀: 다크 반투명 원 + 분류색(--c) 고리 + 분류색 아이콘 (흰 두꺼운 테두리 없음) */
 .kir-dot {
   position: absolute;
-  left: -14px;
-  top: -14px;
-  width: 28px;
-  height: 28px;
+  left: -13px;
+  top: -13px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: var(--c);
-  border: 2px solid #fff;
-  box-shadow: 0 2px 6px rgba(20, 30, 50, 0.35);
+  background: rgba(12, 18, 30, 0.84);
+  border: 1.8px solid var(--c);
+  color: var(--c);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 6px color-mix(in srgb, var(--c) 30%, transparent), 0 2px 6px rgba(5, 10, 20, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.kir-pin:hover .kir-dot { transform: scale(1.12); }
+.kir-pin:hover .kir-dot { transform: scale(1.14); }
 .kir-pin[data-selected="true"] .kir-dot {
   transform: scale(1.25);
-  box-shadow: 0 0 0 3px rgba(31, 42, 68, 0.85), 0 4px 12px rgba(20, 30, 50, 0.4);
+  border-width: 2.2px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 0 16px color-mix(in srgb, var(--c) 80%, transparent);
+}
+/* 거점에 같이 묶인 이슈 수 (+N) — 다크 네이비 + 시안 */
+.kir-count {
+  position: absolute;
+  left: 7px;
+  top: -21px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font: 800 10.5px/16px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: #e6fbff;
+  background: rgba(12, 24, 44, 0.92);
+  border: 1px solid rgba(103, 232, 249, 0.8);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.45);
+  white-space: nowrap;
+  pointer-events: none;
 }
 .kir-pulse {
   position: absolute;
-  left: -14px;
-  top: -14px;
-  width: 28px;
-  height: 28px;
+  left: -13px;
+  top: -13px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--c);
   opacity: 0;
@@ -132,30 +153,35 @@ body {
   animation: kir-pulse 2.2s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
 }
 .kir-pin[data-hot="true"] .kir-pulse.d2 { animation-delay: 1.1s; }
-.kir-pin[data-hot="true"] .kir-dot { box-shadow: 0 0 0 2px rgba(255, 77, 61, 0.35), 0 0 16px rgba(255, 60, 40, 0.75); }
+.kir-pin[data-hot="true"] .kir-dot { background: rgba(60, 10, 12, 0.88); box-shadow: 0 0 0 2px rgba(255, 77, 61, 0.35), 0 0 16px rgba(255, 60, 40, 0.75); }
 @keyframes kir-pulse {
   0% { transform: scale(1); opacity: 0.9; }
   100% { transform: scale(3.4); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .kir-pin[data-hot="true"] .kir-pulse { animation: none; opacity: 0.35; transform: scale(1.6); } }
 
-/* 하이브리드 레이더 마커 (map/ClusterLayer.tsx) */
-/* 전국 뷰의 작은 발광 점. 누르기 쉽게 보이지 않는 24px 영역 */
-.kir-glow { position: absolute; left: -4.5px; top: -4.5px; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.75), 0 0 8px 1px var(--c); cursor: pointer; transition: transform 0.15s ease; }
-.kir-glow::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
-.kir-glow:hover { transform: scale(1.5); }
-/* 묶음 원: 반투명 다크 네이비 + 시안 네온 테두리 + 흰 숫자 */
-.leaflet-div-icon.kir-cluster-icon { background: transparent; border: 0; }
-.kir-cluster { width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 40%, rgba(30, 58, 95, 0.92), rgba(10, 18, 34, 0.9)); border: 1.5px solid rgba(103, 232, 249, 0.85); box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.14), 0 0 14px rgba(34, 211, 238, 0.45), inset 0 0 10px rgba(34, 211, 238, 0.25); color: #fff; font: 800 13px/1 var(--font-sans); font-variant-numeric: tabular-nums; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.kir-cluster:hover { transform: scale(1.08); box-shadow: 0 0 0 5px rgba(34, 211, 238, 0.2), 0 0 20px rgba(34, 211, 238, 0.6), inset 0 0 10px rgba(34, 211, 238, 0.3); }
-.kir-cluster-m { font-size: 14.5px; border-width: 2px; }
-.kir-cluster-l { font-size: 16px; border-width: 2px; box-shadow: 0 0 0 6px rgba(34, 211, 238, 0.16), 0 0 22px rgba(34, 211, 238, 0.55), inset 0 0 12px rgba(34, 211, 238, 0.3); }
-/* 묶음이 풀리고 합쳐질 때 부드럽게 (MarkerCluster.css 의 전환 시간 조정) */
-.leaflet-cluster-anim .leaflet-marker-icon, .leaflet-cluster-anim .leaflet-marker-shadow { transition: transform 0.35s ease-out, opacity 0.35s ease-in; }
+/* 거점 목록 패널 (map/GroupPanel.tsx): +N 대표 마커를 누르면 묶인 이슈를 점수순으로. 바탕은 .kir-hud */
+.kir-group-close { margin-left: 6px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; color: rgba(255, 255, 255, 0.55); background: none; border: 0; cursor: pointer; }
+.kir-group-close:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.kir-group-head { display: flex; align-items: center; gap: 7px; padding: 9px 8px 9px 14px; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.8); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.kir-group-head b { color: #fff; font-weight: 800; margin: 0 -3px; }
+.kir-group-dot { width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+.kir-group-sub { margin-left: auto; font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.4); }
+.kir-group-list { overflow-y: auto; padding: 4px 0 6px; }
+.kir-group-item { display: flex; width: 100%; align-items: flex-start; gap: 10px; padding: 8px 14px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; transition: background 0.12s; }
+.kir-group-item:hover { background: rgba(255, 255, 255, 0.07); }
+.kir-group-item.is-selected { background: rgba(56, 189, 248, 0.12); }
+.kir-group-score { flex: none; margin-top: 1px; min-width: 32px; padding: 2px 0; border-radius: 6px; text-align: center; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; color: #9fd8ff; background: rgba(255, 255, 255, 0.08); }
+.kir-group-score.is-hot { color: #fff; background: #ff4d3d; box-shadow: 0 0 10px rgba(255, 60, 40, 0.6); }
+.kir-group-body { min-width: 0; flex: 1; }
+.kir-group-meta { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: rgba(255, 255, 255, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kir-group-cat { flex: none; padding: 0 5px; border-radius: 4px; font-size: 10.5px; font-weight: 700; line-height: 17px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
+.kir-group-title { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kir-score {
   position: absolute;
-  left: 9px;
-  top: -22px;
+  left: 0;
+  top: -36px;
+  transform: translateX(-50%);
   padding: 0 4px;
   border-radius: 4px;
   font: 700 11.5px/16px var(--font-sans);
