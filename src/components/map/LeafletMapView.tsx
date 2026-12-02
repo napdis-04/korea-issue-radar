@@ -4,10 +4,11 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
-import { pinHtml } from "@/lib/format";
+import { isHot, pinHtml } from "@/lib/format";
 import { SGG_ZOOM, toSelected, type RegionFeature, type RegionLevel, type SelectedRegion } from "@/lib/regionSelect";
 import type { Issue, MapBounds } from "@/lib/types";
 import { BASEMAPS, type MapViewProps } from "./MapView";
+import ClusterLayer from "./ClusterLayer";
 import RadarBackdrop from "./RadarBackdrop";
 import RadarHud from "./RadarHud";
 
@@ -91,7 +92,8 @@ function IssueMarker({ issue, selected, onSelect }: { issue: Issue; selected: bo
     <Marker
       position={[issue.location!.lat, issue.location!.lng]}
       icon={icon}
-      zIndexOffset={selected ? 1000 : issue.score >= 8.5 ? 500 : 0}
+      // 긴급(8.5+)·선택된 핀은 묶음에서 빠져 항상 맨 위에
+      zIndexOffset={selected ? 1100 : isHot(issue) ? 1000 : 0}
       eventHandlers={{ click: () => onSelect(issue.id) }}
     />
   );
@@ -178,6 +180,9 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
   // 휴대폰: 처음에 남한 전체가 화면에 꽉 차게, 확대·축소는 두 손가락으로 (+/- 버튼 숨김)
   const [phone] = useState(() => window.innerWidth < 768);
   const flyRef = useRef(false);
+  const located = useMemo(() => issues.filter((i) => i.location), [issues]);
+  const standalone = useMemo(() => located.filter((i) => isHot(i) || i.id === selectedId), [located, selectedId]);
+  const normal = useMemo(() => located.filter((i) => !isHot(i) && i.id !== selectedId), [located, selectedId]);
   const mapRef = useRef<L.Map | null>(null);
   return (
     <MapContainer
@@ -202,7 +207,9 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       <PanToSelected issue={selected} bottomInset={bottomInset} flyRef={flyRef} />
       <AutoResize phone={phone} />
       {onRegion && <RegionLayer region={region} onRegion={onRegion} />}
-      {issues.filter((i) => i.location).map((i) => (
+      {/* 하이브리드 레이더 마커: 일반 이슈는 묶음(ClusterLayer), 긴급(8.5+)·선택된 이슈는 따로 항상 보이게 */}
+      <ClusterLayer issues={normal} onSelect={onSelect} />
+      {standalone.map((i) => (
         <IssueMarker key={i.id} issue={i} selected={i.id === selectedId} onSelect={onSelect} />
       ))}
       {/* 관제 피드: PC 는 오른쪽 위 펼침, 휴대폰은 왼쪽 위 접힌 알약 */}
