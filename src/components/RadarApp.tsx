@@ -268,7 +268,7 @@ function sheetCover(): number {
 function FreshToast({ state, added }: { state: "loading" | "done" | "fail"; added: number }) {
   const text =
     state === "loading"
-      ? "공식 기관 9곳에서 최신 이슈를 불러오는 중…"
+      ? "공식 기관 7곳에서 최신 이슈를 불러오는 중…"
       : state === "done"
         ? added > 0
           ? `최신 정보로 업데이트했어요 · 새 이슈 ${added}건`

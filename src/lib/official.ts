@@ -17,6 +17,8 @@ export interface RawEventRow {
   latitude?: number | null;
   longitude?: number | null;
   raw_payload: Record<string, unknown>;
+  /** 마지막으로 출처 응답에서 확인된 시각 (DB 시계) */
+  last_seen_at?: string | null;
 }
 
 // ── 시간 ───────────────────────────────────────────────────
@@ -50,7 +52,7 @@ const INCIDENT_KINDS = new Set(["수도", "정전", "교통사고", "붕괴", "�
 
 const TEST_RE = /TEST\s*ALERT|시험\s*발송|훈련\s*(상황|메시지|문자)/i;
 const RESOLVED_RE =
-  /(통제|특보|대피명령|경보)\s*(가|를|이|은|는)?\s*해제|복구(가|를)?\s*(모두\s*)?(완료(?!\s*(시|될|예정|까지))|되어|되었)|정상\s*(운행|공급|운영|개통)|진화\s*(완료|되었)|주불\s*(을|이)?\s*진화|완진|(발견|찾았|귀가)(되었|하였|했|습니다)/;
+  /(통제|특보|대피명령|경보)[^.\n]{0,20}?해제(?!\s*(될|시|예정|까지|되는|되면|할|하는|하기))|복구(가|를)?\s*(모두\s*)?(완료(?!\s*(시|될|예정|까지))|되어|되었)|정상\s*(운행|공급|운영|개통)|진화\s*(완료|되었)|주불\s*(을|이)?\s*진화|완진|(발견|찾았|귀가)(되었|하였|했|습니다)/;
 /** "화재 발생 위험", "발생하지 않도록" 처럼 실제 사건이 아닌 표현은 사건 판정에서 지운다 */
 const NOT_EVENT_RE = /(발생|화재|산불)\s*(위험|우려|가능성|예방|시)|발생\s*(하지|되지)\s*않도록|발생할\s*수|발생\s*할\s*수|예방/g;
 const EVENT_RE =
@@ -229,7 +231,8 @@ function smsIssues(rows: RawEventRow[], date: string): Issue[] {
   for (const it of items) {
     const key = [it.regions[0] ? sggKey(it.regions[0]) : "", it.cls.kind, it.cls.category, it.cls.preventive, it.cls.test].join("|");
     const g = open.get(key);
-    if (g && new Date(it.sentAt).getTime() - new Date(g.at(-1)!.sentAt).getTime() <= GROUP_WINDOW_MS) g.push(it);
+    // 해제·복구 문자는 몇 시간 뒤에 와도 같은 날 같은 지역·종류의 앞선 사건에 붙인다 (따로 떠서 '진행 중'처럼 보이지 않게)
+    if (g && (it.cls.resolved || new Date(it.sentAt).getTime() - new Date(g.at(-1)!.sentAt).getTime() <= GROUP_WINDOW_MS)) g.push(it);
     else {
       const ng = [it];
       groups.push(ng);
@@ -871,7 +874,7 @@ function makeHeadline(issues: Issue[]): string {
   const floods = visible.filter((i) => i.provider === "hrfco_flood" && !i.resolved).length;
   const dusts = visible.filter((i) => i.provider === "airkorea_dust" && !i.resolved).length;
   const airs = visible.filter((i) => i.provider === "airkorea_air" && !i.resolved).length;
-  const roads = visible.filter((i) => i.provider === "its_incident" || i.provider === "ex_incident" || (i.provider === "utic_incident" && i.category === "traffic")).length;
+  const roads = visible.filter((i) => !i.resolved).filter((i) => i.provider === "its_incident" || i.provider === "ex_incident" || (i.provider === "utic_incident" && i.category === "traffic")).length;
   const parts = [
     quakes && `국내 지진 ${quakes}건`,
     floods && `홍수예보 ${floods}건`,
@@ -885,8 +888,78 @@ function makeHeadline(issues: Issue[]): string {
   return parts.join(" · ");
 }
 
-export function buildBriefing(date: string, rows: RawEventRow[], now: Date): DailyBriefing {
-  const expressway = expresswayIssues(rows.filter((r) => r.provider === "ex_incident"), date);
+/**
+ * 실시간 목록형 출처(도로 돌발)는 사건이 끝나면 응답에서 그냥 사라진다.
+ * 마지막 수집(feedAt)에서 더 이상 보이지 않은 행은 '종료'로 표시한다. feedAt 이 없으면 판단하지 않는다.
+ */
+const FEED_PROVIDERS = new Set(["ex_incident", "its_incident", "utic_incident"]);
+const GONE_MARGIN_MS = 10 * 60_000;
+
+function goneFromFeed(rows: RawEventRow[], feedAt: Partial<Record<string, string | null>>): Set<string> {
+  const gone = new Set<string>();
+  for (const r of rows) {
+    const at = feedAt[r.provider];
+    if (!FEED_PROVIDERS.has(r.provider) || !at || !r.last_seen_at) continue;
+    if (Date.parse(r.last_seen_at) < Date.parse(at) - GONE_MARGIN_MS) gone.add(r.id);
+  }
+  return gone;
+}
+
+function markGone(issues: Issue[], gone: Set<string>): Issue[] {
+  if (gone.size === 0) return issues;
+  return issues.map((i) =>
+    !i.resolved && i.messages.length > 0 && i.messages.every((m) => gone.has(m.id))
+      ? {
+          ...i,
+          resolved: true,
+          score: Math.min(i.score, 3.0),
+          messages: i.messages.map((m) => ({ ...m, text: m.text.replace("[상태] 진행", "[상태] 종료") })),
+        }
+      : i,
+  );
+}
+
+/**
+ * 고속도로 문자정보는 같은 사고를 몇 분 사이에 여러 번 보낸다 (2026-12-02 실측: 터널내보행자 7건/3분).
+ * 같은 노선·방향·유형이고 30분·2km 이내면 한 사건으로 묶는다 (최신 문자가 위).
+ */
+const EX_MERGE_MS = 30 * 60_000;
+function mergeExpressway(list: Issue[]): Issue[] {
+  const sorted = [...list].sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+  const out: Issue[] = [];
+  for (const it of sorted) {
+    const idx = out.findLastIndex(
+      (o) =>
+        o.regionLabel === it.regionLabel &&
+        o.level === it.level &&
+        Date.parse(it.publishedAt) - Date.parse(o.publishedAt) <= EX_MERGE_MS &&
+        (!o.location || !it.location || kmBetween(o.location, it.location) <= 2),
+    );
+    if (idx < 0) {
+      out.push(it);
+      continue;
+    }
+    const prev = out[idx];
+    out[idx] = {
+      ...it,
+      id: prev.id,
+      score: Math.max(prev.score, it.score),
+      resolved: prev.resolved && it.resolved,
+      location: it.location ?? prev.location,
+      messages: [...it.messages, ...prev.messages],
+    };
+  }
+  return out;
+}
+
+export function buildBriefing(
+  date: string,
+  rows: RawEventRow[],
+  now: Date,
+  feedAt: Partial<Record<string, string | null>> = {},
+): DailyBriefing {
+  const gone = goneFromFeed(rows, feedAt);
+  const expressway = mergeExpressway(markGone(expresswayIssues(rows.filter((r) => r.provider === "ex_incident"), date), gone));
   const base = [
     ...smsIssues(rows.filter((r) => r.provider === "safetydata_sms"), date),
     ...warningIssues(rows.filter((r) => r.provider === "kma_warning"), date),
@@ -896,15 +969,18 @@ export function buildBriefing(date: string, rows: RawEventRow[], now: Date): Dai
     ...airIssues(rows.filter((r) => r.provider === "airkorea_air"), date, now),
     ...expressway,
     // 고속도로는 한국도로공사 자료가 있으면 그쪽을 쓰고, ITS 는 국도·지방도·시군도만 (같은 사고 중복 표시 방지)
-    ...incidentIssues(
-      rows.filter((r) => r.provider === "its_incident" && !(expressway.length > 0 && str(r.raw_payload.type) === "고속도로")),
-      date,
+    ...markGone(
+      incidentIssues(
+        rows.filter((r) => r.provider === "its_incident" && !(expressway.length > 0 && str(r.raw_payload.type) === "고속도로")),
+        date,
+      ),
+      gone,
     ),
   ];
   const issues = [
     ...base,
     // 경찰청 UTIC: 시내 사고·집회. 위 도로 자료와 겹치는 사고는 뺀다
-    ...uticIssues(rows.filter((r) => r.provider === "utic_incident"), date, base, expressway.length > 0),
+    ...markGone(uticIssues(rows.filter((r) => r.provider === "utic_incident"), date, base, expressway.length > 0), gone),
   ].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   return { date, headline: makeHeadline(issues), issues, relations: buildRelations(issues), generatedAt: toKstIso(now.toISOString()) };
 }

@@ -84,7 +84,13 @@ export default function Landing() {
     [real],
   );
   const top = useMemo(
-    () => [...blips].sort((a, b) => b.score - a.score).slice(0, 3),
+    // 이름표: 아직 진행 중인 이슈를 먼저, 그다음 점수 순. 서로 겹치지 않게 자리를 잡는다
+    () =>
+      placeCallouts(
+        [...blips]
+          .sort((a, b) => Number(a.resolved) - Number(b.resolved) || b.score - a.score)
+          .slice(0, 3),
+      ),
     [blips],
   );
   const lastAt = useMemo(() => {
@@ -113,8 +119,8 @@ export default function Landing() {
             지금, 대한민국 어디서 무슨 일이 일어나고 있을까?
           </p>
           <p className="mt-2.5 break-keep text-[15px] leading-relaxed text-white/60">
-            재난문자·기상특보·홍수·미세먼지·도로 사고까지 공식 기관 9곳의
-            데이터를 AI 없이 자동으로 모아, 지도와 마인드맵으로 중요한 것부터
+            재난문자·기상특보·홍수·미세먼지·도로 사고까지 공식 기관 7곳의
+            데이터 9종을 AI 없이 자동으로 모아, 지도와 마인드맵으로 중요한 것부터
             한눈에 보여 드립니다.
           </p>
 
@@ -249,8 +255,8 @@ export default function Landing() {
                 <Blip key={i.id} issue={i} />
               ))}
             </g>
-            {top.map((i, k) => (
-              <Callout key={i.id} issue={i} rank={k} />
+            {top.map((c) => (
+              <Callout key={c.issue.id} {...c} />
             ))}
           </svg>
         </section>
@@ -359,15 +365,55 @@ function Blip({ issue }: { issue: Issue }) {
   );
 }
 
-/** 점수가 가장 높은 이슈 3개에 이름표 */
-function Callout({ issue, rank }: { issue: Issue; rank: number }) {
-  const [x, y] = px(issue.location!.lng, issue.location!.lat);
-  const text =
-    issue.title.length > 16 ? `${issue.title.slice(0, 15)}…` : issue.title;
-  const w = 26 + text.length * 12.5 + 34;
-  const right = x < 360;
-  const lx = right ? x + 18 : x - 18 - w;
-  const ly = y - 14 + (rank === 1 ? 18 : rank === 2 ? -18 : 0);
+interface Placed {
+  issue: Issue;
+  x: number;
+  y: number;
+  text: string;
+  w: number;
+  lx: number;
+  ly: number;
+  right: boolean;
+}
+
+const LABEL_H = 28;
+
+/** 이름표 자리 잡기: 점 오른쪽(또는 왼쪽) → 겹치면 반대쪽 → 위아래로 한 칸씩 옮겨 겹치지 않는 자리 */
+function placeCallouts(issues: Issue[]): Placed[] {
+  const placed: Placed[] = [];
+  const hit = (lx: number, ly: number, w: number) =>
+    placed.some(
+      (p) =>
+        lx < p.lx + p.w + 4 &&
+        lx + w + 4 > p.lx &&
+        ly < p.ly + LABEL_H + 4 &&
+        ly + LABEL_H + 4 > p.ly,
+    );
+  for (const issue of issues) {
+    const [x, y] = px(issue.location!.lng, issue.location!.lat);
+    const text =
+      issue.title.length > 16 ? `${issue.title.slice(0, 15)}…` : issue.title;
+    const w = 26 + text.length * 13 + 34;
+    const prefer = x < 360;
+    let best: Placed | null = null;
+    outer: for (const dy of [0, -34, 34, -68, 68, -102, 102]) {
+      for (const right of [prefer, !prefer]) {
+        const lx = right ? x + 18 : x - 18 - w;
+        const ly = y - 14 + dy;
+        if (lx < 4 || lx + w > 596 || ly < 4 || ly + LABEL_H > 596) continue;
+        if (!hit(lx, ly, w)) {
+          best = { issue, x, y, text, w, lx, ly, right };
+          break outer;
+        }
+      }
+    }
+    if (best) placed.push(best);
+  }
+  return placed;
+}
+
+/** 이름표 (진행 중·점수 높은 이슈 3개) */
+function Callout({ issue, x, y, text, w, lx, ly, right }: Placed) {
   return (
     <g style={{ pointerEvents: "none" }}>
       <path

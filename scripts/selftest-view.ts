@@ -464,4 +464,68 @@ test("기상 분류·표시 모양: 기상은 구름, 지진은 지진파, 나�
   assert.equal(m("its_incident", classifyIncident("재난", "땅꺼짐")!.kind, "disaster").icon, CATEGORIES.disaster.icon);
 });
 
+test("해제 문자: 중간에 말이 끼어도 해제, 몇 시간 뒤 와도 앞선 사건에 붙음 (2026-12-02 싱크홀)", () => {
+  const c = (text: string) => classifySms({ step: "안전안내", kind: "기타", text }).resolved;
+  assert.equal(c("싱크홀 복구 작업으로 통제 중이던 중봉대로 일원의 도로 통제가 18:00부로 전면해제되어 정상 통행이 가능함"), true);
+  assert.equal(c("도로 통제가 해제될 때까지 우회하시기 바랍니다"), false);
+  assert.equal(c("통제 해제 시 다시 안내드리겠습니다"), false);
+  const sms = (id: string, at: string, text: string): RawEventRow => ({
+    id,
+    provider: "safetydata_sms",
+    external_id: id,
+    title: "",
+    content: null,
+    published_at: at,
+    location_name: null,
+    raw_payload: { MSG_CN: text, RCPTN_RGN_NM: "인천광역시 서해구", EMRG_STEP_NM: "안전안내", DST_SE_NM: "기타" },
+  });
+  const b = buildBriefing(
+    "2026-12-02",
+    [
+      sms("s1", "2026-12-01T22:08:49Z", "중봉대로 일원 싱크홀 발생으로 3,4차선 통제중, 안전운전에 유의하시기 바랍니다"),
+      sms("s2", "2026-12-02T09:02:13Z", "싱크홀 복구 작업으로 통제 중이던 중봉대로 일원의 도로 통제가 18:00부로 전면해제되어 정상 통행이 가능함"),
+    ],
+    NOW,
+  );
+  assert.equal(b.issues.length, 1, "한 사건으로 묶임");
+  assert.equal(b.issues[0].resolved, true, "마지막 문자가 해제 → 종료");
+});
+
+test("고속도로: 같은 사고 반복 문자는 하나로, 목록에서 사라진 사고는 종료", () => {
+  const ex = (id: string, at: string, seen: string, type = "터널내보행자", lng = 126.9062): RawEventRow => ({
+    id,
+    provider: "ex_incident",
+    external_id: id,
+    title: "",
+    content: null,
+    published_at: at,
+    location_name: null,
+    latitude: 35.1839,
+    longitude: lng,
+    last_seen_at: seen,
+    raw_payload: { accType: type, roadNM: "호남선", startEndTypeCode: "천안방향", accProcessNM: "진행", smsText: "(갓길)보행자 처리중" },
+  });
+  const feedAt = { ex_incident: "2026-12-02T11:47:00Z" };
+  const b = buildBriefing(
+    "2026-12-02",
+    [
+      ex("a", "2026-12-02T10:29:16Z", "2026-12-02T11:47:00Z"),
+      ex("b", "2026-12-02T10:30:14Z", "2026-12-02T11:47:00Z", "터널내보행자", 126.9007),
+      ex("c", "2026-12-02T10:32:45Z", "2026-12-02T11:47:00Z"),
+      ex("d", "2026-12-02T04:51:00Z", "2026-12-02T05:00:35Z", "고장"),
+    ],
+    NOW,
+    feedAt,
+  );
+  const walk = b.issues.filter((i) => i.level === "터널내보행자");
+  assert.equal(walk.length, 1, "3건 → 1건");
+  assert.equal(walk[0].messages.length, 3);
+  assert.equal(walk[0].resolved, false, "아직 목록에 있음 → 진행");
+  const old = b.issues.find((i) => i.level === "고장")!;
+  assert.equal(old.resolved, true, "오래전에 목록에서 사라짐 → 종료");
+  assert.match(old.messages[0].text, /\[상태\] 종료/);
+  const noFeed = buildBriefing("2026-12-02", [ex("d", "2026-12-02T04:51:00Z", "2026-12-02T05:00:35Z", "고장")], NOW);
+  assert.equal(noFeed.issues[0].resolved, false, "수집 시각을 모르면 판단하지 않음");
+});
+
 console.log(`\n화면 변환 ${passed}개 통과${process.exitCode ? " (실패 있음)" : ""}`);

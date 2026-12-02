@@ -41,7 +41,7 @@ export default function StatusPage() {
             </Link>
             <h1 className="mt-1.5 text-[24px] font-bold text-ink">데이터 수집 현황</h1>
             <p className="mt-1 text-[14px] leading-relaxed text-mute">
-              공식 기관 9곳의 데이터를 사람 손 없이 자동으로 모으고 있어요. AI 없이 원문 그대로 저장하고 규칙으로 분류합니다.
+              공식 기관 7곳의 데이터 9종을 사람 손 없이 자동으로 모으고 있어요. AI 없이 원문 그대로 저장하고 규칙으로 분류합니다.
             </p>
           </div>
           <ThemeToggle />

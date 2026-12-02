@@ -2,12 +2,17 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
-const DESCRIPTION = "긴급재난문자·기상특보를 지도와 마인드맵으로 한눈에 보는 실시간 재난·안전 이슈 지도";
+const DESCRIPTION = "재난문자·기상특보·홍수·미세먼지·도로 사고까지, 지금 대한민국 어디서 무슨 일이 일어나는지 지도와 마인드맵으로 한눈에 보는 실시간 재난·안전 이슈 지도";
 
 export const metadata: Metadata = {
+  // 카카오톡 등 공유 미리보기 그림(opengraph-image.png)을 절대 주소로 내보내기 위한 기준 주소
+  metadataBase: new URL("https://korea-issue-radar.vercel.app"),
   title: "KOREA ISSUE RADAR — 실시간 재난·안전 이슈 지도",
   description: DESCRIPTION,
-  openGraph: { title: "KOREA ISSUE RADAR", description: DESCRIPTION, type: "website", locale: "ko_KR" },
+  applicationName: "KOREA ISSUE RADAR",
+  appleWebApp: { title: "ISSUE RADAR" },
+  openGraph: { title: "KOREA ISSUE RADAR", description: DESCRIPTION, type: "website", locale: "ko_KR", url: "/", siteName: "KOREA ISSUE RADAR" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#1f2a44" };

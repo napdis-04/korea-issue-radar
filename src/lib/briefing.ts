@@ -110,7 +110,7 @@ async function loadBriefing(date: string, now: Date): Promise<DailyBriefing> {
   for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
     const { data, error } = await db()
       .from("raw_events")
-      .select("id, provider, external_id, title, content, published_at, location_name, latitude, longitude, raw_payload")
+      .select("id, provider, external_id, title, content, published_at, location_name, latitude, longitude, raw_payload, last_seen_at")
       .in("provider", PROVIDERS)
       .gte("published_at", from)
       .lt("published_at", to)
@@ -121,5 +121,7 @@ async function loadBriefing(date: string, now: Date): Promise<DailyBriefing> {
     rows.push(...(data as RawEventRow[]));
     if (data.length < PAGE) break;
   }
-  return buildBriefing(date, rows, now);
+  // 도로 돌발은 끝나면 출처 목록에서 사라진다 → 출처별 마지막 수집에서 안 보인 사건은 '종료'로 본다
+  const last = await getLastCollected().catch(() => [] as CollectedAt[]);
+  return buildBriefing(date, rows, now, Object.fromEntries(last.map((l) => [l.provider, l.at])));
 }
