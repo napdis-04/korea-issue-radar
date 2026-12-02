@@ -132,7 +132,7 @@ export default function TopBar(p: Props) {
           <button
             key={v}
             onClick={() => p.onView(v)}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-[14px] font-semibold transition md:text-[14.5px] ${
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[14px] md:px-3 font-semibold transition md:text-[14.5px] ${
               p.view === v ? "bg-navy text-white shadow-sm" : "text-ink-2 hover:bg-panel-2"
             }`}
           >
@@ -172,14 +172,13 @@ export default function TopBar(p: Props) {
         {/* 핫이슈 토글 */}
         <button
           onClick={() => p.onHotOnly(!p.hotOnly)}
-          className={`order-5 flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-[14px] font-semibold shadow-sm transition md:order-none md:gap-2 md:text-[14.5px] ${
+          className={`order-5 flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[13.5px] md:px-3 font-semibold shadow-sm transition md:order-none md:gap-2 md:text-[14.5px] ${
             p.hotOnly ? "border-hot bg-hot text-white" : "border-line bg-panel text-ink-2 hover:border-hot/50"
           }`}
           aria-pressed={p.hotOnly}
         >
           <FlameIcon size={14} className={p.hotOnly ? "text-white" : "text-hot"} />
-          <span className="md:hidden">핫이슈</span>
-          <span className="hidden md:inline">핫이슈만</span> <span className={`hidden text-[12.5px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
+          <span className="tracking-wide">HOT ISSUE</span> <span className={`hidden text-[12.5px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
         </button>
 
         {/* 날짜 아카이브 */}

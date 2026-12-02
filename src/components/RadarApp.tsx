@@ -260,7 +260,7 @@ export default function RadarApp({
 /** 휴대폰에서 서랍을 절반 올렸을 때 지도를 가리는 높이(px) — 서랍 높이 52dvh 에서 접힌 높이를 뺀 값 */
 function sheetCover(): number {
   const vh = window.visualViewport?.height ?? window.innerHeight;
-  const peek = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sheet-peek")) || 112;
+  const peek = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sheet-peek")) || 68;
   return Math.max(0, vh * 0.52 - peek);
 }
 

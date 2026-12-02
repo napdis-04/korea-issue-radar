@@ -82,14 +82,18 @@ function useSidebarWidth() {
   return { width, startDrag, reset };
 }
 
-/** 서랍 높이(px): 접힘 / 절반 / 거의 전체 */
+/** 서랍 높이(px): 접힘 / 거의 전체 */
 function sheetHeights() {
   const vh = window.visualViewport?.height ?? window.innerHeight;
-  const peek = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sheet-peek")) || 104;
-  return { peek, half: Math.round(vh * 0.52), full: Math.round(vh - 72) };
+  const peek = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sheet-peek")) || 68;
+  return { peek, full: Math.round(vh - 72) };
 }
 
-/** 휴대폰 서랍: 손잡이를 위아래로 끌면 따라오고, 놓으면 가까운 높이에 붙는다. 톡 누르면 한 단계씩 */
+/**
+ * 휴대폰 서랍: 손잡이를 위아래로 끌면 따라오고, 놓으면 두 높이 중 하나에 붙는다.
+ *   내리면 → 접힘(지도가 꽉 차게) · 올리면 → 전체(타임라인과 사건 목록 전부)
+ * 절반 높이는 지도에서 핀을 눌러 상세를 볼 때만 쓴다 (핀이 보이도록).
+ */
 function useSheetDrag(sheet: SheetState, onSheet: (s: SheetState) => void) {
   const [dragH, setDragH] = useState<number | null>(null);
   const start = useRef<{ y: number; h: number; t: number } | null>(null);
@@ -120,19 +124,15 @@ function useSheetDrag(sheet: SheetState, onSheet: (s: SheetState) => void) {
       const dy = s.y - e.clientY;
       setDragH(null);
       if (Math.abs(dy) < 6) {
-        // 톡 누름: 접힘 → 절반 → 전체 → 접힘
-        onSheet(sheet === "peek" ? "half" : sheet === "half" ? "full" : "peek");
+        // 톡 누름: 접힘 ↔ 전체 (상세를 보던 절반 상태면 전체로)
+        onSheet(sheet === "full" ? "peek" : "full");
         return;
       }
       const h = sheetHeights();
       const v = dy / Math.max(1, performance.now() - s.t); // px/ms, 위로 + 
-      const target = s.h + dy + v * 180; // 빠르게 튕기면 그 방향으로 한 단계 더
-      const order: [SheetState, number][] = [
-        ["peek", h.peek],
-        ["half", h.half],
-        ["full", h.full],
-      ];
-      onSheet(order.reduce((a, b) => (Math.abs(b[1] - target) < Math.abs(a[1] - target) ? b : a))[0]);
+      // 살짝 튕겨도 그 방향으로 (속도 반영), 아니면 더 가까운 쪽
+      if (Math.abs(v) > 0.4) onSheet(v > 0 ? "full" : "peek");
+      else onSheet(s.h + dy > (h.peek + h.full) / 2 ? "full" : "peek");
     },
     [sheet, onSheet],
   );
@@ -159,6 +159,11 @@ export default function Sidebar(p: Props) {
   }, [p.selected]);
 
   return (
+    <>
+      {/* 휴대폰: 서랍을 끝까지 올리면 뒤를 어둡게 — 누르면 다시 내려 지도로 */}
+      {p.mobile && p.sheet === "full" && (
+        <div className="fixed inset-0 z-[999] bg-navy/40 backdrop-blur-[1px] md:hidden" onClick={() => p.onSheet("peek")} aria-hidden />
+      )}
     <aside
       className={`fixed inset-x-0 bottom-0 z-[1000] flex h-(--sheet-h) flex-col overflow-hidden rounded-t-2xl border border-b-0 border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-6px_rgba(20,30,50,0.28)] [--fs:1] ${
         dragH === null ? "transition-[height] duration-300 ease-out" : ""
@@ -218,7 +223,7 @@ export default function Sidebar(p: Props) {
             </button>
           </div>
         ) : (
-          <p className="mt-1.5 truncate text-[length:calc(13.5px*var(--fs,1))] leading-snug text-mute md:whitespace-normal">{p.briefing.headline}</p>
+          <p className={`mt-1.5 truncate text-[length:calc(13.5px*var(--fs,1))] leading-snug text-mute md:whitespace-normal ${p.sheet === "peek" ? "max-md:invisible" : ""}`}>{p.briefing.headline}</p>
         )}
         <div className={`mt-2.5 space-y-1 rounded-md bg-panel-2 ${p.selected ? "max-md:hidden" : ""} px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft`}>
           {p.view === "map" && (
@@ -254,6 +259,7 @@ export default function Sidebar(p: Props) {
       {/* 상세 패널 */}
       {p.selected && <DetailPanel issue={p.selected} briefing={p.briefing} onSelect={p.onSelect} />}
     </aside>
+    </>
   );
 }
 
