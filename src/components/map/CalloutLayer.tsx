@@ -18,8 +18,8 @@ import type { Issue } from "@/lib/types";
 import { PIN_ZOOM } from "./SpotLayer";
 
 const H = 26;
-/** 글자 폭 대략 (한글 12.5px 굵게 ≈ 12px, 점수 뱃지·여백 포함) */
-const labelWidth = (text: string) => Math.round(46 + [...text].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 12.2 : 6.6), 0));
+/** 글자 폭 대략 (한글 12.5px 굵게 ≈ 12px, 점수 뱃지·여백 포함). s = 글자 크기 배율 (지도 글자 크기 설정) */
+const labelWidth = (text: string, s = 1) => Math.round((46 + [...text].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 12.2 : 6.6), 0)) * s);
 
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
@@ -59,6 +59,7 @@ export default function CalloutLayer({
   phone,
   rightInset,
   region,
+  fontScale = 1,
 }: {
   issues: Issue[];
   selectedId: string | null;
@@ -68,6 +69,8 @@ export default function CalloutLayer({
   rightInset: number;
   /** 지역을 고르면 이름표 대신 그 지역 핀(SpotLayer) */
   region: SelectedRegion | null;
+  /** 이름표 글자 배율 — 상자 크기도 같이 키워 겹침 계산이 맞게 */
+  fontScale?: number;
 }) {
   const map = useMap();
   // 자리는 화면 좌표로 계산하므로 확대·이동·크기 변경이 끝날 때마다 다시
@@ -90,13 +93,13 @@ export default function CalloutLayer({
     return placeCallouts(items, {
       width: size.x,
       height: size.y,
-      // 위: 바탕 버튼·휴대폰 피드 알약, 아래: 범례, 오른쪽: PC 관제 피드
-      inset: { top: phone ? 56 : 12, right: 10 + rightInset, bottom: phone ? 44 : 96, left: phone ? 8 : 56 },
+      // 위: 글자 크기·바탕 버튼(휴대폰은 두 줄)·휴대폰 피드 알약, 아래: 범례, 오른쪽: PC 관제 피드
+      inset: { top: phone ? 92 : 12, right: 10 + rightInset, bottom: phone ? 44 : 96, left: phone ? 8 : 56 },
       splitX: split,
-      width0: labelWidth,
-      h: H,
+      width0: (t) => labelWidth(t, fontScale),
+      h: Math.round(H * fontScale),
     }).map((p) => ({ p, text: items.find((it) => it.issue.id === p.issue.id)!.text }));
-  }, [top, tick, map, phone, rightInset, region]);
+  }, [top, tick, map, phone, rightInset, region, fontScale]);
 
   return placed.map(({ p, text }) => <CalloutMarker key={p.issue.id} p={p} text={text} selected={p.issue.id === selectedId} onSelect={onSelect} />);
 }

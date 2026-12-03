@@ -2,7 +2,8 @@
 
 // 지도 위 "긴급 속보" 띠 (2026-12-03 사용자 요청: 뉴스 속보처럼 흘러가는 헤드라인, 단 8.5점 이상 핫 이슈만).
 // 아무 뉴스가 아니라 공식 기관 자료로 만든 이슈 중 HOT(8.5+)만 최신순으로. 누르면 지도에서 그 이슈를 고른다.
-// 글이 띠보다 짧으면 멈춰 있고, 길면 오른쪽 → 왼쪽으로 흐른다 (마우스를 올리면 멈춤, 움직임 줄이기 설정이면 옆으로 밀기).
+// 띠처럼 늘 왼쪽 → 오른쪽으로 흐른다 (2026-12-03 사용자 요청). 글이 짧으면 띠를 채울 만큼 되풀이해 붙인다.
+// 마우스를 올리면 멈춤, 움직임 줄이기 설정이면 멈춘 채 옆으로 밀기. 0건이면 RadarApp 이 띠를 숨긴다.
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/categories";
@@ -23,16 +24,17 @@ const MS_PER_PX = 22;
 export default function HotTicker({ issues, today, onSelect }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
-  const [flow, setFlow] = useState<{ on: boolean; ms: number }>({ on: false, ms: 0 });
+  // reps: 한 바퀴(띠 폭 이상)를 채우는 데 필요한 글 벌 수. 화면에는 그 두 배를 붙여 반만큼 흘리면 끊김 없이 이어진다
+  const [flow, setFlow] = useState<{ reps: number; ms: number }>({ reps: 1, ms: 20_000 });
 
-  // 글 한 벌의 길이가 띠보다 길 때만 흐르게
   useLayoutEffect(() => {
     const box = boxRef.current;
     const row = rowRef.current;
     if (!box || !row) return;
     const measure = () => {
-      const w = row.scrollWidth;
-      setFlow({ on: issues.length > 0 && w > box.clientWidth, ms: Math.max(12_000, w * MS_PER_PX) });
+      const w = Math.max(1, row.scrollWidth);
+      const reps = Math.max(1, Math.ceil(box.clientWidth / w));
+      setFlow({ reps, ms: Math.max(12_000, reps * w * MS_PER_PX) });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -78,14 +80,18 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
         ) : (
           <div
             key={issues.map((i) => i.id).join(",")}
-            className={`flex h-full w-max items-center ${flow.on ? "kir-ticker-flow" : ""}`}
-            style={flow.on ? { animationDuration: `${flow.ms}ms` } : undefined}
+            className="kir-ticker-flow flex h-full w-max items-center"
+            style={{ animationDuration: `${flow.ms}ms` }}
           >
             <div ref={rowRef} className="flex items-center">
               {items(0)}
             </div>
-            {/* 끊김 없이 이어지도록 같은 글을 한 벌 더 (흐를 때만) */}
-            {flow.on && <div className="flex items-center">{items(1)}</div>}
+            {/* 끊김 없이 이어지도록 같은 글을 (한 바퀴 × 2) 만큼 더 붙임 */}
+            {Array.from({ length: flow.reps * 2 - 1 }, (_, k) => (
+              <div key={k} className="flex items-center">
+                {items(k + 1)}
+              </div>
+            ))}
           </div>
         )}
       </div>

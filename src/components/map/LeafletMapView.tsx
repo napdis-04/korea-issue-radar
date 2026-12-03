@@ -114,7 +114,9 @@ function PanToSelected({ issue, bottomInset = 0, flyRef }: { issue: Issue | unde
   return null;
 }
 
-export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal", region = null, onRegion, bottomInset }: MapViewProps) {
+export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal", region = null, onRegion, bottomInset, fontScale = 1 }: MapViewProps) {
+  // 관제 피드 폭은 글자 크기를 따라 커지므로 오른쪽 비움도 같이
+  const hudSpace = Math.round(20 + 300 * fontScale);
   const selected = issues.find((i) => i.id === selectedId);
   // 휴대폰: 처음에 남한 전체가 화면에 꽉 차게, 확대·축소는 두 손가락으로 (+/- 버튼 숨김)
   const [phone] = useState(() => window.innerWidth < 768);
@@ -156,11 +158,11 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       <AutoResize phone={phone} />
       <CenterHome phone={phone} />
       {/* 네온 지역 색칠: 지역별 이슈 단계로 경계를 채움. 누르면 그 지역 고르기 */}
-      {onRegion && <ChoroplethLayer issues={issues} region={region} onRegion={onRegion} rightInset={phone ? 0 : HUD_SPACE} bottomInset={phone ? halfSheet : 60} />}
+      {onRegion && <ChoroplethLayer issues={issues} region={region} onRegion={onRegion} rightInset={phone ? 0 : hudSpace} bottomInset={phone ? halfSheet : 60} />}
       {/* 대표 마커 압축: 화면에서 가까운 이슈는 대표 1개 + "+N" (겹침 0). 긴급(8.5+)은 항상 대표 */}
       <SpotLayer issues={issues} region={region} selectedId={selectedId} onSelect={onSelect} radius={phone ? 36 : 42} onGroup={setGroup} />
       {/* 주요 이슈 TOP 6 이름표 (전국 화면) */}
-      <CalloutLayer issues={issues} selectedId={selectedId} onSelect={onSelect} phone={phone} rightInset={phone ? 0 : HUD_SPACE} region={region} />
+      <CalloutLayer issues={issues} selectedId={selectedId} onSelect={onSelect} phone={phone} rightInset={phone ? 0 : hudSpace} region={region} fontScale={fontScale} />
       {group && (
         <GroupPanel
           spot={group}

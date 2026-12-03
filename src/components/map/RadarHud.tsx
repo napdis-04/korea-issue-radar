@@ -56,10 +56,10 @@ export default function RadarHud({
       <div ref={ref} className="absolute left-3 top-3 z-[500]">
         <button onClick={() => setOpen(true)} className="kir-hud flex items-center gap-2 rounded-[5px]! py-2 pl-3 pr-3.5" aria-expanded={false} aria-label="실시간 관제 피드 펼치기">
           <LiveDot />
-          <span className="text-[11px] font-bold tracking-[0.16em] text-[#9fd8ff]">LIVE</span>
-          <span className="text-[13px] font-extrabold tabular-nums text-white">{total}</span>
+          <span className="text-[length:calc(11px*var(--mfs,1))] font-bold tracking-[0.16em] text-[#9fd8ff]">LIVE</span>
+          <span className="text-[length:calc(13px*var(--mfs,1))] font-extrabold tabular-nums text-white">{total}</span>
           <span className="h-3 w-px bg-white/20" />
-          <span className={`text-[12px] font-bold tabular-nums ${hot ? "text-[#ff9a6b]" : "text-white/60"}`}>긴급 {hot}</span>
+          <span className={`text-[length:calc(12px*var(--mfs,1))] font-bold tabular-nums ${hot ? "text-[#ff9a6b]" : "text-white/60"}`}>긴급 {hot}</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="text-white/55"><path d="m6 9 6 6 6-6" /></svg>
         </button>
       </div>
@@ -68,15 +68,15 @@ export default function RadarHud({
   return (
     <div
       ref={ref}
-      className={`kir-hud absolute z-[500] ${compact ? "left-3 top-[3.4rem] max-h-[calc(100%-6.5rem)] w-[min(320px,calc(100%-1.5rem))] overflow-y-auto" : "right-3 top-[3.6rem] w-[300px]"}`}
+      className={`kir-hud absolute z-[500] ${compact ? "left-3 top-[5.6rem] max-h-[calc(100%-8.7rem)] w-[min(calc(320px*var(--mfs,1)),calc(100%-1.5rem))] overflow-y-auto" : "right-3 top-[3.6rem] w-[calc(300px*var(--mfs,1))]"}`}
       aria-label="실시간 관제 피드"
     >
       <div className="flex items-center gap-2 px-3.5 pb-2 pt-3">
         <LiveDot />
-        <span className="text-[11px] font-bold tracking-[0.18em] text-[#9fd8ff]">LIVE FEED</span>
+        <span className="text-[length:calc(11px*var(--mfs,1))] font-bold tracking-[0.18em] text-[#9fd8ff]">LIVE FEED</span>
         <button
           onClick={() => setOpen((v) => !v)}
-          className="ml-auto rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold text-white/55 transition hover:bg-white/10 hover:text-white"
+          className="ml-auto rounded-md px-1.5 py-0.5 text-[length:calc(11.5px*var(--mfs,1))] font-semibold text-white/55 transition hover:bg-white/10 hover:text-white"
           aria-expanded={open}
         >
           {open ? "접기" : "펼치기"}
@@ -84,25 +84,25 @@ export default function RadarHud({
       </div>
       <div className="mx-3.5 grid grid-cols-2 gap-2 pb-3">
         <div className="rounded-[3px] border border-white/10 bg-white/[0.04] px-3 py-2">
-          <div className="text-[11px] font-medium text-white/55">진행 중 이슈</div>
-          <div className="mt-0.5 text-[20px] font-extrabold tabular-nums text-white">
+          <div className="text-[length:calc(11px*var(--mfs,1))] font-medium text-white/55">진행 중 이슈</div>
+          <div className="mt-0.5 text-[length:calc(20px*var(--mfs,1))] font-extrabold tabular-nums text-white">
             {total}
-            <span className="ml-0.5 text-[12px] font-semibold text-white/50">건</span>
+            <span className="ml-0.5 text-[length:calc(12px*var(--mfs,1))] font-semibold text-white/50">건</span>
           </div>
         </div>
         <div className={`rounded-[3px] border px-3 py-2 ${hot ? "border-[#ff7a3d]/50 bg-[#ff7a3d]/15" : "border-white/10 bg-white/[0.04]"}`}>
-          <div className="text-[11px] font-medium text-white/55">긴급 8.5+</div>
-          <div className={`mt-0.5 text-[20px] font-extrabold tabular-nums ${hot ? "text-[#ff9a6b]" : "text-white"}`}>
+          <div className="text-[length:calc(11px*var(--mfs,1))] font-medium text-white/55">긴급 8.5+</div>
+          <div className={`mt-0.5 text-[length:calc(20px*var(--mfs,1))] font-extrabold tabular-nums ${hot ? "text-[#ff9a6b]" : "text-white"}`}>
             {hot}
-            <span className="ml-0.5 text-[12px] font-semibold text-white/50">건</span>
+            <span className="ml-0.5 text-[length:calc(12px*var(--mfs,1))] font-semibold text-white/50">건</span>
           </div>
         </div>
       </div>
       {open && (
         <div className="border-t border-white/10 pb-1.5">
-          <div className="px-3.5 pb-1 pt-2.5 text-[11px] font-bold tracking-[0.12em] text-white/45">주요 이슈 TOP 5</div>
+          <div className="px-3.5 pb-1 pt-2.5 text-[length:calc(11px*var(--mfs,1))] font-bold tracking-[0.12em] text-white/45">주요 이슈 TOP 5</div>
           {top.length === 0 ? (
-            <div className="px-3.5 pb-3 pt-1 text-[12.5px] text-white/50">지금 진행 중인 이슈가 없어요.</div>
+            <div className="px-3.5 pb-3 pt-1 text-[length:calc(12.5px*var(--mfs,1))] text-white/50">지금 진행 중인 이슈가 없어요.</div>
           ) : (
             <ol>
               {top.map((i, k) => {
@@ -114,18 +114,18 @@ export default function RadarHud({
                       onClick={() => pick(i)}
                       className={`group flex w-full items-start gap-2.5 px-3.5 py-2 text-left transition hover:bg-white/[0.07] ${selectedId === i.id ? "bg-white/[0.09]" : ""}`}
                     >
-                      <span className="mt-0.5 w-3 shrink-0 text-[11px] font-bold tabular-nums text-white/35">{k + 1}</span>
+                      <span className="mt-0.5 w-3 shrink-0 text-[length:calc(11px*var(--mfs,1))] font-bold tabular-nums text-white/35">{k + 1}</span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded px-1.5 py-[1px] text-[10.5px] font-bold" style={{ color: mark.color, background: `${mark.color}26`, boxShadow: `inset 0 0 0 1px ${mark.color}55` }}>
+                          <span className="inline-flex items-center gap-1 rounded px-1.5 py-[1px] text-[length:calc(10.5px*var(--mfs,1))] font-bold" style={{ color: mark.color, background: `${mark.color}26`, boxShadow: `inset 0 0 0 1px ${mark.color}55` }}>
                             {CATEGORIES[i.category].short}
                           </span>
-                          <span className="truncate text-[11.5px] text-white/50">{i.regionLabel}</span>
+                          <span className="truncate text-[length:calc(11.5px*var(--mfs,1))] text-white/50">{i.regionLabel}</span>
                         </span>
-                        <span className="mt-0.5 block truncate text-[13px] font-semibold text-white/90 group-hover:text-white">{i.title}</span>
+                        <span className="mt-0.5 block truncate text-[length:calc(13px*var(--mfs,1))] font-semibold text-white/90 group-hover:text-white">{i.title}</span>
                       </span>
                       <span
-                        className={`mt-0.5 shrink-0 rounded-[2px] px-1.5 py-0.5 text-[12px] font-extrabold tabular-nums ${hotOne ? "bg-[#ff7a3d] text-white" : "bg-white/10 text-[#9fd8ff]"}`}
+                        className={`mt-0.5 shrink-0 rounded-[2px] px-1.5 py-0.5 text-[length:calc(12px*var(--mfs,1))] font-extrabold tabular-nums ${hotOne ? "bg-[#ff7a3d] text-white" : "bg-white/10 text-[#9fd8ff]"}`}
                       >
                         {i.score.toFixed(1)}
                       </span>

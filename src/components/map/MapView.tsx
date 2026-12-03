@@ -19,6 +19,8 @@ export interface MapViewProps {
   onRegion?: (r: SelectedRegion | null) => void;
   /** 지도 아래쪽이 서랍에 가려진 높이(px, 휴대폰). 고른 핀을 그만큼 위로 올려 보이게 한다 */
   bottomInset?: number;
+  /** 관제 피드·이름표 글자 배율 (MapView 의 글자 크기 설정) */
+  fontScale?: number;
 }
 
 export type Basemap = "normal" | "satellite" | "dark";
@@ -63,6 +65,14 @@ export const BASEMAPS: Record<Basemap, { label: string; layers: BasemapLayer[] }
   },
 };
 const BASEMAP_KEY = "kir:basemap";
+/** 지도 글자 크기 (LIVE FEED·이름표) — 2026-12-03 사용자 요청. 이 브라우저에 기억 */
+const FONT_KEY = "kir:mapfs";
+const FONT_STEPS = [
+  { v: 0.85, label: "작게" },
+  { v: 1, label: "보통" },
+  { v: 1.15, label: "크게" },
+  { v: 1.3, label: "아주 크게" },
+];
 
 /** 지도 (Leaflet + OpenStreetMap/Esri 타일). 카카오맵 경로는 2026-12-02 삭제 — 지역 색칠·레이더 등 새 기능이 Leaflet 전용이라 */
 export default function MapView(props: MapViewProps) {
@@ -83,22 +93,59 @@ export default function MapView(props: MapViewProps) {
       });
     });
   }, []);
+  const [fsStep, setFsStep] = useState(1);
+  useEffect(() => {
+    const raw = window.localStorage.getItem(FONT_KEY);
+    if (raw === null) return; // 처음이면 "보통"
+    const saved = Number(raw);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (Number.isInteger(saved) && saved >= 0 && saved < FONT_STEPS.length) setFsStep(saved);
+  }, []);
+  const changeFs = (d: number) =>
+    setFsStep((s) => {
+      const n = Math.min(FONT_STEPS.length - 1, Math.max(0, s + d));
+      window.localStorage.setItem(FONT_KEY, String(n));
+      return n;
+    });
+  const fontScale = FONT_STEPS[fsStep].v;
   const choose = (b: Basemap) => {
     setBasemap(b);
     window.localStorage.setItem(BASEMAP_KEY, b);
   };
   return (
-    <div className="relative h-full w-full" data-basemap={basemap}>
-      <LeafletMapView {...props} basemap={basemap} />
-      <BasemapSwitch value={basemap} onChange={choose} />
+    <div className="relative h-full w-full" data-basemap={basemap} style={{ "--mfs": fontScale } as React.CSSProperties}>
+      <LeafletMapView {...props} basemap={basemap} fontScale={fontScale} />
+      {/* 오른쪽 위: 글자 크기 · 지도 바탕 (휴대폰은 위아래로) */}
+      <div className="absolute right-3 top-3 z-[500] flex flex-col items-end gap-1.5 sm:flex-row sm:items-center">
+        <FontSizeControl step={fsStep} onChange={changeFs} />
+        <BasemapSwitch value={basemap} onChange={choose} />
+      </div>
       <Legend />
+    </div>
+  );
+}
+
+/** 지도 글자 크기: [가−] 보통 [가+] */
+function FontSizeControl({ step, onChange }: { step: number; onChange: (d: number) => void }) {
+  const btn = "flex h-7 w-7 items-center justify-center rounded-[3px] font-bold text-ink-2 transition hover:bg-panel-2 disabled:opacity-30 disabled:hover:bg-transparent";
+  return (
+    <div className="flex items-center overflow-hidden rounded-[4px] border border-line bg-panel/95 p-0.5 shadow-sm" role="group" aria-label="지도 글자 크기 (관제 피드·이름표)">
+      <button className={`${btn} text-[12px]`} onClick={() => onChange(-1)} disabled={step === 0} aria-label="글자 작게" title="LIVE FEED·지도 이름표 글자 작게">
+        가−
+      </button>
+      <span className="min-w-[3.2rem] px-1 text-center text-[12.5px] font-semibold text-ink tabular-nums" aria-live="polite" title="지도 글자 크기">
+        {FONT_STEPS[step].label}
+      </span>
+      <button className={`${btn} text-[14px]`} onClick={() => onChange(1)} disabled={step === FONT_STEPS.length - 1} aria-label="글자 크게" title="LIVE FEED·지도 이름표 글자 크게">
+        가+
+      </button>
     </div>
   );
 }
 
 function BasemapSwitch({ value, onChange }: { value: Basemap; onChange: (b: Basemap) => void }) {
   return (
-    <div className="absolute right-3 top-3 z-[500] flex overflow-hidden rounded-[4px] border border-line bg-panel/95 p-0.5 shadow-sm" role="group" aria-label="지도 바탕">
+    <div className="flex overflow-hidden rounded-[4px] border border-line bg-panel/95 p-0.5 shadow-sm" role="group" aria-label="지도 바탕">
       {(Object.keys(BASEMAPS) as Basemap[]).map((b) => (
         <button
           key={b}
