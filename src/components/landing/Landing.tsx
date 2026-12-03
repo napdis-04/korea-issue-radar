@@ -71,9 +71,26 @@ function useToday() {
   return briefing;
 }
 
+/** 첫 화면이 한가해지면 지도 화면에 필요한 코드·경계 파일을 미리 받아 둔다 → 시작하기를 누르면 지도가 바로 뜸 (2026-12-03 최적화) */
+function useWarmRadar() {
+  useEffect(() => {
+    const warm = () => {
+      void import("../map/MapView");
+      void fetch("/geo/korea.json").catch(() => {});
+    };
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(warm, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(warm, 2500);
+    return () => clearTimeout(id);
+  }, []);
+}
+
 export default function Landing() {
   const korea = useKoreaPath();
   const briefing = useToday();
+  useWarmRadar();
 
   const real = useMemo(
     // 진행 중 이슈만 (종료·예방·시험 제외) — 지도 화면 관제 피드의 "진행 중 이슈"와 같은 수

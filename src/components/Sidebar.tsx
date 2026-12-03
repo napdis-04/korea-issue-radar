@@ -146,7 +146,7 @@ const SHEET_H: Record<SheetState, string> = {
 };
 
 /** 목록은 처음에 이만큼만 그리고, 끝까지 내리면 이만큼씩 더 (이슈 200건+ 를 한꺼번에 그리면 휴대폰이 무거움) */
-const LIST_STEP = 40;
+const LIST_STEP = 20; // 40 → 20: 첫 화면 글자·글꼴 조각을 덜 받게 (스크롤하면 20개씩 더, 2026-12-03 최적화)
 
 /** 보이는 만큼만 그리기: 목록이 바뀌면 처음으로, 끝의 표시가 보이면 더, 고른 이슈가 뒤쪽이면 거기까지 */
 function useIncremental(issues: Issue[], selectedId: string | null) {
@@ -186,7 +186,7 @@ export default function Sidebar(p: Props) {
     <>
       {/* 휴대폰: 서랍을 끝까지 올리면 뒤를 어둡게 — 누르면 다시 내려 지도로 */}
       {p.mobile && p.sheet === "full" && (
-        <div className="fixed inset-0 z-[999] bg-navy/40 backdrop-blur-[1px] md:hidden" onClick={() => p.onSheet("peek")} aria-hidden />
+        <div className="fixed inset-0 z-[999] bg-navy/40 md:hidden" onClick={() => p.onSheet("peek")} aria-hidden />
       )}
     <aside
       className={`fixed inset-x-0 bottom-0 z-[1000] flex h-(--sheet-h) flex-col overflow-hidden rounded-t-[10px] border border-b-0 border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-6px_rgba(20,30,50,0.28)] [--fs:1] ${

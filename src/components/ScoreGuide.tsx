@@ -56,7 +56,7 @@ export default function ScoreGuide() {
 
       {open && (
         <div
-          className="fixed inset-0 z-[2000] flex items-center justify-center bg-navy/40 p-3 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[2000] flex items-center justify-center bg-navy/45 p-3"
           onClick={() => setOpen(false)}
           role="dialog"
           aria-modal="true"

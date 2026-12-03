@@ -11,7 +11,10 @@ import TopBar from "./TopBar";
 import Sidebar from "./Sidebar";
 import HotTicker from "./map/HotTicker";
 
-const MapView = dynamic(() => import("./map/MapView"), { ssr: false, loading: () => <CanvasLoading /> });
+// 지도 코드(Leaflet)는 화면이 다 준비될 때까지 기다리지 않고 이 파일이 읽히자마자 받기 시작 → 지도가 더 빨리 뜸
+const loadMap = () => import("./map/MapView");
+if (typeof window !== "undefined") void loadMap();
+const MapView = dynamic(loadMap, { ssr: false, loading: () => <CanvasLoading /> });
 const StatsView = dynamic(() => import("./stats/StatsView"), { ssr: false, loading: () => <CanvasLoading /> });
 
 function CanvasLoading() {
