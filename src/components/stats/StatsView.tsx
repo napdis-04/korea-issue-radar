@@ -121,7 +121,17 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
               <Overview rows={rows} days={data.dates.length} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Ranking title="지역별 이슈" note="시·군·구 · 위치가 시·도로 시작하는 이슈" items={countBy(rows, (r) => r.g)} color="var(--color-chart)" />
-                <Ranking title="유형별 이슈" note="재난 종류" items={countBy(rows, (r) => r.k)} color="var(--color-chart-2)" />
+                {/* 대기질 '나쁨'은 날씨 앱 수준의 가벼운 일이라 유형 순위에서는 기준을 높여 '매우나쁨'만 센다 (2026-12-03 사용자 요청). 지도·다른 그래프는 그대로 */}
+                <Ranking
+                  title="유형별 이슈"
+                  note="재난 종류 · 대기질은 '매우나쁨'만"
+                  items={countBy(rows, (r) => (r.p === "airkorea_air" && r.k === "대기질 나쁨" ? null : r.k))}
+                  color="var(--color-chart-2)"
+                  footnote={(() => {
+                    const n = rows.filter((r) => r.p === "airkorea_air" && r.k === "대기질 나쁨").length;
+                    return n ? `대기질 '나쁨' ${fmt(n)}건은 가벼운 일이라 순위에서 뺐어요` : undefined;
+                  })()}
+                />
               </div>
             </div>
             <div className="flex flex-col gap-3 lg:col-span-5">
@@ -247,7 +257,7 @@ function Donut({ parts, total }: { parts: { n: number; color: string; label: str
 }
 
 /** 가로 막대 순위 (상위 15) */
-function Ranking({ title, note, items, color }: { title: string; note: string; items: [string, number][]; color: string }) {
+function Ranking({ title, note, items, color, footnote }: { title: string; note: string; items: [string, number][]; color: string; footnote?: string }) {
   const top = items.slice(0, 15);
   const max = Math.max(1, ...top.map(([, n]) => n));
   return (
@@ -270,6 +280,7 @@ function Ranking({ title, note, items, color }: { title: string; note: string; i
         </ol>
       )}
       {items.length > 15 && <p className="mt-3 text-right text-[12px] text-mute">외 {items.length - 15}곳·종류</p>}
+      {footnote && <p className="mt-2 text-[12px] text-mute">{footnote}</p>}
     </Panel>
   );
 }
