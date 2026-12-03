@@ -9,6 +9,7 @@ import { useIsMobile } from "@/lib/useIsMobile";
 import type { Category, DailyBriefing, MapBounds } from "@/lib/types";
 import TopBar from "./TopBar";
 import Sidebar from "./Sidebar";
+import HotTicker from "./map/HotTicker";
 
 const MapView = dynamic(() => import("./map/MapView"), { ssr: false, loading: () => <CanvasLoading /> });
 const StatsView = dynamic(() => import("./stats/StatsView"), { ssr: false, loading: () => <CanvasLoading /> });
@@ -199,6 +200,12 @@ export default function RadarApp({
 
   const selected = useMemo(() => briefing.issues.find((i) => i.id === selectedId) ?? null, [briefing.issues, selectedId]);
 
+  // 지도 위 긴급 속보 띠: 8.5점 이상만, 최신순 (해제·복구 안내는 빼고). 분류 필터는 지도와 같이 따른다
+  const hotNews = useMemo(
+    () => mapIssues.filter((i) => isHot(i) && !i.resolved && !i.test).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)),
+    [mapIssues],
+  );
+
   const counts = useMemo(() => {
     const located = visibleIssues.filter((i) => i.location);
     return {
@@ -228,7 +235,9 @@ export default function RadarApp({
       />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row md:gap-3 md:p-3 md:pt-0">
         {/* 휴대폰: 지도가 화면을 가득 채우고, 목록은 아래 서랍(Sidebar)으로 */}
-        <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden border-t border-line bg-panel-2 md:rounded-[4px] md:border">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-t border-line bg-panel-2 md:rounded-[4px] md:border">
+          {view === "map" && <HotTicker issues={hotNews} today={briefing.date === dates[0]} onSelect={select} />}
+          <div className="relative min-h-0 flex-1">
           {view === "map" ? (
             <MapView
               issues={mapIssues}
@@ -243,6 +252,7 @@ export default function RadarApp({
             <StatsView activeCats={activeCats} hotOnly={hotOnly} />
           )}
           {freshState !== "idle" && <FreshToast state={freshState} added={freshAdded} />}
+          </div>
         </main>
         {/* 휴대폰: 접힌 서랍 높이만큼 비워 둬서 지도 아래쪽(범례)이 가려지지 않게 */}
         {view === "map" && <div className="h-[calc(var(--sheet-peek)+env(safe-area-inset-bottom))] shrink-0 md:hidden" />}

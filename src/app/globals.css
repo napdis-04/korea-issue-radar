@@ -355,3 +355,12 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
     animation: none;
   }
 }
+
+/* 지도 위 긴급 속보 띠 (map/HotTicker.tsx) — 같은 글 두 벌을 이어 붙여 왼쪽으로 반만큼 흘리면 끊김 없이 반복 */
+.kir-ticker-flow { animation: kir-ticker linear infinite; }
+.kir-ticker:hover .kir-ticker-flow, .kir-ticker:focus-within .kir-ticker-flow { animation-play-state: paused; }
+@keyframes kir-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .kir-ticker-flow { animation: none; }
+  .kir-ticker { overflow-x: auto; }
+}
