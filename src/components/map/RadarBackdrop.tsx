@@ -36,6 +36,9 @@ const SEA_LABELS: { name: string; at: [number, number]; phone?: [number, number]
   { name: "대한해협", at: [34.55, 129.15], size: "sm" },
 ];
 
+/** 독도(서도·동도 사이) — 섬 모양은 public/geo 경계 파일에 (scripts/add-dokdo.mjs) */
+const DOKDO: [number, number] = [37.2415, 131.8665];
+
 let koreaRings: Promise<Ring[]> | null = null;
 const loadKorea = () =>
   (koreaRings ??= fetch("/geo/korea.json")
@@ -155,6 +158,27 @@ export default function RadarBackdrop({ phone }: { phone: boolean }) {
       renderer.remove();
     };
   }, [showDeco, phone, map]);
+
+  // 독도 표시 (2026-12-03): 섬이 아주 작아 전국~도 화면에서는 점으로만 보이므로 위치 점 + "독도" 이름.
+  // 확대 10부터는 섬 모양과 바탕 지도의 지명이 보이므로 숨김
+  const showDokdo = zoom < 10;
+  useEffect(() => {
+    if (!showDokdo) return;
+    if (!map.getPane("kir-deco")) {
+      const pane = map.createPane("kir-deco");
+      pane.style.zIndex = "360";
+      pane.style.pointerEvents = "none";
+    }
+    const mark = L.marker(DOKDO, {
+      pane: "kir-deco",
+      interactive: false,
+      keyboard: false,
+      icon: L.divIcon({ className: "kir-dokdo", html: '<span class="kir-dokdo-dot"></span><span class="kir-dokdo-name">독도</span>', iconSize: [0, 0] }),
+    }).addTo(map);
+    return () => {
+      mark.remove();
+    };
+  }, [showDokdo, map]);
 
   // 스캔 빔: 중심에 놓은 원판이 CSS 로 회전. 크기는 확대 단계마다 바깥 고리에 맞춤
   // (너무 확대하면 원판이 수천 px 이 되어 휴대폰이 무거워지므로 8.5 미만에서만)
