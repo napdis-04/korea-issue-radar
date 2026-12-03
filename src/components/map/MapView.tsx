@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK, pathSvg } from "@/lib/categories";
 import { onThemeChange } from "@/lib/theme";
 import type { SelectedRegion } from "@/lib/regionSelect";
+import { NEON_FILL } from "@/lib/regionStats";
 import type { Issue, MapBounds } from "@/lib/types";
 import LeafletMapView from "./LeafletMapView";
 
@@ -108,16 +109,18 @@ function Legend() {
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex flex-col gap-1.5">
       <div className="pointer-events-auto hidden rounded-lg border border-line bg-panel/95 px-3 py-2 shadow-md backdrop-blur sm:block">
-        {/* 지역 색 단계 (ChoroplethLayer) */}
-        <div className="mb-1.5 flex items-center gap-3 border-b border-line pb-1.5 text-[13px] text-ink-2">
-          <span className="font-semibold text-ink">지역 색</span>
-          {TIERS.map((t) => (
-            <span key={t.label} className="flex items-center gap-1.5">
-              <span className="h-2.5 w-4 rounded-sm" style={{ background: t.color, boxShadow: `0 0 6px ${t.color}` }} />
-              {t.label}
-            </span>
-          ))}
-        </div>
+        {/* 지역 색 단계 (ChoroplethLayer) — 네온 색칠을 끄면 숨김 */}
+        {NEON_FILL && (
+          <div className="mb-1.5 flex items-center gap-3 border-b border-line pb-1.5 text-[13px] text-ink-2">
+            <span className="font-semibold text-ink">지역 색</span>
+            {TIERS.map((t) => (
+              <span key={t.label} className="flex items-center gap-1.5">
+                <span className="h-2.5 w-4 rounded-sm" style={{ background: t.color, boxShadow: `0 0 6px ${t.color}` }} />
+                {t.label}
+              </span>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {CATEGORY_ORDER.map((c) => (
             <span key={c} className="flex items-center gap-1.5 text-[13px] text-ink-2">
@@ -142,15 +145,17 @@ function Legend() {
           </span>
         </div>
       </div>
-      {/* 모바일: 지역 색 단계만 짧게 */}
-      <div className="pointer-events-auto flex w-fit items-center gap-2 rounded-md border border-line bg-panel/95 px-2 py-1 text-[12px] text-ink-2 shadow sm:hidden">
-        {TIERS.map((t) => (
-          <span key={t.label} className="flex items-center gap-1">
-            <span className="h-2 w-3 rounded-sm" style={{ background: t.color }} />
-            {t.short}
-          </span>
-        ))}
-      </div>
+      {/* 모바일: 지역 색 단계만 짧게 (네온 색칠을 끄면 숨김) */}
+      {NEON_FILL && (
+        <div className="pointer-events-auto flex w-fit items-center gap-2 rounded-md border border-line bg-panel/95 px-2 py-1 text-[12px] text-ink-2 shadow sm:hidden">
+          {TIERS.map((t) => (
+            <span key={t.label} className="flex items-center gap-1">
+              <span className="h-2 w-3 rounded-sm" style={{ background: t.color }} />
+              {t.short}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -21,6 +21,10 @@ export interface RegionStat {
 
 export const WARN_THRESHOLD = 7.0;
 
+/** 지역 네온 색칠을 켤지 (2026-12-03 사용자 요청으로 끔). 끄면 모든 지역이 '이슈 없음' 모양(어두운 바탕·옅은 경계)이고
+ *  범례의 '지역 색' 줄도 숨김. 툴팁·누르기·지역 고르기는 그대로. 다시 켜려면 true */
+export const NEON_FILL = false;
+
 export function tierOf(max: number, active: number): Tier {
   if (active === 0) return "none";
   if (max >= HOT_THRESHOLD) return "hot";

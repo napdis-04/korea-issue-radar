@@ -12,7 +12,7 @@
 import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMap, useMapEvents } from "react-leaflet";
-import { regionStats, type RegionStat } from "@/lib/regionStats";
+import { NEON_FILL, regionStats, type RegionStat } from "@/lib/regionStats";
 import { SGG_ZOOM, toSelected, type RegionFeature, type RegionLevel, type SelectedRegion } from "@/lib/regionSelect";
 import type { Issue } from "@/lib/types";
 
@@ -20,7 +20,7 @@ type Collection = { type: "FeatureCollection"; features: RegionFeature[] };
 const geoCache: Partial<Record<RegionLevel, Promise<Collection>>> = {};
 const loadGeo = (level: RegionLevel) => (geoCache[level] ??= fetch(`/geo/${level}.json`).then((r) => r.json() as Promise<Collection>));
 
-const NONE: RegionStat = { count: 0, active: 0, max: 0, avg: 0, tier: "none" };
+const NONE: RegionStat ={ count: 0, active: 0, max: 0, avg: 0, tier: "none" };
 
 /** 진하기: 단계별 기본값 + 같은 화면의 다른 지역과 비교한 이슈 수(많을수록 진하게, 제곱근으로 완만하게) */
 function fillOpacity(s: RegionStat, maxActive: number): number {
@@ -100,6 +100,14 @@ export default function ChoroplethLayer({
       style: (f) => {
         const feature = f as unknown as RegionFeature;
         const s = stats.get(feature.properties.code) ?? NONE;
+        // 2026-12-03 사용자 요청: 네온 색칠 없이 모든 지역을 어두운 바탕 + 옅은 경계로 (단계 색은 툴팁 점에만)
+        if (!NEON_FILL) {
+          return {
+            className: `kir-choro kir-choro-none${dimmed(feature) ? " kir-region-dim" : ""}`,
+            weight: level === "sido" ? 1.3 : 0.9,
+            fillOpacity: 0.08,
+          };
+        }
         return {
           className: `kir-choro kir-choro-${s.tier}${dimmed(feature) ? " kir-region-dim" : ""}`,
           weight: level === "sido" ? (s.tier === "hot" ? 2 : 1.3) : s.tier === "hot" ? 1.6 : 0.9,
