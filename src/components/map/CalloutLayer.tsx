@@ -18,8 +18,18 @@ import type { Issue } from "@/lib/types";
 import { PIN_ZOOM } from "./SpotLayer";
 
 const H = 26;
-/** 글자 폭 대략 (한글 12.5px 굵게 ≈ 12px, 점수 뱃지·여백 포함). s = 글자 크기 배율 (지도 글자 크기 설정) */
-const labelWidth = (text: string, s = 1) => Math.round((46 + [...text].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 12.2 : 6.6), 0)) * s);
+/**
+ * 이름표 폭을 글자에 딱 맞게 (2026-12-03 사용자 요청 "글씨에 칸 딱 맞게").
+ * 실제 글꼴로 글자 폭을 재고(canvas), globals.css .kir-callout-card 의 여백을 더한다:
+ * 테두리 1+1 · 왼쪽 여백 4 · 점수 칸 30×배율 · 사이 7 · 오른쪽 여백 10. s = 글자 크기 배율 (지도 글자 크기 설정)
+ */
+let ctx: CanvasRenderingContext2D | null = null;
+function labelWidth(text: string, s = 1): number {
+  ctx ??= document.createElement("canvas").getContext("2d");
+  if (!ctx) return Math.round((46 + [...text].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 12.2 : 6.6), 0)) * s);
+  ctx.font = `700 ${12.5 * s}px ${getComputedStyle(document.body).fontFamily}`;
+  return Math.ceil(ctx.measureText(text).width + 1 + 4 + 30 * s + 7 + 10 + 1 + 1);
+}
 
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
@@ -78,6 +88,8 @@ export default function CalloutLayer({
   useMapEvents({ moveend: () => setTick((t) => t + 1), resize: () => setTick((t) => t + 1) });
   useEffect(() => {
     map.whenReady(() => setTick((t) => t + 1));
+    // 웹 글꼴(Pretendard)이 늦게 오면 글자 폭이 달라지므로 다 받은 뒤 한 번 더 잼
+    void document.fonts?.ready.then(() => setTick((t) => t + 1));
   }, [map]);
 
   const top = useMemo(() => pickCallouts(issues, phone ? 4 : 6), [issues, phone]);

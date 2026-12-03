@@ -9,7 +9,7 @@ function TierBadge({ score }: { score: number }) {
   const t = tierOf(score);
   return (
     <span
-      className="inline-flex min-w-[52px] items-center justify-center gap-0.5 rounded-md px-2 py-0.5 text-[13px] font-bold tabular-nums ring-1"
+      className="inline-flex min-w-[52px] shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-[2px] px-2 py-0.5 text-[13px] font-bold tabular-nums ring-1"
       style={{ background: t.bg, color: t.fg, boxShadow: `inset 0 0 0 1px ${t.ring}` }}
     >
       {score >= GUIDE_HOT_THRESHOLD && <FlameIcon size={11} />}

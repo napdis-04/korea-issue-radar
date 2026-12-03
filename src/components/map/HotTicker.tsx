@@ -20,7 +20,7 @@ interface Props {
 }
 
 /** 글자 1px 이 지나가는 데 걸리는 시간 — 속도를 글 길이와 상관없이 일정하게 */
-const MS_PER_PX = 10; // 22 는 너무 느리다고 해서 2배 넘게 빠르게 (2026-12-03, 초당 약 100px)
+const MS_PER_PX = 13; // 22 는 느리고 10 은 조금 빠르다고 해서 (2026-12-03, 초당 약 77px)
 
 export default function HotTicker({ issues, today, onSelect }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);

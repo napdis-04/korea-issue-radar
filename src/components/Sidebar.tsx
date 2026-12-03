@@ -326,12 +326,12 @@ function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolea
       } ${i.preventive || i.test ? "opacity-75" : ""}`}
     >
       <div className="flex items-center gap-2 text-[length:calc(12.5px*var(--fs,1))]">
-        <span className="font-semibold tabular-nums text-ink-2">{formatTime(i.publishedAt)}</span>
-        <span className="flex items-center gap-1 font-semibold" style={{ color: meta.color }}>
+        <span className="shrink-0 font-semibold tabular-nums text-ink-2">{formatTime(i.publishedAt)}</span>
+        <span className="flex min-w-0 items-center gap-1 truncate whitespace-nowrap font-semibold" style={{ color: meta.color }}>
           <IssueIcon issue={i} size={12} />
           {meta.label}
         </span>
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ml-auto flex shrink-0 items-center gap-1">
           <LevelBadge issue={i} />
           <ScoreBadge score={i.score} hot={isHot(i)} />
         </span>
@@ -366,7 +366,7 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
   return (
     <section className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain border-t md:max-h-[62%] md:flex-none md:shrink-0 border-line bg-card px-4 pb-4 pt-3 shadow-[0_-6px_16px_-10px_rgba(20,30,50,0.25)]">
       <div className="flex items-center gap-2">
-        <span className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[length:calc(12.5px*var(--fs,1))] font-bold text-white" style={{ background: meta.color }}>
+        <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] px-1.5 py-0.5 text-[length:calc(12.5px*var(--fs,1))] font-bold text-white" style={{ background: meta.color }}>
           <IssueIcon issue={i} size={11} color="#fff" />
           {meta.label}
         </span>

@@ -116,8 +116,8 @@ export default function RadarHud({
                     >
                       <span className="mt-0.5 w-3 shrink-0 text-[length:calc(11px*var(--mfs,1))] font-bold tabular-nums text-white/35">{k + 1}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded px-1.5 py-[1px] text-[length:calc(10.5px*var(--mfs,1))] font-bold" style={{ color: mark.color, background: `${mark.color}26`, boxShadow: `inset 0 0 0 1px ${mark.color}55` }}>
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] px-1.5 py-[1px] text-[length:calc(10.5px*var(--mfs,1))] font-bold" style={{ color: mark.color, background: `${mark.color}26`, boxShadow: `inset 0 0 0 1px ${mark.color}55` }}>
                             {CATEGORIES[i.category].short}
                           </span>
                           <span className="truncate text-[length:calc(11.5px*var(--mfs,1))] text-white/50">{i.regionLabel}</span>
@@ -125,7 +125,7 @@ export default function RadarHud({
                         <span className="mt-0.5 block truncate text-[length:calc(13px*var(--mfs,1))] font-semibold text-white/90 group-hover:text-white">{i.title}</span>
                       </span>
                       <span
-                        className={`mt-0.5 shrink-0 rounded-[2px] px-1.5 py-0.5 text-[length:calc(12px*var(--mfs,1))] font-extrabold tabular-nums ${hotOne ? "bg-[#ff7a3d] text-white" : "bg-white/10 text-[#9fd8ff]"}`}
+                        className={`mt-0.5 shrink-0 whitespace-nowrap rounded-[2px] px-1.5 py-0.5 text-[length:calc(12px*var(--mfs,1))] font-extrabold tabular-nums ${hotOne ? "bg-[#ff7a3d] text-white" : "bg-white/10 text-[#9fd8ff]"}`}
                       >
                         {i.score.toFixed(1)}
                       </span>

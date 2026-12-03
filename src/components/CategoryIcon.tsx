@@ -33,7 +33,7 @@ export function ScoreBadge({ score, hot }: { score: number; hot: boolean }) {
   return (
     <span
       // 계기판 숫자처럼: 상자 없이 고정 폭 숫자 (긴급만 붉은 글자 + 불꽃)
-      className={`inline-flex min-w-[2.6em] items-center justify-end gap-0.5 text-[length:calc(13px*var(--fs,1))] font-bold tabular-nums ${
+      className={`inline-flex min-w-[2.6em] shrink-0 items-center whitespace-nowrap justify-end gap-0.5 text-[length:calc(13px*var(--fs,1))] font-bold tabular-nums ${
         hot ? "text-hot" : "text-ink"
       }`}
     >
@@ -56,5 +56,5 @@ export function LevelBadge({ issue }: { issue: Issue }) {
           : issue.level === "주의보"
             ? "bg-[#b87211]/10 text-warn-ink ring-[#b87211]/30"
             : "text-ink-2 ring-line";
-  return <span className={`rounded-[2px] px-1.5 py-px text-[length:calc(12px*var(--fs,1))] font-semibold ring-1 ring-inset ${tone}`}>{label}</span>;
+  return <span className={`shrink-0 whitespace-nowrap rounded-[2px] px-1.5 py-px text-[length:calc(12px*var(--fs,1))] font-semibold ring-1 ring-inset ${tone}`}>{label}</span>;
 }
