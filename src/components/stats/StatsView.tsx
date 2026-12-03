@@ -54,6 +54,9 @@ const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 const wd = (d: string) => WD[new Date(`${d}T12:00:00Z`).getUTCDay()];
 const fmt = (n: number) => n.toLocaleString("ko-KR");
 
+/** 대기질 '나쁨'(가벼운 단계) — 통계 숫자에서는 빼고 '매우나쁨'만 센다 */
+const isLightAir = (r: StatsRow) => r.p === "airkorea_air" && r.k === "대기질 나쁨";
+
 function countBy<K extends string>(rows: StatsRow[], key: (r: StatsRow) => K | null): [K, number][] {
   const m = new Map<K, number>();
   for (const r of rows) {
@@ -125,17 +128,18 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
         ) : (
           <div className={`grid gap-3 transition-opacity lg:grid-cols-12 ${state === "loading" ? "opacity-50" : ""}`}>
             <div className="flex flex-col gap-3 lg:col-span-7">
-              <Overview rows={rows} days={data.dates.length} />
+              {/* 큰 숫자·분류별·기관별도 대기질 '나쁨'은 빼고 '매우나쁨'만 센다 (2026-12-03 사용자 요청, 유형별 순위와 같은 기준). 지도·일별·시간대·점수는 그대로 */}
+              <Overview rows={rows.filter((r) => !isLightAir(r))} days={data.dates.length} lightAir={rows.filter(isLightAir).length} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Ranking title="지역별 이슈" note="시·군·구 · 위치가 시·도로 시작하는 이슈" items={countBy(rows, (r) => r.g)} color="var(--chart-region)" />
                 {/* 대기질 '나쁨'은 날씨 앱 수준의 가벼운 일이라 유형 순위에서는 기준을 높여 '매우나쁨'만 센다 (2026-12-03 사용자 요청). 지도·다른 그래프는 그대로 */}
                 <Ranking
                   title="유형별 이슈"
                   note="재난 종류 · 대기질은 '매우나쁨'만"
-                  items={countBy(rows, (r) => (r.p === "airkorea_air" && r.k === "대기질 나쁨" ? null : r.k))}
+                  items={countBy(rows, (r) => (isLightAir(r) ? null : r.k))}
                   color="var(--chart-kind)"
                   footnote={(() => {
-                    const n = rows.filter((r) => r.p === "airkorea_air" && r.k === "대기질 나쁨").length;
+                    const n = rows.filter(isLightAir).length;
                     return n ? `대기질 '나쁨' ${fmt(n)}건은 가벼운 일이라 순위에서 뺐어요` : undefined;
                   })()}
                 />
@@ -167,7 +171,7 @@ function Title({ children, note }: { children: React.ReactNode; note?: string })
 }
 
 /** 큰 숫자 · 분류별 막대 · 기관별 도넛 */
-function Overview({ rows, days }: { rows: StatsRow[]; days: number }) {
+function Overview({ rows, days, lightAir }: { rows: StatsRow[]; days: number; lightAir: number }) {
   const total = rows.length;
   const hot = rows.filter((r) => r.v >= HOT_THRESHOLD).length;
   const avg = total ? rows.reduce((s, r) => s + r.v, 0) / total : 0;
@@ -216,6 +220,9 @@ function Overview({ rows, days }: { rows: StatsRow[]; days: number }) {
           </ul>
         </div>
       </div>
+      {lightAir > 0 && (
+        <p className="text-[12px] text-mute sm:col-span-2 xl:col-span-3">{`미세먼지는 '매우나쁨'·주의보만 셈 — 대기질 '나쁨' ${fmt(lightAir)}건은 가벼운 일이라 이 칸의 숫자에서 뺐어요`}</p>
+      )}
     </Panel>
   );
 }
