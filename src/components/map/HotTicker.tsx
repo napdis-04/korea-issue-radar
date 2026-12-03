@@ -19,7 +19,7 @@ interface Props {
 }
 
 /** 글자 1px 이 지나가는 데 걸리는 시간 — 속도를 글 길이와 상관없이 일정하게 */
-const MS_PER_PX = 22;
+const MS_PER_PX = 10; // 22 는 너무 느리다고 해서 2배 넘게 빠르게 (2026-12-03, 초당 약 100px)
 
 export default function HotTicker({ issues, today, onSelect }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -34,7 +34,7 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
     const measure = () => {
       const tw = Math.max(1, row.scrollWidth);
       const bw = box.clientWidth;
-      setFlow({ tw, bw, ms: Math.max(8_000, (tw + bw) * MS_PER_PX) });
+      setFlow({ tw, bw, ms: Math.max(5_000, (tw + bw) * MS_PER_PX) });
     };
     measure();
     const ro = new ResizeObserver(measure);
