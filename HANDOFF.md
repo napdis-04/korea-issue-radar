@@ -541,3 +541,10 @@ npm run dev      # http://localhost:3000
 - 어두운 지도(BASEMAPS.dark, 타일 단계별): ~8 Esri World_Hillshade_Dark(글자 없는 지형, kir-tiles-shade) / 9~11 Esri Canvas/World_Dark_Gray_Base(kir-tiles-darkbase; 8 이하엔 "SOUTH KOREA·Yellow Sea" 영어가 있어 9부터) / 12+ OSM 뒤집기(kir-tiles-dark, 대비 올림 brightness 0.86·contrast 1.3). 한글 이름표는 확대 11.5 미만에서만 (그 위는 OSM 자체 한글).
 - 최적화: 글꼴·타일 서버 preconnect(layout), TileLayer updateWhenZooming=false, 앱 manifest(`app/manifest.ts`, 홈 화면에 추가 시 /radar 로 전체 화면, public/icon-192.png). JS 묶음은 이미 지도·마인드맵 지연 로드라 그대로.
 - 개발 팁: globals.css 를 고쳐도 옛 CSS가 나오면 dev 서버를 끄고 `.next/dev/cache` 삭제 후 다시 켬. 개발 화면에선 `window.__kirMap` 으로 지도 조종(캡처용).
+
+## 56. 지명은 일반 지도 글자 그대로 (2026-12-03, 사용자 요청 — 55번의 한글 이름표·Esri 어두운 바탕은 되돌림)
+- RegionLabelLayer·labels.json·build-labels.mjs 삭제, 어두운 지도의 Esri 지형/짙은 회색 바탕 삭제.
+- "글자만" 층 `.kir-tiles-labels`: 같은 OSM 타일을 grayscale·invert·brightness(1.12)·contrast(3.2) → 땅·바다는 검정, 글자는 흰색, mix-blend-mode: screen 으로 검정은 사라짐. 같은 주소라 다운로드 추가 없음.
+  - 위성: Esri 사진(kir-tiles-sat, 살짝 어둡게) + 글자만 층 → 일반 지도와 같은 한글 지명.
+  - 어두운: 원래 반전 OSM(kir-tiles-dark, 2026-12-02 값) + 글자만 층(opacity 0.85) → 지역 글자만 밝게. brightness 1.3 은 도로까지 하얘져 복잡했음.
+- 55번의 preconnect·updateWhenZooming·manifest 는 그대로.

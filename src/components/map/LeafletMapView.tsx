@@ -11,9 +11,7 @@ import RadarBackdrop from "./RadarBackdrop";
 import CalloutLayer from "./CalloutLayer";
 import ChoroplethLayer from "./ChoroplethLayer";
 import GroupPanel from "./GroupPanel";
-import RadarHud from "./RadarHud";
-import RegionLabelLayer from "./RegionLabelLayer";
-import SpotLayer from "./SpotLayer";
+import RadarHud from "./RadarHud";import SpotLayer from "./SpotLayer";
 
 function BoundsWatcher({ onBounds, onClear }: { onBounds: (b: MapBounds) => void; onClear: () => void }) {
   const map = useMapEvents({
@@ -139,12 +137,10 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       zoomControl={!phone}
       ref={mapRef}
     >
-      {BASEMAPS[basemap].layers.map((l) => (
-        // key 에 바탕 이름을 넣어 바꿀 때 타일 층을 새로 만든다
-        <TileLayer key={`${basemap}-${l.url}`} url={l.url} attribution={l.attribution} className={l.className} minZoom={l.minZoom} maxZoom={l.maxZoom ?? 18} updateWhenZooming={false} />
+      {BASEMAPS[basemap].layers.map((l, i) => (
+        // key 에 바탕 이름을 넣어 바꿀 때 타일 층을 새로 만든다 (같은 주소 층이 두 개일 수 있어 순번도)
+        <TileLayer key={`${basemap}-${i}`} url={l.url} attribution={l.attribution} className={l.className} maxZoom={18} updateWhenZooming={false} />
       ))}
-      {/* 한글 지역 이름 (위성: 영어 지명 대신 / 어두운: 글자 없는 바탕 위에) */}
-      {BASEMAPS[basemap].labels !== undefined && <RegionLabelLayer key={basemap} maxZoom={BASEMAPS[basemap].labels!} />}
       <RadarBackdrop phone={phone} />
       <BoundsWatcher
         onBounds={onBounds}
