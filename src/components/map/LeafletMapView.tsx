@@ -77,7 +77,7 @@ function AutoResize({ phone }: { phone: boolean }) {
     fitMin();
     // 처음 화면만 남한이 꽉 차게 0.25 단위(예: 7.25)로 맞추고, 그 뒤 확대·축소는 정수 단계로.
     // 7.25·8.5 같은 단계에서는 지도 그림(타일)이 1.19배·0.71배로 늘거나 줄어 글자가 번져 보였음 (2026-12-03)
-    map.options.zoomSnap = 1;
+    L.Util.setOptions(map, { zoomSnap: 1 });
     // 개발 화면에서만: 화면 캡처 스크립트가 확대·이동을 조종할 수 있게
     if (process.env.NODE_ENV !== "production") (window as unknown as { __kirMap?: L.Map }).__kirMap = map;
     const ro = new ResizeObserver(() => {
