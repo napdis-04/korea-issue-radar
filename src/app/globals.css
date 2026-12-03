@@ -42,14 +42,6 @@ body {
   --score-3: #e28c45;
   --score-4: #d4613c;
   --score-5: #b8323f;
-  /* 기관별 비율: 자주(로즈) 단계, 건수 많은 순 */
-  --agency-1: #8e2457;
-  --agency-2: #b33a72;
-  --agency-3: #cf5c8e;
-  --agency-4: #e084aa;
-  --agency-5: #eba8c4;
-  --agency-6: #f3c8da;
-  --agency-7: #f9e1eb;
 }
 
 /* 가로로 넘기는 줄(카테고리 버튼 등)에서 스크롤 막대 숨김 */
@@ -96,13 +88,6 @@ html[data-theme="dark"] {
   --score-3: #e2873f;
   --score-4: #db5f3d;
   --score-5: #e0445c;
-  --agency-1: #f0a6c6;
-  --agency-2: #e07aa5;
-  --agency-3: #cc5689;
-  --agency-4: #ad3d70;
-  --agency-5: #8a2d58;
-  --agency-6: #6a2445;
-  --agency-7: #4d1c34;
 }
 
 body {

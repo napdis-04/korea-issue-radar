@@ -18,16 +18,19 @@ const RANGES = [
 /** 출처 → 기관 (사이트 소개의 "기관 7곳") */
 // 색 규칙 (2026-12-03 사용자 요청: 서로 상관없는 그래프가 같은 색이라 헷갈림)
 //  · 분류 색(CATEGORIES)은 "분류"를 뜻할 때만 — 분류별 막대, 일별 쌓은 막대
-//  · 나머지 그래프는 그래프마다 다른 색, 분류 색과도 안 겹치게 (globals.css :root): 기관 도넛 = 자주 단계(--agency-1~7, 건수 많은 순),
+//  · 기관 도넛은 기관이 주로 내는 분류의 색 (아래 AGENCIES)
+//  · 나머지 그래프는 그래프마다 다른 색, 분류 색과도 안 겹치게 (globals.css :root):
 //    지역 순위 = 남색, 유형 순위 = 올리브, 시간대 = 하늘(가장 많은 때 진하게), 점수 분포 = 노랑→진홍 (2026-12-03 다 회색은 싫다고 해서 다시 칠함)
-const AGENCIES: { name: string; providers: Provider[] }[] = [
-  { name: "행정안전부", providers: ["safetydata_sms"] },
-  { name: "기상청", providers: ["kma_warning", "kma_earthquake"] },
-  { name: "에어코리아", providers: ["airkorea_dust", "airkorea_air"] },
-  { name: "한국도로공사", providers: ["ex_incident"] },
-  { name: "국가교통정보센터", providers: ["its_incident"] },
-  { name: "경찰청 UTIC", providers: ["utic_incident"] },
-  { name: "한강홍수통제소", providers: ["hrfco_flood"] },
+// 기관 도넛은 사용자 요청(2026-12-03)으로 처음처럼 그 기관이 주로 내는 분류의 색:
+// 행안부=재난·사고, 기상청=기상, 에어코리아=미세먼지, 도로공사·국가교통정보센터=교통(밝기 차이), UTIC=집회·행사, 홍수통제소=홍수
+const AGENCIES: { name: string; providers: Provider[]; color: string }[] = [
+  { name: "행정안전부", providers: ["safetydata_sms"], color: CATEGORIES.disaster.color },
+  { name: "기상청", providers: ["kma_warning", "kma_earthquake"], color: CATEGORIES.weather.color },
+  { name: "에어코리아", providers: ["airkorea_dust", "airkorea_air"], color: CATEGORIES.dust.color },
+  { name: "한국도로공사", providers: ["ex_incident"], color: CATEGORIES.traffic.color },
+  { name: "국가교통정보센터", providers: ["its_incident"], color: "#3E8FC2" },
+  { name: "경찰청 UTIC", providers: ["utic_incident"], color: CATEGORIES.rally.color },
+  { name: "한강홍수통제소", providers: ["hrfco_flood"], color: CATEGORIES.flood.color },
 ];
 const SOURCE_NAME: Partial<Record<Provider, string>> = {
   safetydata_sms: "재난문자",
@@ -172,8 +175,7 @@ function Overview({ rows, days }: { rows: StatsRow[]; days: number }) {
   const catMax = Math.max(1, ...cats.map(([, n]) => n));
   const agencies = AGENCIES.map((a) => ({ ...a, n: rows.filter((r) => a.providers.includes(r.p)).length }))
     .filter((a) => a.n > 0)
-    .sort((a, b) => b.n - a.n)
-    .map((a, i) => ({ ...a, color: `var(--agency-${i + 1})` }));
+    .sort((a, b) => b.n - a.n);
 
   return (
     <Panel className="grid gap-5 p-4 sm:grid-cols-[auto_1fr] xl:grid-cols-[auto_1fr_auto]">
