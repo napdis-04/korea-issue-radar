@@ -361,7 +361,8 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 .kir-ticker-flow { animation: kir-ticker linear infinite; }
 .kir-ticker:hover .kir-ticker-flow, .kir-ticker:focus-within .kir-ticker-flow { animation-play-state: paused; }
 /* 왼쪽 밖(-글 폭) → 오른쪽 밖(띠 폭): 한 번 지나가면 다시 왼쪽에서 (2026-12-03 사용자 요청) */
-@keyframes kir-ticker { from { transform: translateX(calc(-1 * var(--tw, 100%))); } to { transform: translateX(var(--bw, 100vw)); } }
+/* 같은 목록 여러 벌을 붙여 두고 한 벌 폭만큼만 오른쪽으로 → 처음 자리와 같아 보여 끊김 없이 되풀이 */
+@keyframes kir-ticker { from { transform: translateX(calc(-1 * var(--tw, 50%))); } to { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) {
   .kir-ticker-flow { animation: none; position: static; }
   .kir-ticker { overflow-x: auto; }

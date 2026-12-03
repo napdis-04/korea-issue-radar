@@ -3,7 +3,8 @@
 // 지도 위 "속보" 띠 (2026-12-03 사용자 요청: 뉴스 속보처럼 흘러가는 헤드라인).
 // 아무 뉴스가 아니라 공식 기관 자료로 만든 그날 이슈 중 5.5점 이상을 최신순으로 차례로 (처음엔 8.5+ 만이었다가 허전하다고 해서 넓힘).
 // 8.5점 이상은 붉은 점수, 나머지는 분류 색 점수. 누르면 지도에서 그 이슈를 고른다.
-// 왼쪽 밖에서 들어와 오른쪽 끝으로 다 빠져나가면 다시 왼쪽에서 나오기를 되풀이 (2026-12-03 사용자 요청: 계속 붙여 흘리지 말고 한 번씩).
+// 왼쪽에서 오른쪽으로 끊김·빈칸 없이 계속 이어서 흐름 (2026-12-03 사용자 요청: 한 바퀴 끝나고 여백이 남지 않게).
+// 같은 목록을 띠를 다 채울 만큼 여러 벌 붙여 두고, 한 벌 폭(tw)만큼 움직이면 처음 자리와 똑같아 보여 이음매가 없다.
 // 마우스를 올리면 멈춤, 움직임 줄이기 설정이면 멈춘 채 옆으로 밀기. 0건이면 RadarApp 이 띠를 숨긴다.
 
 import { useLayoutEffect, useRef, useState } from "react";
@@ -24,23 +25,23 @@ const MS_PER_PX = 13; // 22 는 느리고 10 은 조금 빠르다고 해서 (202
 
 export default function HotTicker({ issues, today, onSelect }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const rowRef = useRef<HTMLDivElement>(null);
-  // 글 한 벌의 폭(tw)과 띠 폭(bw): 글이 -tw(왼쪽 밖) → bw(오른쪽 밖)까지 가는 데 (tw + bw) × 속도
-  const [flow, setFlow] = useState({ tw: 0, bw: 0, ms: 20_000 });
+  const setRef = useRef<HTMLDivElement>(null);
+  // 글 한 벌의 폭(tw), 띠를 채우는 데 필요한 벌 수(copies), 한 벌 지나가는 시간(ms)
+  const [flow, setFlow] = useState({ tw: 0, copies: 2, ms: 20_000 });
 
   useLayoutEffect(() => {
     const box = boxRef.current;
-    const row = rowRef.current;
-    if (!box || !row) return;
+    const one = setRef.current;
+    if (!box || !one) return;
     const measure = () => {
-      const tw = Math.max(1, row.scrollWidth);
+      const tw = Math.max(1, one.offsetWidth);
       const bw = box.clientWidth;
-      setFlow({ tw, bw, ms: Math.max(5_000, (tw + bw) * MS_PER_PX) });
+      setFlow({ tw, copies: Math.ceil(bw / tw) + 1, ms: Math.max(3_000, tw * MS_PER_PX) });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(box);
-    ro.observe(row);
+    ro.observe(one);
     return () => ro.disconnect();
   }, [issues]);
 
@@ -80,17 +81,20 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
       </div>
       <div ref={boxRef} className="kir-ticker relative min-w-0 flex-1 overflow-hidden">
         {issues.length === 0 ? (
-          <div ref={rowRef} className="flex h-full items-center px-4 text-[13.5px] text-mute">
+          <div className="flex h-full items-center px-4 text-[13.5px] text-mute">
             {today ? "지금 5.5점 이상 이슈는 없어요" : "이날은 5.5점 이상 이슈가 없었어요"}
           </div>
         ) : (
           <div
             key={issues.map((i) => i.id).join(",")}
-            ref={rowRef}
             className="kir-ticker-flow absolute inset-y-0 left-0 flex w-max items-center"
-            style={{ animationDuration: `${flow.ms}ms`, "--tw": `${flow.tw}px`, "--bw": `${flow.bw}px` } as React.CSSProperties}
+            style={{ animationDuration: `${flow.ms}ms`, "--tw": `${flow.tw}px` } as React.CSSProperties}
           >
-            {items()}
+            {Array.from({ length: flow.copies }, (_, n) => (
+              <div key={n} ref={n === 0 ? setRef : undefined} className="flex h-full shrink-0 items-center" inert={n > 0}>
+                {items()}
+              </div>
+            ))}
           </div>
         )}
       </div>
