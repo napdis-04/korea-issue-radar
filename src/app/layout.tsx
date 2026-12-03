@@ -23,6 +23,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* 저장된 테마를 그리기 전에 적용 (깜빡임 방지) */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* 글꼴·지도 타일 서버에 미리 연결 → 첫 화면 글자·지도가 조금 더 빨리 뜸 (휴대폰 데이터에서 효과 큼) */}
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
+        {/* 타일 그림은 CORS 없이 받으므로 crossOrigin 없이 연결해야 그 연결을 그대로 씀 */}
+        <link rel="preconnect" href="https://server.arcgisonline.com" />
+        <link rel="preconnect" href="https://tile.openstreetmap.org" />
         <link
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"

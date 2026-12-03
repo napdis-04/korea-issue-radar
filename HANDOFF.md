@@ -534,3 +534,10 @@ npm run dev      # http://localhost:3000
 ## 54. 지역 네온 색칠 끄기 (2026-12-03, 사용자 요청 "서울·대전처럼 네온 색이 안 들어가 있는 게 더 좋다")
 - 모든 시·도/시·군·구를 '이슈 없음' 모양(어두운 바탕·옅은 경계)으로. 스위치 `NEON_FILL`(lib/regionStats.ts, 지금 false) — true면 51번의 네온 색칠로 돌아감.
 - 마우스 툴팁(지역명·건수·최고 점수, 단계 색 점)·누르면 그 지역 고르기·고른 지역 외 어둡게는 그대로. 범례의 '지역 색' 줄(PC)·단계 알약(휴대폰)은 숨김.
+
+## 55. 위성 지도 한글 지명 · 어두운 지도 글자 개선 · 최적화 (2026-12-03, 사용자 요청)
+- 한글 지역 이름표 `map/RegionLabelLayer.tsx`: 자리는 public/geo/labels.json (`node scripts/build-labels.mjs` 로 sido/sgg 경계에서 polylabel 계산). 확대 9 미만 시·도, 9 이상 시·군·구. 화면 안의 것만, 겹치면 뺌. 흰 글자+짙은 테두리, 누를 수 없음(kir-labels 칸, zIndex 450).
+- 위성: Esri 영어 지명 층(Reference/World_Boundaries_and_Places) 삭제 → 한글 이름표.
+- 어두운 지도(BASEMAPS.dark, 타일 단계별): ~8 Esri World_Hillshade_Dark(글자 없는 지형, kir-tiles-shade) / 9~11 Esri Canvas/World_Dark_Gray_Base(kir-tiles-darkbase; 8 이하엔 "SOUTH KOREA·Yellow Sea" 영어가 있어 9부터) / 12+ OSM 뒤집기(kir-tiles-dark, 대비 올림 brightness 0.86·contrast 1.3). 한글 이름표는 확대 11.5 미만에서만 (그 위는 OSM 자체 한글).
+- 최적화: 글꼴·타일 서버 preconnect(layout), TileLayer updateWhenZooming=false, 앱 manifest(`app/manifest.ts`, 홈 화면에 추가 시 /radar 로 전체 화면, public/icon-192.png). JS 묶음은 이미 지도·마인드맵 지연 로드라 그대로.
+- 개발 팁: globals.css 를 고쳐도 옛 CSS가 나오면 dev 서버를 끄고 `.next/dev/cache` 삭제 후 다시 켬. 개발 화면에선 `window.__kirMap` 으로 지도 조종(캡처용).

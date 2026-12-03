@@ -25,22 +25,44 @@ export type Basemap = "normal" | "satellite" | "dark";
 
 const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const ESRI = "Tiles &copy; Esri — Esri, Maxar, Earthstar Geographics, GIS User Community";
+// 어두운 지도는 OSM 층도 함께 있어 OSM 출처는 그쪽이 표기 → 여기는 짧게 (휴대폰에서 두 줄이 되지 않게)
+const ESRI_DARK = "&copy; Esri, HERE, Garmin";
 
-/** 지도 바탕 (모두 무료 타일, 출처 표기 포함) */
-export const BASEMAPS: Record<Basemap, { label: string; layers: { url: string; attribution: string; className?: string }[] }> = {
+/** 어두운 지도: 이 확대(타일 단계)부터는 글자 없는 Esri 바탕 대신 OpenStreetMap 을 뒤집은 상세 지도 (동·도로 이름) */
+export const DARK_DETAIL_ZOOM = 12;
+
+export interface BasemapLayer {
+  url: string;
+  attribution: string;
+  className?: string;
+  /** 이 타일 단계 범위에서만 보임 (Leaflet GridLayer min/maxZoom) */
+  minZoom?: number;
+  maxZoom?: number;
+}
+
+/**
+ * 지도 바탕 (모두 무료·무키 타일, 출처 표기 포함).
+ * 지명: Esri 위성 지명 층은 영어뿐이라 빼고, 위성·어두운 지도는 우리 한글 지역 이름표(RegionLabelLayer)를 얹는다.
+ * `labels` = 한글 이름표를 보일 최대 확대 (그 위로는 바탕 지도 자체 글자).
+ */
+export const BASEMAPS: Record<Basemap, { label: string; layers: BasemapLayer[]; labels?: number }> = {
   normal: { label: "일반", layers: [{ url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: OSM, className: "kir-tiles" }] },
   satellite: {
     label: "위성",
-    layers: [
-      { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", attribution: ESRI },
-      // 위성 사진 위에 지명·경계 글자
-      { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", attribution: "" },
-    ],
+    layers: [{ url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", attribution: ESRI }],
+    labels: Infinity,
   },
   dark: {
     label: "어두운",
-    // CARTO 어두운 지도는 2026년부터 키 필요("API KEY REQUIRED") → 일반 지도 색을 뒤집어 어둡게 (한글 지명 유지)
-    layers: [{ url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: OSM, className: "kir-tiles-dark" }],
+    // 전국~시·군 화면: 글자 없는 어두운 바탕 + 또렷한 한글 이름표 (OSM 을 뒤집은 글자는 흐리고 면 이름까지 빽빽했음, 2026-12-03)
+    // 크게 확대하면: OSM 을 뒤집어 어둡게 (한글 동·도로 이름). CARTO 어두운 지도는 2026년부터 키 필요라 못 씀
+    layers: [
+      // 전국 화면(타일 8 이하): 짙은 회색 바탕은 "SOUTH KOREA·Yellow Sea" 영어 글자가 있어 → 글자 없는 어두운 지형 음영
+      { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade_Dark/MapServer/tile/{z}/{y}/{x}", attribution: ESRI_DARK, className: "kir-tiles-shade", maxZoom: 8 },
+      { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attribution: ESRI_DARK, className: "kir-tiles-darkbase", minZoom: 9, maxZoom: DARK_DETAIL_ZOOM - 1 },
+      { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: OSM, className: "kir-tiles-dark", minZoom: DARK_DETAIL_ZOOM },
+    ],
+    labels: DARK_DETAIL_ZOOM - 0.5,
   },
 };
 

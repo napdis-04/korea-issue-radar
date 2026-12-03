@@ -12,6 +12,7 @@ import CalloutLayer from "./CalloutLayer";
 import ChoroplethLayer from "./ChoroplethLayer";
 import GroupPanel from "./GroupPanel";
 import RadarHud from "./RadarHud";
+import RegionLabelLayer from "./RegionLabelLayer";
 import SpotLayer from "./SpotLayer";
 
 function BoundsWatcher({ onBounds, onClear }: { onBounds: (b: MapBounds) => void; onClear: () => void }) {
@@ -76,6 +77,8 @@ function AutoResize({ phone }: { phone: boolean }) {
       if (Number.isFinite(z)) map.setMinZoom(z);
     };
     fitMin();
+    // 개발 화면에서만: 화면 캡처 스크립트가 확대·이동을 조종할 수 있게
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __kirMap?: L.Map }).__kirMap = map;
     const ro = new ResizeObserver(() => {
       map.invalidateSize({ animate: false });
       fitMin();
@@ -138,8 +141,10 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
     >
       {BASEMAPS[basemap].layers.map((l) => (
         // key 에 바탕 이름을 넣어 바꿀 때 타일 층을 새로 만든다
-        <TileLayer key={`${basemap}-${l.url}`} url={l.url} attribution={l.attribution} className={l.className} maxZoom={18} />
+        <TileLayer key={`${basemap}-${l.url}`} url={l.url} attribution={l.attribution} className={l.className} minZoom={l.minZoom} maxZoom={l.maxZoom ?? 18} updateWhenZooming={false} />
       ))}
+      {/* 한글 지역 이름 (위성: 영어 지명 대신 / 어두운: 글자 없는 바탕 위에) */}
+      {BASEMAPS[basemap].labels !== undefined && <RegionLabelLayer key={basemap} maxZoom={BASEMAPS[basemap].labels!} />}
       <RadarBackdrop phone={phone} />
       <BoundsWatcher
         onBounds={onBounds}
