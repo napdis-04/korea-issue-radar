@@ -240,7 +240,7 @@ export default function MindMapView({ briefing, issues, selectedId, onSelect }: 
         <Background color={theme === "dark" ? "#323c4c" : "#c3ccd8"} gap={22} size={1.2} />
         <Controls showInteractive={false} position="bottom-left" />
       </ReactFlow>
-      <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-line bg-panel/95 px-3 py-2 text-[13px] text-ink-2 shadow-md">
+      <div className="pointer-events-none absolute right-3 top-3 rounded-[4px] border border-line bg-panel/95 px-3 py-2 text-[13px] text-ink-2">
         {briefing.relations.length > 0 ? (
           <>
             <div className="flex items-center gap-2">

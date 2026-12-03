@@ -24,7 +24,7 @@ export type MindNode = BriefingNode | CategoryNode | IssueNode;
 
 export function BriefingNodeView({ data }: NodeProps<BriefingNode>) {
   return (
-    <div className="w-[340px] rounded-2xl bg-navy px-5 py-4 text-center text-white shadow-[0_8px_24px_-8px_rgba(31,42,68,0.6)]">
+    <div className="w-[340px] rounded-[4px] border border-navy bg-navy px-5 py-4 text-center text-white">
       <Handles />
       <div className="text-[16px] font-semibold tracking-[0.12em] text-white/60">TODAY&apos;S BRIEFING</div>
       <div className="mt-0.5 text-[23px] font-bold">{formatDateLabel(data.date)} 브리핑</div>
@@ -41,11 +41,11 @@ export function CategoryNodeView({ data }: NodeProps<CategoryNode>) {
   const meta = CATEGORIES[data.category];
   return (
     <div
-      className="flex w-[200px] items-center gap-2 rounded-full border-2 bg-card px-3.5 py-2 shadow-sm transition-opacity"
+      className="flex w-[200px] items-center gap-2 rounded-[3px] border bg-card px-3 py-2 transition-opacity"
       style={{ borderColor: meta.color, opacity: data.dim ? 0.35 : 1 }}
     >
       <Handles />
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={{ background: meta.color }}>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px]" style={{ background: meta.color }}>
         <CategoryIcon category={data.category} size={16} color="#fff" />
       </span>
       <span className="text-[19px] font-bold text-ink">{meta.short}</span>
@@ -61,8 +61,8 @@ export function IssueNodeView({ data }: NodeProps<IssueNode>) {
   const hot = isHot(i);
   return (
     <div
-      className={`w-[290px] cursor-pointer rounded-lg border bg-card px-3 py-2 shadow-sm transition ${
-        data.selected ? "border-focus ring-2 ring-focus" : hot ? "border-hot/50" : "border-line"
+      className={`w-[290px] cursor-pointer rounded-[3px] border bg-card px-3 py-2 transition ${
+        data.selected ? "border-focus ring-1 ring-focus" : hot ? "border-hot/50" : "border-line"
       }`}
       style={{ opacity: data.dim ? 0.3 : 1 }}
     >

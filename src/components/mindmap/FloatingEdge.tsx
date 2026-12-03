@@ -128,7 +128,7 @@ export default function FloatingEdge({ id, source, target, markerEnd, data }: Ed
       {relation && data?.label && (
         <EdgeLabelRenderer>
           <div
-            className={`nodrag nopan pointer-events-none absolute whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[12.5px] font-semibold shadow-sm ${
+            className={`nodrag nopan pointer-events-none absolute whitespace-nowrap rounded-[2px] border px-1.5 py-0.5 text-[12.5px] font-semibold ${
               data.highlight ? "border-hot/40 bg-card text-hot" : "border-line bg-card text-ink-2"
             }`}
             style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, opacity, zIndex: 1000 }}
