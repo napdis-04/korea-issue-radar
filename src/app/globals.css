@@ -19,9 +19,6 @@
   --color-ok-ink: #256d45;
   --color-map-bg: #d6eaf1;
   --color-scroll: #c5cedb;
-  /* 재난 통계 그래프 막대 (stats/StatsView.tsx) */
-  --color-chart: #3567c2;
-  --color-chart-2: #b07f1f;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
 }
 
@@ -33,6 +30,17 @@ body {
 /* 휴대폰 목록 서랍이 접혔을 때 높이 (손잡이 + "실시간 타임라인" 제목 줄만 — 나머지는 지도) */
 :root {
   --sheet-peek: 68px;
+  /* 재난 통계 그래프 (stats/StatsView.tsx) — 분류 색과 겹치지 않는 무채·남색 계열만.
+     @theme 에 두면 Tailwind 가 안 쓰는 이름으로 보고 빼 버려서 여기에 둔다 (다크 값은 아래 html[data-theme="dark"]) */
+  --color-chart: #8593a8;
+  --color-chart-strong: #1f2a44;
+  --agency-1: #1f2a44;
+  --agency-2: #3a4d75;
+  --agency-3: #5a6f99;
+  --agency-4: #7d8fb4;
+  --agency-5: #a1b0cc;
+  --agency-6: #c2cde0;
+  --agency-7: #dbe2ee;
 }
 
 /* 가로로 넘기는 줄(카테고리 버튼 등)에서 스크롤 막대 숨김 */
@@ -70,8 +78,15 @@ html[data-theme="dark"] {
   --color-ok-ink: #6cc792;
   --color-map-bg: #1b222c;
   --color-scroll: #3d4859;
-  --color-chart: #7aa2f0;
-  --color-chart-2: #d9a94a;
+  --color-chart: #6f7d93;
+  --color-chart-strong: #dfe6f2;
+  --agency-1: #e6ecf6;
+  --agency-2: #bfcbe0;
+  --agency-3: #98a9c8;
+  --agency-4: #7487ab;
+  --agency-5: #586a8c;
+  --agency-6: #44536f;
+  --agency-7: #343f55;
 }
 
 body {

@@ -16,14 +16,18 @@ const RANGES = [
 ] as const;
 
 /** 출처 → 기관 (사이트 소개의 "기관 7곳") */
-const AGENCIES: { name: string; providers: Provider[]; color: string }[] = [
-  { name: "행정안전부", providers: ["safetydata_sms"], color: "#C2412D" },
-  { name: "기상청", providers: ["kma_warning", "kma_earthquake"], color: "#5B57B0" },
-  { name: "에어코리아", providers: ["airkorea_dust", "airkorea_air"], color: "#6A7586" },
-  { name: "한국도로공사", providers: ["ex_incident"], color: "#1D78A8" },
-  { name: "국가교통정보센터", providers: ["its_incident"], color: "#3E8FC2" },
-  { name: "경찰청 UTIC", providers: ["utic_incident"], color: "#B87211" },
-  { name: "한강홍수통제소", providers: ["hrfco_flood"], color: "#0E8A8C" },
+// 색 규칙 (2026-12-03 사용자 요청: 서로 상관없는 그래프가 같은 색이라 헷갈림)
+//  · 분류 색(CATEGORIES)은 "분류"를 뜻할 때만 — 분류별 막대, 일별 쌓은 막대
+//  · 기관 도넛은 분류 색과 겹치지 않는 남색 단계(--agency-1~7, 건수 많은 순)
+//  · 순위·시간대·점수 분포는 무채색 막대(--color-chart), 강조는 진한 남색(--color-chart-strong)
+const AGENCIES: { name: string; providers: Provider[] }[] = [
+  { name: "행정안전부", providers: ["safetydata_sms"] },
+  { name: "기상청", providers: ["kma_warning", "kma_earthquake"] },
+  { name: "에어코리아", providers: ["airkorea_dust", "airkorea_air"] },
+  { name: "한국도로공사", providers: ["ex_incident"] },
+  { name: "국가교통정보센터", providers: ["its_incident"] },
+  { name: "경찰청 UTIC", providers: ["utic_incident"] },
+  { name: "한강홍수통제소", providers: ["hrfco_flood"] },
 ];
 const SOURCE_NAME: Partial<Record<Provider, string>> = {
   safetydata_sms: "재난문자",
@@ -120,13 +124,12 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
             <div className="flex flex-col gap-3 lg:col-span-7">
               <Overview rows={rows} days={data.dates.length} />
               <div className="grid gap-3 sm:grid-cols-2">
-                <Ranking title="지역별 이슈" note="시·군·구 · 위치가 시·도로 시작하는 이슈" items={countBy(rows, (r) => r.g)} color="var(--color-chart)" />
+                <Ranking title="지역별 이슈" note="시·군·구 · 위치가 시·도로 시작하는 이슈" items={countBy(rows, (r) => r.g)} />
                 {/* 대기질 '나쁨'은 날씨 앱 수준의 가벼운 일이라 유형 순위에서는 기준을 높여 '매우나쁨'만 센다 (2026-12-03 사용자 요청). 지도·다른 그래프는 그대로 */}
                 <Ranking
                   title="유형별 이슈"
                   note="재난 종류 · 대기질은 '매우나쁨'만"
                   items={countBy(rows, (r) => (r.p === "airkorea_air" && r.k === "대기질 나쁨" ? null : r.k))}
-                  color="var(--color-chart-2)"
                   footnote={(() => {
                     const n = rows.filter((r) => r.p === "airkorea_air" && r.k === "대기질 나쁨").length;
                     return n ? `대기질 '나쁨' ${fmt(n)}건은 가벼운 일이라 순위에서 뺐어요` : undefined;
@@ -166,7 +169,10 @@ function Overview({ rows, days }: { rows: StatsRow[]; days: number }) {
   const avg = total ? rows.reduce((s, r) => s + r.v, 0) / total : 0;
   const cats = CATEGORY_ORDER.map((c) => [c, rows.filter((r) => r.c === c).length] as const);
   const catMax = Math.max(1, ...cats.map(([, n]) => n));
-  const agencies = AGENCIES.map((a) => ({ ...a, n: rows.filter((r) => a.providers.includes(r.p)).length })).filter((a) => a.n > 0);
+  const agencies = AGENCIES.map((a) => ({ ...a, n: rows.filter((r) => a.providers.includes(r.p)).length }))
+    .filter((a) => a.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .map((a, i) => ({ ...a, color: `var(--agency-${i + 1})` }));
 
   return (
     <Panel className="grid gap-5 p-4 sm:grid-cols-[auto_1fr] xl:grid-cols-[auto_1fr_auto]">
@@ -257,7 +263,7 @@ function Donut({ parts, total }: { parts: { n: number; color: string; label: str
 }
 
 /** 가로 막대 순위 (상위 15) */
-function Ranking({ title, note, items, color, footnote }: { title: string; note: string; items: [string, number][]; color: string; footnote?: string }) {
+function Ranking({ title, note, items, footnote }: { title: string; note: string; items: [string, number][]; footnote?: string }) {
   const top = items.slice(0, 15);
   const max = Math.max(1, ...top.map(([, n]) => n));
   return (
@@ -274,7 +280,7 @@ function Ranking({ title, note, items, color, footnote }: { title: string; note:
                 <span className="min-w-0 flex-1 truncate font-medium text-ink">{name}</span>
                 <span className="shrink-0 font-semibold tabular-nums text-ink">{fmt(n)}</span>
               </div>
-              <div className="ml-7 mt-1 h-[5px] rounded-[1px]" style={{ width: `calc((100% - 1.75rem) * ${n / max})`, minWidth: 3, background: color }} />
+              <div className="ml-7 mt-1 h-[5px] rounded-[1px]" style={{ width: `calc((100% - 1.75rem) * ${n / max})`, minWidth: 3, background: "var(--color-chart)" }} />
             </li>
           ))}
         </ol>
@@ -353,7 +359,7 @@ function Daily({ rows, dates, firstSeen }: { rows: StatsRow[]; dates: string[]; 
 function Hourly({ rows }: { rows: StatsRow[] }) {
   const counts = Array.from({ length: 24 }, (_, h) => rows.filter((r) => r.h === h).length);
   const peak = counts.indexOf(Math.max(...counts));
-  const cols = counts.map((n, h) => ({ key: String(h), label: String(h), total: n, color: h === peak && n > 0 ? "var(--color-hot)" : "var(--color-chart)", tip: `${h}시대 ${fmt(n)}건` }));
+  const cols = counts.map((n, h) => ({ key: String(h), label: String(h), total: n, color: h === peak && n > 0 ? "var(--color-chart-strong)" : "var(--color-chart)", tip: `${h}시대 ${fmt(n)}건` }));
   return (
     <Panel className="p-4">
       <Title note={rows.length ? `처음 생긴 시각 기준 · 가장 많은 때 ${peak}시대` : "처음 생긴 시각 기준"}>시간대별 이슈 (0~23시)</Title>
@@ -365,7 +371,7 @@ function Hourly({ rows }: { rows: StatsRow[] }) {
 function Scores({ rows }: { rows: StatsRow[] }) {
   const cols = SCORE_BANDS.map((b, i) => {
     const n = rows.filter((r) => r.v >= b.min && r.v < b.max).length;
-    return { key: b.label, label: b.label, total: n, color: i === SCORE_BANDS.length - 1 ? "var(--color-hot)" : "var(--color-chart-2)", tip: `위험 점수 ${b.label}: ${fmt(n)}건` };
+    return { key: b.label, label: b.label, total: n, color: `color-mix(in srgb, var(--color-chart-strong) ${[30, 45, 60, 80, 100][i]}%, transparent)`, tip: `위험 점수 ${b.label}: ${fmt(n)}건` };
   });
   return (
     <Panel className="p-4">
