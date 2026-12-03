@@ -11,13 +11,14 @@ import TopBar from "./TopBar";
 import Sidebar from "./Sidebar";
 
 const MapView = dynamic(() => import("./map/MapView"), { ssr: false, loading: () => <CanvasLoading /> });
-const MindMapView = dynamic(() => import("./mindmap/MindMapView"), { ssr: false, loading: () => <CanvasLoading /> });
+const StatsView = dynamic(() => import("./stats/StatsView"), { ssr: false, loading: () => <CanvasLoading /> });
 
 function CanvasLoading() {
   return <div className="flex h-full items-center justify-center text-sm text-mute">불러오는 중…</div>;
 }
 
-export type ViewMode = "map" | "mindmap";
+/** 이슈 지도 / 재난 통계 (마인드맵은 2026-12-03 사용자 요청으로 통계로 바꿈) */
+export type ViewMode = "map" | "stats";
 export type SortMode = "time" | "score";
 /** 휴대폰에서 목록 서랍의 높이: 제목만 / 절반 / 거의 전체 */
 export type SheetState = "peek" | "half" | "full";
@@ -163,7 +164,7 @@ export default function RadarApp({
     });
   }, []);
 
-  // 지도에서 누른 지역 (시·도 / 시·군·구). 고르면 지도·목록·마인드맵 모두 그 지역 이슈만
+  // 지도에서 누른 지역 (시·도 / 시·군·구). 고르면 지도·목록 모두 그 지역 이슈만
   const [region, setRegion] = useState<SelectedRegion | null>(null);
   // 지도에서 지역을 누르면: 목록은 그 지역 이슈를 점수순으로, 휴대폰은 서랍을 올려 목록을 보여 준다
   const chooseRegion = useCallback(
@@ -182,7 +183,7 @@ export default function RadarApp({
     () => briefing.issues.filter((i) => (showPreventive || !i.preventive) && activeCats.has(i.category) && (!hotOnly || isHot(i))),
     [briefing.issues, activeCats, hotOnly, showPreventive],
   );
-  // 지역까지 적용 — 목록·마인드맵
+  // 지역까지 적용 — 목록
   const visibleIssues = useMemo(() => (region ? mapIssues.filter((i) => issueInRegion(i, region)) : mapIssues), [mapIssues, region]);
 
   // 피드: 지도 뷰에서는 현재 지도 영역 내 이슈(+위치 없는 이슈)만
@@ -239,12 +240,14 @@ export default function RadarApp({
               bottomInset={mobile && sheet === "half" ? sheetCover() : 0}
             />
           ) : (
-            <MindMapView briefing={briefing} issues={visibleIssues} selectedId={selectedId} onSelect={select} />
+            <StatsView activeCats={activeCats} hotOnly={hotOnly} />
           )}
           {freshState !== "idle" && <FreshToast state={freshState} added={freshAdded} />}
         </main>
         {/* 휴대폰: 접힌 서랍 높이만큼 비워 둬서 지도 아래쪽(범례)이 가려지지 않게 */}
-        <div className="h-[calc(var(--sheet-peek)+env(safe-area-inset-bottom))] shrink-0 md:hidden" />
+        {view === "map" && <div className="h-[calc(var(--sheet-peek)+env(safe-area-inset-bottom))] shrink-0 md:hidden" />}
+        {/* 통계 화면은 넓게 쓰도록 타임라인을 숨김 */}
+        {view === "map" && (
         <Sidebar
           mobile={mobile}
           sheet={sheet}
@@ -264,6 +267,7 @@ export default function RadarApp({
           region={region}
           onClearRegion={() => setRegion(null)}
         />
+        )}
       </div>
     </div>
   );

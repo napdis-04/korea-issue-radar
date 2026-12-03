@@ -96,7 +96,7 @@ export default function TopBar(p: Props) {
 
   return (
     // 휴대폰(md 미만)에서는 order 로 줄을 다시 짠다:
-    //   1줄 — 로고 · 날짜   2줄 — 지도/마인드맵 · 핫이슈 · 테마/점수   3줄 — 카테고리(옆으로 밀기)
+    //   1줄 — 로고 · 날짜   2줄 — 지도/통계 · 핫이슈 · 테마/점수   3줄 — 카테고리(옆으로 밀기)
     <header className="flex flex-wrap items-center gap-x-2 gap-y-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:gap-x-5 md:px-4 md:py-3">
       {/* 로고 */}
       <Link href="/" title="첫 화면으로" className="order-1 flex min-w-0 items-center gap-2 md:order-none md:gap-2.5">
@@ -126,7 +126,7 @@ export default function TopBar(p: Props) {
         {(
           [
             ["map", "이슈 지도", "지도", "M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z M9 4v13 M15 6.5v13"],
-            ["mindmap", "마인드맵", "마인드맵", "M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z M5 4.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M19 4.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M12 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z M6.7 7.6 10 10.5 M17.3 7.6 14 10.5 M12 14.5V18"],
+            ["stats", "재난 통계", "통계", "M4 20h16 M7 16.5V11 M12 16.5V6 M17 16.5v-8"],
           ] as const
         ).map(([v, label, short, d]) => (
           <button
@@ -188,8 +188,8 @@ export default function TopBar(p: Props) {
           <span className="tracking-wide">HOT ISSUE</span> <span className={`hidden text-[12.5px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
         </button>
 
-        {/* 날짜 아카이브 */}
-        <div className="order-2 ml-auto flex shrink-0 items-center rounded-[4px] border border-line bg-panel md:order-none md:ml-0">
+        {/* 날짜 아카이브 (통계 화면은 자기 기간 버튼을 쓰므로 숨김) */}
+        <div className={`order-2 ml-auto shrink-0 items-center rounded-[4px] border border-line bg-panel md:order-none md:ml-0 ${p.view === "stats" ? "hidden" : "flex"}`}>
           <button disabled={!older} onClick={() => older && p.onDate(older)} className="px-2 py-1.5 text-ink-2 disabled:opacity-30" aria-label="이전 날짜">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m15 5-7 7 7 7" /></svg>
           </button>

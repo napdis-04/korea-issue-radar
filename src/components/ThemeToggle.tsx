@@ -2,7 +2,7 @@
 
 import { setTheme, useTheme } from "@/lib/theme";
 
-/** 밝게/어둡게 전환 버튼 (지도·목록·마인드맵·수집 현황 전체에 적용) */
+/** 밝게/어둡게 전환 버튼 (지도·목록·통계·수집 현황 전체에 적용) */
 export default function ThemeToggle() {
   const theme = useTheme();
   const dark = theme === "dark";

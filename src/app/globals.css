@@ -19,8 +19,9 @@
   --color-ok-ink: #256d45;
   --color-map-bg: #d6eaf1;
   --color-scroll: #c5cedb;
-  --color-tree: #b4bfcd;
-  --color-rel: #1f2a44;
+  /* 재난 통계 그래프 막대 (stats/StatsView.tsx) */
+  --color-chart: #3567c2;
+  --color-chart-2: #b07f1f;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
 }
 
@@ -69,8 +70,8 @@ html[data-theme="dark"] {
   --color-ok-ink: #6cc792;
   --color-map-bg: #1b222c;
   --color-scroll: #3d4859;
-  --color-tree: #3e495b;
-  --color-rel: #c4cbd7;
+  --color-chart: #7aa2f0;
+  --color-chart-2: #d9a94a;
 }
 
 body {
@@ -308,10 +309,6 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 /* 지도 위 관제 피드 (map/RadarHud.tsx): 다크 글래스 */
 /* 관제 패널: 흐린 유리(글래스)·큰 둥근 모서리 대신 각진 계기판 패널 (2026-12-03) */
 .kir-hud { background: rgba(10, 16, 27, 0.9); border: 1px solid rgba(140, 190, 255, 0.18); border-radius: 4px; box-shadow: 0 6px 18px rgba(5, 10, 20, 0.3); color: #fff; font-family: var(--font-sans); overflow: hidden; }
-
-/* React Flow */
-.react-flow__attribution { background: transparent !important; }
-.react-flow__controls { box-shadow: none !important; border: 1px solid var(--color-line); border-radius: 4px; overflow: hidden; }
 
 @keyframes kir-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .live-dot { animation: kir-blink 1.6s ease-in-out infinite; }
