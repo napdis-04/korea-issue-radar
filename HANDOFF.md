@@ -549,3 +549,4 @@ npm run dev      # http://localhost:3000
   - 어두운: 원래 반전 OSM(kir-tiles-dark, 2026-12-02 값) + 글자만 층(opacity 0.85) → 지역 글자만 밝게. brightness 1.3 은 도로까지 하얘져 복잡했음.
 - 55번의 preconnect·updateWhenZooming·manifest 는 그대로.
 - (같은 날 추가) 글자가 "색은 보이는데 뭐라고 써 있는지 안 보임" → 글자 뒤 어두운 테두리 층 `.kir-tiles-halo` (원본 OSM 을 grayscale·brightness(.75)·contrast(5)·blur(1.2px), multiply) 를 바탕과 글자만 층 사이에. 글자만 층 brightness 1.25. 위성·어두운 둘 다 3층(바탕·테두리·글자). 구·도 이름처럼 OSM 원래 회색 글자는 조금 덜 밝음.
+- (같은 날 추가) 번짐의 큰 원인: 확대 단계가 7.25·8.5 처럼 소수라 타일이 1.19배·0.71배로 늘거나 줄어 글자가 흐렸음 → 처음 화면 맞춤(0.25 단위) 뒤 `map.options.zoomSnap = 1` (AutoResize). 이후 확대·축소·지역 날아가기는 정수 단계라 타일이 원래 크기로 또렷. 테두리 blur 0.8px.

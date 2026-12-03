@@ -261,7 +261,7 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 .kir-tiles-labels { mix-blend-mode: screen; filter: grayscale(1) invert(1) brightness(1.25) contrast(3.2); }
 /* 글자 뒤 어두운 테두리: 원본 타일을 흑백·강한 대비 → 바탕은 흰색, 글자는 검정. 살짝 번지게(blur) 해서 곱하기(multiply)로 깔면
    흰색은 사라지고 글자 둘레만 어두워짐 → 그 위 흰 글자가 또렷 (2026-12-03 "색은 보이는데 뭐라고 써 있는지 안 보여") */
-.kir-tiles-halo { mix-blend-mode: multiply; filter: grayscale(1) brightness(0.75) contrast(5) blur(1.2px); }
+.kir-tiles-halo { mix-blend-mode: multiply; filter: grayscale(1) brightness(0.75) contrast(5) blur(0.8px); }
 /* 어두운 지도: 아래 반전 지도에 이미 같은 글자가 흐리게 있으니, 겹쳐서 글자만 밝게 */
 .kir-tiles-labels-dark { opacity: 0.85; }
 /* 위성: 흰 지명이 잘 읽히게 사진을 살짝 어둡게 */
