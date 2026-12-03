@@ -39,7 +39,8 @@ export interface BasemapLayer {
  * - 위성: Esri 지명 층은 영어뿐이라 빼고, 같은 OSM 타일을 "글자만" 층(kir-tiles-labels)으로 위성 사진 위에 겹침
  *   (색을 뒤집어 바탕은 검게 → 화면(screen) 섞기로 검정은 사라지고 글자만 밝게 남음)
  * - 어두운: OSM 을 뒤집어 어둡게 + 같은 "글자만" 층을 한 번 더 겹쳐 지역 이름을 밝게
- * 같은 주소의 타일이라 두 번째 층은 브라우저에 받아 둔 그림을 다시 씀 (추가 다운로드 없음).
+ * 글자 뒤 테두리(kir-tiles-halo): 글자만 검게 뽑아 살짝 번지게 한 층을 곱하기(multiply)로 깔아, 흰 글자가 바탕과 섞여 흐려 보이지 않게.
+ * 같은 주소의 타일이라 겹친 층들은 브라우저에 받아 둔 그림을 다시 씀 (추가 다운로드 없음).
  */
 export const BASEMAPS: Record<Basemap, { label: string; layers: BasemapLayer[] }> = {
   normal: { label: "일반", layers: [{ url: OSM_TILES, attribution: OSM, className: "kir-tiles" }] },
@@ -47,6 +48,7 @@ export const BASEMAPS: Record<Basemap, { label: string; layers: BasemapLayer[] }
     label: "위성",
     layers: [
       { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", attribution: ESRI, className: "kir-tiles-sat" },
+      { url: OSM_TILES, attribution: "", className: "kir-tiles-halo" },
       { url: OSM_TILES, attribution: OSM, className: "kir-tiles-labels" },
     ],
   },
@@ -55,6 +57,7 @@ export const BASEMAPS: Record<Basemap, { label: string; layers: BasemapLayer[] }
     // CARTO 어두운 지도는 2026년부터 키 필요("API KEY REQUIRED") → 일반 지도 색을 뒤집어 어둡게 (한글 지명 유지)
     layers: [
       { url: OSM_TILES, attribution: OSM, className: "kir-tiles-dark" },
+      { url: OSM_TILES, attribution: "", className: "kir-tiles-halo" },
       { url: OSM_TILES, attribution: "", className: "kir-tiles-labels kir-tiles-labels-dark" },
     ],
   },
