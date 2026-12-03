@@ -6,7 +6,7 @@ import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
 import { formatDateLabel, formatTime } from "@/lib/format";
 import { SOURCES } from "@/lib/sources";
 import type { Category, CollectedAt } from "@/lib/types";
-import { CategoryIcon, FlameIcon } from "./CategoryIcon";
+import { FlameIcon } from "./CategoryIcon";
 import ScoreGuide from "./ScoreGuide";
 import ThemeToggle from "./ThemeToggle";
 import type { ViewMode } from "./RadarApp";
@@ -100,7 +100,7 @@ export default function TopBar(p: Props) {
     <header className="flex flex-wrap items-center gap-x-2 gap-y-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:gap-x-5 md:px-4 md:py-3">
       {/* 로고 */}
       <Link href="/" title="첫 화면으로" className="order-1 flex min-w-0 items-center gap-2 md:order-none md:gap-2.5">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] bg-navy">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
             <circle cx="12" cy="12" r="8.5" opacity=".45" />
             <circle cx="12" cy="12" r="4.5" opacity=".75" />
@@ -122,7 +122,7 @@ export default function TopBar(p: Props) {
       <div className="order-3 h-0 basis-full md:hidden" aria-hidden />
 
       {/* 뷰 전환 */}
-      <div className="order-4 flex rounded-lg border border-line bg-panel p-0.5 shadow-sm md:order-none">
+      <div className="order-4 flex rounded-[4px] border border-line bg-panel p-0.5 md:order-none">
         {(
           [
             ["map", "이슈 지도", "지도", "M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z M9 4v13 M15 6.5v13"],
@@ -132,8 +132,8 @@ export default function TopBar(p: Props) {
           <button
             key={v}
             onClick={() => p.onView(v)}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[14px] md:px-3 font-semibold transition md:text-[14.5px] ${
-              p.view === v ? "bg-navy text-white shadow-sm" : "text-ink-2 hover:bg-panel-2"
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-[3px] px-2.5 py-1.5 text-[14px] md:px-3 font-semibold transition md:text-[14.5px] ${
+              p.view === v ? "bg-navy text-white" : "text-ink-2 hover:bg-panel-2"
             }`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -143,24 +143,31 @@ export default function TopBar(p: Props) {
         ))}
       </div>
 
-      {/* 카테고리 필터 */}
-      <div className="no-scrollbar order-last -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-1.5 overflow-x-auto px-3 md:-mx-1 md:w-full md:px-1 lg:order-none lg:mx-0 lg:w-auto lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0">
-        {CATEGORY_ORDER.map((c) => {
-          const on = p.activeCats.has(c);
-          return (
-            <button
-              key={c}
-              onClick={() => p.onToggleCat(c)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13.5px] font-medium transition ${
-                on ? "border-line bg-panel text-ink shadow-sm" : "border-transparent bg-transparent text-mute/70 line-through"
-              }`}
-              title={CATEGORIES[c].label}
-            >
-              <CategoryIcon category={c} size={12} color={on ? undefined : "#98a2b3"} />
-              {CATEGORIES[c].short}
-            </button>
-          );
-        })}
+      {/* 카테고리 필터 — 알약 모양 대신 하나로 이어진 계기판식 필터 줄 (2026-12-03 사용자 요청: 둥근 알약은 'AI 티') */}
+      <div className="no-scrollbar order-last -mx-3 w-[calc(100%+1.5rem)] overflow-x-auto px-3 md:-mx-1 md:w-full md:px-1 lg:order-none lg:mx-0 lg:w-auto lg:overflow-visible lg:px-0">
+        <div className="flex w-max items-stretch divide-x divide-line rounded-[4px] border border-line bg-panel">
+          {CATEGORY_ORDER.map((c) => {
+            const on = p.activeCats.has(c);
+            return (
+              <button
+                key={c}
+                onClick={() => p.onToggleCat(c)}
+                aria-pressed={on}
+                className={`flex shrink-0 items-center gap-1.5 px-2.5 py-[5px] text-[13.5px] transition-colors ${
+                  on ? "font-semibold text-ink hover:bg-panel-2" : "font-medium text-mute/60 hover:bg-panel-2 hover:text-mute"
+                }`}
+                title={`${CATEGORIES[c].label} ${on ? "숨기기" : "보기"}`}
+              >
+                {/* 켜짐 = 분류색으로 채운 작은 사각형, 꺼짐 = 빈 사각형 */}
+                <span
+                  className="h-2 w-2 shrink-0 rounded-[1px] border"
+                  style={on ? { background: CATEGORIES[c].color, borderColor: CATEGORIES[c].color } : { borderColor: "currentColor" }}
+                />
+                {CATEGORIES[c].short}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* 휴대폰에서는 contents 로 풀어서 각 버튼이 위 order 에 따라 줄을 찾아간다 */}
@@ -172,7 +179,7 @@ export default function TopBar(p: Props) {
         {/* 핫이슈 토글 */}
         <button
           onClick={() => p.onHotOnly(!p.hotOnly)}
-          className={`order-5 flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[13.5px] md:px-3 font-semibold shadow-sm transition md:order-none md:gap-2 md:text-[14.5px] ${
+          className={`order-5 flex items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 py-1.5 text-[13.5px] md:px-3 font-semibold transition md:order-none md:gap-2 md:text-[14.5px] ${
             p.hotOnly ? "border-hot bg-hot text-white" : "border-line bg-panel text-ink-2 hover:border-hot/50"
           }`}
           aria-pressed={p.hotOnly}
@@ -182,7 +189,7 @@ export default function TopBar(p: Props) {
         </button>
 
         {/* 날짜 아카이브 */}
-        <div className="order-2 ml-auto flex shrink-0 items-center rounded-lg border border-line bg-panel shadow-sm md:order-none md:ml-0">
+        <div className="order-2 ml-auto flex shrink-0 items-center rounded-[4px] border border-line bg-panel md:order-none md:ml-0">
           <button disabled={!older} onClick={() => older && p.onDate(older)} className="px-2 py-1.5 text-ink-2 disabled:opacity-30" aria-label="이전 날짜">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m15 5-7 7 7 7" /></svg>
           </button>

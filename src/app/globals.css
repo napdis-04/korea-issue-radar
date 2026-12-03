@@ -161,7 +161,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .kir-pin[data-hot="true"] .kir-pulse { animation: none; opacity: 0.35; transform: scale(1.6); } }
 
 /* 거점 목록 패널 (map/GroupPanel.tsx): +N 대표 마커를 누르면 묶인 이슈를 점수순으로. 바탕은 .kir-hud */
-.kir-group-close { margin-left: 6px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; color: rgba(255, 255, 255, 0.55); background: none; border: 0; cursor: pointer; }
+.kir-group-close { margin-left: 6px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 3px; color: rgba(255, 255, 255, 0.55); background: none; border: 0; cursor: pointer; }
 .kir-group-close:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
 .kir-group-head { display: flex; align-items: center; gap: 7px; padding: 9px 8px 9px 14px; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.8); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .kir-group-head b { color: #fff; font-weight: 800; margin: 0 -3px; }
@@ -171,7 +171,7 @@ body {
 .kir-group-item { display: flex; width: 100%; align-items: flex-start; gap: 10px; padding: 8px 14px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; transition: background 0.12s; }
 .kir-group-item:hover { background: rgba(255, 255, 255, 0.07); }
 .kir-group-item.is-selected { background: rgba(56, 189, 248, 0.12); }
-.kir-group-score { flex: none; margin-top: 1px; min-width: 32px; padding: 2px 0; border-radius: 6px; text-align: center; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; color: #9fd8ff; background: rgba(255, 255, 255, 0.08); }
+.kir-group-score { flex: none; margin-top: 1px; min-width: 32px; padding: 2px 0; border-radius: 2px; text-align: center; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; color: #9fd8ff; background: rgba(255, 255, 255, 0.08); }
 .kir-group-score.is-hot { color: #fff; background: #ff4d3d; box-shadow: 0 0 10px rgba(255, 60, 40, 0.6); }
 .kir-group-body { min-width: 0; flex: 1; }
 .kir-group-meta { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: rgba(255, 255, 255, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -225,9 +225,9 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 .kir-callout[data-hot="true"] .kir-callout-pulse { border: 2px solid rgba(255, 77, 61, 0.9); box-shadow: 0 0 10px rgba(255, 60, 40, 0.7); animation: kir-callout-ripple 2s cubic-bezier(0.2, 0.6, 0.35, 1) infinite; }
 @keyframes kir-callout-ripple { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(4.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .kir-callout[data-hot="true"] .kir-callout-pulse { animation: none; opacity: 0.4; transform: scale(2); } }
-.kir-callout-card { position: absolute; display: flex; align-items: center; gap: 7px; padding: 0 10px 0 4px; border-radius: 8px; white-space: nowrap; background: rgba(12, 18, 30, 0.78); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid color-mix(in srgb, var(--c) 55%, rgba(255, 255, 255, 0.15)); box-shadow: 0 4px 14px rgba(5, 10, 20, 0.45), 0 0 10px color-mix(in srgb, var(--c) 25%, transparent); color: #fff; font: 700 12.5px/1 var(--font-sans); transition: transform 0.15s ease, border-color 0.15s ease; }
+.kir-callout-card { position: absolute; display: flex; align-items: center; gap: 7px; padding: 0 10px 0 4px; border-radius: 4px; white-space: nowrap; background: rgba(12, 18, 30, 0.78); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid color-mix(in srgb, var(--c) 55%, rgba(255, 255, 255, 0.15)); box-shadow: 0 4px 14px rgba(5, 10, 20, 0.45), 0 0 10px color-mix(in srgb, var(--c) 25%, transparent); color: #fff; font: 700 12.5px/1 var(--font-sans); transition: transform 0.15s ease, border-color 0.15s ease; }
 .kir-callout:hover .kir-callout-card { transform: translateY(-1px); border-color: var(--c); }
-.kir-callout-score { flex: none; min-width: 30px; padding: 3px 0; border-radius: 5px; text-align: center; font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: #0a0f19; background: var(--c); }
+.kir-callout-score { flex: none; min-width: 30px; padding: 3px 0; border-radius: 2px; text-align: center; font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: #0a0f19; background: var(--c); }
 .kir-callout-text { overflow: hidden; text-overflow: ellipsis; }
 .kir-callout[data-hot="true"] .kir-callout-card { background: rgba(60, 8, 14, 0.82); box-shadow: 0 4px 14px rgba(5, 10, 20, 0.45), 0 0 14px rgba(255, 45, 85, 0.55); }
 .kir-callout[data-hot="true"] .kir-callout-score { color: #fff; }
@@ -284,7 +284,8 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 @keyframes kir-sweep { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .kir-sweep-beam { animation: none; opacity: 0.5; } }
 /* 지도 위 관제 피드 (map/RadarHud.tsx): 다크 글래스 */
-.kir-hud { background: rgba(12, 18, 30, 0.66); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid rgba(140, 190, 255, 0.2); border-radius: 14px; box-shadow: 0 10px 30px rgba(5, 10, 20, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05); color: #fff; font-family: var(--font-sans); overflow: hidden; }
+/* 관제 패널: 흐린 유리(글래스)·큰 둥근 모서리 대신 각진 계기판 패널 (2026-12-03) */
+.kir-hud { background: rgba(10, 16, 27, 0.9); border: 1px solid rgba(140, 190, 255, 0.18); border-radius: 4px; box-shadow: 0 6px 18px rgba(5, 10, 20, 0.3); color: #fff; font-family: var(--font-sans); overflow: hidden; }
 
 /* React Flow */
 .react-flow__attribution { background: transparent !important; }

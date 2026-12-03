@@ -54,7 +54,7 @@ export default function RadarHud({
   if (compact && !open)
     return (
       <div ref={ref} className="absolute left-3 top-3 z-[500]">
-        <button onClick={() => setOpen(true)} className="kir-hud flex items-center gap-2 rounded-full! py-2 pl-3 pr-3.5" aria-expanded={false} aria-label="실시간 관제 피드 펼치기">
+        <button onClick={() => setOpen(true)} className="kir-hud flex items-center gap-2 rounded-[5px]! py-2 pl-3 pr-3.5" aria-expanded={false} aria-label="실시간 관제 피드 펼치기">
           <LiveDot />
           <span className="text-[11px] font-bold tracking-[0.16em] text-[#9fd8ff]">LIVE</span>
           <span className="text-[13px] font-extrabold tabular-nums text-white">{total}</span>
@@ -83,14 +83,14 @@ export default function RadarHud({
         </button>
       </div>
       <div className="mx-3.5 grid grid-cols-2 gap-2 pb-3">
-        <div className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
+        <div className="rounded-[3px] border border-white/10 bg-white/[0.04] px-3 py-2">
           <div className="text-[11px] font-medium text-white/55">진행 중 이슈</div>
           <div className="mt-0.5 text-[20px] font-extrabold tabular-nums text-white">
             {total}
             <span className="ml-0.5 text-[12px] font-semibold text-white/50">건</span>
           </div>
         </div>
-        <div className={`rounded-lg border px-3 py-2 ${hot ? "border-[#ff7a3d]/50 bg-[#ff7a3d]/15" : "border-white/10 bg-white/[0.04]"}`}>
+        <div className={`rounded-[3px] border px-3 py-2 ${hot ? "border-[#ff7a3d]/50 bg-[#ff7a3d]/15" : "border-white/10 bg-white/[0.04]"}`}>
           <div className="text-[11px] font-medium text-white/55">긴급 8.5+</div>
           <div className={`mt-0.5 text-[20px] font-extrabold tabular-nums ${hot ? "text-[#ff9a6b]" : "text-white"}`}>
             {hot}
@@ -125,7 +125,7 @@ export default function RadarHud({
                         <span className="mt-0.5 block truncate text-[13px] font-semibold text-white/90 group-hover:text-white">{i.title}</span>
                       </span>
                       <span
-                        className={`mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-extrabold tabular-nums ${hotOne ? "bg-[#ff7a3d] text-white" : "bg-white/10 text-[#9fd8ff]"}`}
+                        className={`mt-0.5 shrink-0 rounded-[2px] px-1.5 py-0.5 text-[12px] font-extrabold tabular-nums ${hotOne ? "bg-[#ff7a3d] text-white" : "bg-white/10 text-[#9fd8ff]"}`}
                       >
                         {i.score.toFixed(1)}
                       </span>

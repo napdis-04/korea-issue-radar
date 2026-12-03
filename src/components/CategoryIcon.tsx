@@ -32,8 +32,9 @@ export function FlameIcon({ size = 14, className }: { size?: number; className?:
 export function ScoreBadge({ score, hot }: { score: number; hot: boolean }) {
   return (
     <span
-      className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[length:calc(12.5px*var(--fs,1))] font-bold tabular-nums ${
-        hot ? "bg-hot/10 text-hot ring-1 ring-hot/25" : "bg-navy/[0.06] text-ink-2 ring-1 ring-line"
+      // 계기판 숫자처럼: 상자 없이 고정 폭 숫자 (긴급만 붉은 글자 + 불꽃)
+      className={`inline-flex min-w-[2.6em] items-center justify-end gap-0.5 text-[length:calc(13px*var(--fs,1))] font-bold tabular-nums ${
+        hot ? "text-hot" : "text-ink"
       }`}
     >
       {hot && <FlameIcon size={10} />}
@@ -47,13 +48,13 @@ export function LevelBadge({ issue }: { issue: Issue }) {
   const label = issue.test ? "시험" : issue.preventive ? "홍보" : issue.resolved && issue.level !== "해제" ? `${issue.level}·해제` : issue.level;
   const tone =
     issue.test || issue.preventive || issue.resolved
-      ? "bg-panel-2 text-mute ring-line-soft"
+      ? "text-mute ring-line-soft"
       : issue.level === "위급재난"
         ? "bg-hot text-white ring-hot"
         : issue.level === "긴급재난" || issue.level === "경보"
           ? "bg-hot/10 text-hot ring-hot/30"
           : issue.level === "주의보"
             ? "bg-[#b87211]/10 text-warn-ink ring-[#b87211]/30"
-            : "bg-navy/[0.05] text-ink-2 ring-line";
-  return <span className={`rounded px-1.5 py-0.5 text-[length:calc(12px*var(--fs,1))] font-bold ring-1 ${tone}`}>{label}</span>;
+            : "text-ink-2 ring-line";
+  return <span className={`rounded-[2px] px-1.5 py-px text-[length:calc(12px*var(--fs,1))] font-semibold ring-1 ring-inset ${tone}`}>{label}</span>;
 }

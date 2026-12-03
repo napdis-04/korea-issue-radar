@@ -101,13 +101,13 @@ export default function MapView(props: MapViewProps) {
 
 function BasemapSwitch({ value, onChange }: { value: Basemap; onChange: (b: Basemap) => void }) {
   return (
-    <div className="absolute right-3 top-3 z-[500] flex overflow-hidden rounded-lg border border-line bg-panel/95 p-0.5 shadow-md backdrop-blur" role="group" aria-label="지도 바탕">
+    <div className="absolute right-3 top-3 z-[500] flex overflow-hidden rounded-[4px] border border-line bg-panel/95 p-0.5 shadow-sm" role="group" aria-label="지도 바탕">
       {(Object.keys(BASEMAPS) as Basemap[]).map((b) => (
         <button
           key={b}
           onClick={() => onChange(b)}
           aria-pressed={value === b}
-          className={`rounded-md px-2.5 py-1 text-[13px] font-semibold transition ${value === b ? "bg-navy text-white" : "text-ink-2 hover:bg-panel-2"}`}
+          className={`rounded-[3px] px-2.5 py-1 text-[13px] font-semibold transition ${value === b ? "bg-navy text-white" : "text-ink-2 hover:bg-panel-2"}`}
         >
           {BASEMAPS[b].label}
         </button>
@@ -126,7 +126,7 @@ const TIERS = [
 function Legend() {
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex flex-col gap-1.5">
-      <div className="pointer-events-auto hidden rounded-lg border border-line bg-panel/95 px-3 py-2 shadow-md backdrop-blur sm:block">
+      <div className="pointer-events-auto hidden rounded-[4px] border border-line bg-panel/95 px-3 py-2 shadow-sm sm:block">
         {/* 지역 색 단계 (ChoroplethLayer) — 네온 색칠을 끄면 숨김 */}
         {NEON_FILL && (
           <div className="mb-1.5 flex items-center gap-3 border-b border-line pb-1.5 text-[13px] text-ink-2">
@@ -142,7 +142,7 @@ function Legend() {
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {CATEGORY_ORDER.map((c) => (
             <span key={c} className="flex items-center gap-1.5 text-[13px] text-ink-2">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORIES[c].color }} />
+              <span className="h-2 w-2 rounded-[1px]" style={{ background: CATEGORIES[c].color }} />
               {CATEGORIES[c].short}
             </span>
           ))}

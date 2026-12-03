@@ -189,9 +189,9 @@ export default function Sidebar(p: Props) {
         <div className="fixed inset-0 z-[999] bg-navy/40 backdrop-blur-[1px] md:hidden" onClick={() => p.onSheet("peek")} aria-hidden />
       )}
     <aside
-      className={`fixed inset-x-0 bottom-0 z-[1000] flex h-(--sheet-h) flex-col overflow-hidden rounded-t-2xl border border-b-0 border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-6px_rgba(20,30,50,0.28)] [--fs:1] ${
+      className={`fixed inset-x-0 bottom-0 z-[1000] flex h-(--sheet-h) flex-col overflow-hidden rounded-t-[10px] border border-b-0 border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-6px_rgba(20,30,50,0.28)] [--fs:1] ${
         dragH === null ? "transition-[height] duration-300 ease-out" : ""
-      } md:relative md:inset-auto md:z-auto md:h-auto md:w-(--sbw) md:shrink-0 md:rounded-xl md:border-b md:pb-0 md:shadow-sm md:transition-none md:[--fs:var(--fsd)]`}
+      } md:relative md:inset-auto md:z-auto md:h-auto md:w-(--sbw) md:shrink-0 md:rounded-[6px] md:border-b md:pb-0 md:shadow-none md:transition-none md:[--fs:var(--fsd)]`}
       style={{ "--sbw": `${width}px`, "--fsd": (width / BASE_W).toFixed(3), "--sheet-h": sheetH } as React.CSSProperties}
       aria-label="이슈 목록"
     >
@@ -217,7 +217,7 @@ export default function Sidebar(p: Props) {
           <h2 className="text-[length:calc(15.5px*var(--fs,1))] font-bold text-ink">
             실시간 타임라인 <span className="ml-1 font-semibold text-mute tabular-nums">{p.issues.length}</span>
           </h2>
-          <div className="flex rounded-md bg-panel-2 p-0.5 ring-1 ring-line-soft">
+          <div className="flex rounded-[4px] border border-line bg-panel-2 p-0.5">
             {(
               [
                 ["time", "시간순"],
@@ -227,7 +227,7 @@ export default function Sidebar(p: Props) {
               <button
                 key={s}
                 onClick={() => p.onSort(s)}
-                className={`rounded px-2.5 py-1 text-[length:calc(13.5px*var(--fs,1))] font-semibold ${p.sort === s ? "bg-panel text-ink shadow-sm" : "text-mute"}`}
+                className={`rounded-[3px] px-2.5 py-1 text-[length:calc(13.5px*var(--fs,1))] font-semibold ${p.sort === s ? "bg-panel text-ink ring-1 ring-line" : "text-mute hover:text-ink-2"}`}
               >
                 {label}
               </button>
@@ -235,7 +235,7 @@ export default function Sidebar(p: Props) {
           </div>
         </div>
         {p.region ? (
-          <div className="mt-2 flex items-center gap-2 rounded-md bg-accent/10 px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] ring-1 ring-accent/30">
+          <div className="mt-2 flex items-center gap-2 rounded-[4px] bg-accent/10 px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] ring-1 ring-accent/30">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="shrink-0 text-accent" aria-hidden>
               <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
             </svg>
@@ -249,7 +249,7 @@ export default function Sidebar(p: Props) {
         ) : (
           <p className={`mt-1.5 truncate text-[length:calc(13.5px*var(--fs,1))] leading-snug text-mute md:whitespace-normal ${p.sheet === "peek" ? "max-md:invisible" : ""}`}>{p.briefing.headline}</p>
         )}
-        <div className={`mt-2.5 space-y-1 rounded-md bg-panel-2 ${p.selected ? "max-md:hidden" : ""} px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft`}>
+        <div className={`mt-2.5 space-y-1 rounded-[4px] bg-panel-2 ${p.selected ? "max-md:hidden" : ""} px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft`}>
           {p.view === "map" && (
             <div className="flex items-center justify-between">
               <span>
@@ -271,7 +271,7 @@ export default function Sidebar(p: Props) {
       </div>
 
       {/* 피드 */}
-      <div ref={listRef} className={`thin-scroll min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 ${p.selected ? "max-md:hidden" : ""}`}>
+      <div ref={listRef} className={`thin-scroll min-h-0 flex-1 divide-y divide-line-soft overflow-y-auto overscroll-contain ${p.selected ? "max-md:hidden" : ""}`}>
         {p.issues.length === 0 && (
           <div className="py-12 text-center text-[length:calc(14.5px*var(--fs,1))] text-mute">조건에 맞는 이슈가 없습니다.</div>
         )}
@@ -320,21 +320,23 @@ function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolea
     <button
       data-issue={i.id}
       onClick={onClick}
-      className={`group relative block w-full overflow-hidden rounded-lg border bg-card/70 py-2.5 pl-4 pr-3 text-left transition ${
-        active ? "border-focus shadow-md ring-1 ring-focus" : "border-line-soft hover:border-line hover:bg-card"
+      // 둥근 카드 + 왼쪽 색 띠(AI 티) 대신 가는 줄로 나뉜 기록표 한 줄 (2026-12-03). 고르면 옅은 바탕 + 제목 강조
+      className={`group relative block w-full px-4 py-3 text-left transition-colors ${
+        active ? "bg-focus/[0.07]" : "hover:bg-panel-2/70"
       } ${i.preventive || i.test ? "opacity-75" : ""}`}
     >
-      <span className="absolute inset-y-0 left-0 w-1" style={{ background: meta.color }} />
-      <div className="flex items-center gap-1.5 text-[length:calc(12.5px*var(--fs,1))] font-semibold" style={{ color: meta.color }}>
-        <IssueIcon issue={i} size={12} />
-        {meta.label}
-        <span className="font-medium text-mute">· {formatTime(i.publishedAt)}</span>
+      <div className="flex items-center gap-2 text-[length:calc(12.5px*var(--fs,1))]">
+        <span className="font-semibold tabular-nums text-ink-2">{formatTime(i.publishedAt)}</span>
+        <span className="flex items-center gap-1 font-semibold" style={{ color: meta.color }}>
+          <IssueIcon issue={i} size={12} />
+          {meta.label}
+        </span>
         <span className="ml-auto flex items-center gap-1">
           <LevelBadge issue={i} />
           <ScoreBadge score={i.score} hot={isHot(i)} />
         </span>
       </div>
-      <div className="mt-1 line-clamp-2 text-[length:calc(15px*var(--fs,1))] font-semibold leading-snug text-ink">{i.title}</div>
+      <div className={`mt-1 line-clamp-2 text-[length:calc(15px*var(--fs,1))] font-semibold leading-snug ${active ? "text-focus" : "text-ink"}`}>{i.title}</div>
       {i.provider === "safetydata_sms" && (
         <p className="mt-1 line-clamp-2 text-[length:calc(13.5px*var(--fs,1))] leading-snug text-ink-2/85">{i.messages[0]?.text}</p>
       )}
@@ -382,7 +384,7 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
         {!i.location && <span className="text-mute/80">· 지도 위치 없음 (넓은 지역·해상)</span>}
       </div>
 
-      <div className="mt-3 rounded-lg bg-panel-2 p-3 ring-1 ring-line-soft">
+      <div className="mt-3 rounded-[4px] bg-panel-2 p-3 ring-1 ring-line-soft">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-[length:calc(13px*var(--fs,1))] font-bold tracking-wide text-focus">원문</span>
           <span className="text-[length:calc(12.5px*var(--fs,1))] text-mute tabular-nums">
