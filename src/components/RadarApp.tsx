@@ -236,7 +236,8 @@ export default function RadarApp({
       <div className="flex min-h-0 flex-1 flex-col md:flex-row md:gap-3 md:p-3 md:pt-0">
         {/* 휴대폰: 지도가 화면을 가득 채우고, 목록은 아래 서랍(Sidebar)으로 */}
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-t border-line bg-panel-2 md:rounded-[4px] md:border">
-          {view === "map" && <HotTicker issues={hotNews} today={briefing.date === dates[0]} onSelect={select} />}
+          {/* 8.5점 이상이 없으면 띠를 아예 숨김 (2026-12-03 사용자 요청) */}
+          {view === "map" && hotNews.length > 0 && <HotTicker issues={hotNews} today={briefing.date === dates[0]} onSelect={select} />}
           <div className="relative min-h-0 flex-1">
           {view === "map" ? (
             <MapView
