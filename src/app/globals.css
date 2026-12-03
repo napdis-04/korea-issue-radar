@@ -33,7 +33,7 @@ body {
   /* 재난 통계 그래프 (stats/StatsView.tsx) — 그래프마다 다른 색, 분류 색(빨강·보라·청록·회색·주황·파랑·초록)과도 겹치지 않게.
      @theme 에 두면 Tailwind 가 안 쓰는 이름으로 보고 빼 버려서 여기에 둔다 (다크 값은 아래 html[data-theme="dark"]) */
   --chart-region: #34466d; /* 지역별 순위: 남색 */
-  --chart-kind: #5a6e14; /* 유형별 순위: 진한 올리브 (2026-12-03 "너무 밝아" → 진하게) */
+  --chart-kind: #8e2d6b; /* 유형별 순위: 진한 자주(베리) — 올리브는 마음에 안 든다고 해서 바꿈 (2026-12-03) */
   --chart-hour: #2a7ba3; /* 시간대별: 진한 하늘 */
   --chart-hour-peak: #0d4a6b;
   /* 위험 점수 분포: 낮음(노랑) → 긴급(진홍) */
@@ -80,7 +80,7 @@ html[data-theme="dark"] {
   --color-map-bg: #1b222c;
   --color-scroll: #3d4859;
   --chart-region: #8fa8e0;
-  --chart-kind: #7d9530;
+  --chart-kind: #b84d8c;
   --chart-hour: #2f7699;
   --chart-hour-peak: #6fb9de;
   --score-1: #e9cf6c;
