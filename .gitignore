@@ -45,3 +45,6 @@ next-env.d.ts
 
 # 로컬 수집 기록
 logs/
+
+# 학술제 제출 자료 (팀원 이름·사진 — 공개 저장소에 올리지 않음)
+/학술제_KOREA_ISSUE_RADAR/
