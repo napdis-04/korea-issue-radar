@@ -107,7 +107,7 @@ export default function Landing() {
       <div className="relative mx-auto flex min-h-full max-w-[1240px] flex-col items-center justify-center gap-8 px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:px-6 sm:py-10 lg:flex-row lg:gap-6">
         {/* 왼쪽: 제목과 버튼 */}
         <section className="w-full max-w-[560px] text-center lg:text-left">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[12.5px] font-semibold tracking-wide text-white/80">
+          <div className="inline-flex items-center gap-2 rounded-[3px] border border-white/15 bg-white/[0.06] px-3 py-1 text-[12.5px] font-semibold tracking-wide text-white/80">
             <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-[#ff7a3d]" />
             LIVE · 공식 데이터 실시간 수집
           </div>
@@ -128,7 +128,7 @@ export default function Landing() {
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             <Link
               href="/radar?fresh=1"
-              className="group inline-flex w-full justify-center sm:w-auto items-center gap-2 rounded-xl bg-[#ff7a3d] px-7 py-3.5 text-[17px] font-bold text-white shadow-[0_10px_30px_-8px_rgba(255,122,61,0.65)] transition hover:-translate-y-0.5 hover:bg-[#ff8a52]"
+              className="group inline-flex w-full justify-center sm:w-auto items-center gap-2 rounded-[4px] bg-[#ff7a3d] px-7 py-3.5 text-[17px] font-bold text-white transition hover:bg-[#ff8a52]"
             >
               시작하기
               <svg
@@ -147,7 +147,7 @@ export default function Landing() {
             </Link>
             <Link
               href="/status"
-              className="flex-1 rounded-xl border border-white/15 px-5 py-3.5 text-center text-[15px] font-semibold text-white/75 transition hover:border-white/30 hover:text-white sm:flex-none"
+              className="flex-1 rounded-[4px] border border-white/15 px-5 py-3.5 text-center text-[15px] font-semibold text-white/75 transition hover:border-white/30 hover:text-white sm:flex-none"
             >
               데이터 수집 현황
             </Link>
@@ -155,7 +155,7 @@ export default function Landing() {
           </div>
 
           {/* 오늘 숫자 */}
-          <dl className="mt-8 grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-center">
+          <dl className="mt-8 grid grid-cols-3 gap-2 rounded-[4px] border border-white/10 bg-white/[0.04] p-3 text-center">
             <Stat
               label="진행 중 이슈"
               value={briefing ? `${real.length}` : "—"}
@@ -177,7 +177,7 @@ export default function Landing() {
             {CATEGORY_ORDER.map((c) => (
               <li key={c} className="flex items-center gap-1.5">
                 <span
-                  className="inline-block h-2 w-2 rounded-full"
+                  className="inline-block h-2 w-2 rounded-[1px]"
                   style={{ background: CATEGORIES[c].color }}
                 />
                 {CATEGORIES[c].short}
@@ -186,9 +186,9 @@ export default function Landing() {
           </ul>
 
           {/* PC 화면에서만: 휴대폰 카메라로 찍어 바로 접속 (학술제 시연용) */}
-          <div className="mt-6 hidden items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-3 pr-5 lg:flex">
+          <div className="mt-6 hidden items-center gap-4 rounded-[4px] border border-white/10 bg-white/[0.04] p-3 pr-5 lg:flex">
             {/* eslint-disable-next-line @next/next/no-img-element -- 작은 고정 SVG */}
-            <img src="/qr.svg" alt="사이트 주소 QR 코드" width={92} height={92} className="rounded-lg bg-white p-1" />
+            <img src="/qr.svg" alt="사이트 주소 QR 코드" width={92} height={92} className="rounded-[2px] bg-white p-1" />
             <div>
               <div className="text-[15px] font-bold text-white">휴대폰으로 보기</div>
               <p className="mt-1 text-[13px] leading-snug text-white/60">
@@ -286,7 +286,7 @@ function ShareButton() {
   return (
     <button
       onClick={share}
-      className="flex-1 rounded-xl border border-white/15 px-5 py-3.5 text-[15px] font-semibold text-white/75 transition hover:border-white/30 hover:text-white sm:hidden"
+      className="flex-1 rounded-[4px] border border-white/15 px-5 py-3.5 text-[15px] font-semibold text-white/75 transition hover:border-white/30 hover:text-white sm:hidden"
     >
       {copied ? "주소 복사됨" : "친구에게 공유"}
     </button>
@@ -427,7 +427,7 @@ function Callout({ issue, x, y, text, w, lx, ly, right }: Placed) {
         y={ly}
         width={w}
         height={28}
-        rx={8}
+        rx={3}
         fill="rgba(11,18,34,0.88)"
         stroke="rgba(255,255,255,0.22)"
       />
