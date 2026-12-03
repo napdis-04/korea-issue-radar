@@ -561,5 +561,5 @@ npm run dev      # http://localhost:3000
 - 원인: build-boundaries.mjs 의 "아주 작은 섬은 버린다"(면적) 규칙으로 독도가 빠짐 → 지도에서 바깥 나라처럼 어둡게 가려지고 해안선도 없었음.
 - `scripts/data/dokdo.json`: OpenStreetMap 해안선(way 456788679 서도·456788681 동도, ODbL)을 5자리로 줄이고 약 3m 단순화(각 135·137점).
 - `scripts/add-dokdo.mjs`: korea.json·sido.json(경북 47)·sgg.json(울릉군 47940)에 넣음. 여러 번 돌려도 같음. **build-boundaries 를 다시 돌리면 꼭 이것도 실행.**
-- `RadarBackdrop`: 확대 10 미만에서 독도 위치 점 + "독도" 이름(`.kir-dokdo`, 해안선 네온색). 10 이상은 섬 모양 + 바탕 지도 지명.
+- 처음엔 전국 화면용 위치 점 + "독도" 이름도 붙였으나 사용자 요청("땅만 있으면 돼")으로 뺌 → 땅(섬 모양·해안선)만.
 - 처음 화면에서는 PC 관제 피드 패널 뒤(펼쳐 있을 때)·휴대폰 화면 밖이라, 지도를 동쪽으로 옮기거나 피드를 접으면 보임.
