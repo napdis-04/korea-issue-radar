@@ -276,16 +276,35 @@ function Ranking({ title, note, items, color, footnote }: { title: string; note:
         <p className="py-6 text-center text-[13px] text-mute">해당 이슈가 없어요</p>
       ) : (
         <ol className="flex flex-col gap-2">
-          {top.map(([name, n], i) => (
-            <li key={name} title={`${name} ${fmt(n)}건`}>
-              <div className="flex items-baseline gap-2 text-[13px]">
-                <span className="w-5 shrink-0 text-right font-semibold tabular-nums text-mute">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate font-medium text-ink">{name}</span>
-                <span className="shrink-0 font-semibold tabular-nums text-ink">{fmt(n)}</span>
-              </div>
-              <div className="ml-7 mt-1 h-[5px] rounded-[1px]" style={{ width: `calc((100% - 1.75rem) * ${n / max})`, minWidth: 3, background: color }} />
-            </li>
-          ))}
+          {/* 상위 1~3위 하이라이트 (2026-12-03 사용자 요청): 그래프 색으로 칠한 네모 순위, 굵은 글씨, 옅게 깐 바탕, 굵은 막대.
+              4위부터는 막대를 흐리게 해서 상위가 먼저 보이게. 색 줄무늬·알약 모양은 쓰지 않음 */}
+          {top.map(([name, n], i) => {
+            const hi = i < 3;
+            return (
+              <li
+                key={name}
+                title={`${name} ${fmt(n)}건`}
+                className={hi ? "-mx-1.5 rounded-[3px] px-1.5 py-1" : ""}
+                style={hi ? { background: `color-mix(in srgb, ${color} 9%, transparent)` } : undefined}
+              >
+                <div className="flex items-center gap-2 text-[13px]">
+                  {hi ? (
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] text-[12px] font-bold tabular-nums text-panel" style={{ background: color }}>
+                      {i + 1}
+                    </span>
+                  ) : (
+                    <span className="w-5 shrink-0 text-right font-semibold tabular-nums text-mute">{i + 1}</span>
+                  )}
+                  <span className={`min-w-0 flex-1 truncate text-ink ${hi ? "text-[13.5px] font-bold" : "font-medium"}`}>{name}</span>
+                  <span className={`shrink-0 tabular-nums text-ink ${hi ? "text-[14px] font-extrabold" : "font-semibold"}`}>{fmt(n)}</span>
+                </div>
+                <div
+                  className={`ml-7 mt-1 rounded-[1px] ${hi ? "h-[7px]" : "h-[5px]"}`}
+                  style={{ width: `calc((100% - 1.75rem) * ${n / max})`, minWidth: 3, background: color, opacity: hi ? 1 : 0.55 }}
+                />
+              </li>
+            );
+          })}
         </ol>
       )}
       {items.length > 15 && <p className="mt-3 text-right text-[12px] text-mute">외 {items.length - 15}곳·종류</p>}
