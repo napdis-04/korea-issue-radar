@@ -121,7 +121,7 @@ export default function Landing() {
           </p>
           <p className="mt-2.5 break-keep text-[15px] leading-relaxed text-white/60">
             재난문자·기상특보·홍수·미세먼지·도로 사고까지 공식 기관 7곳의
-            데이터 9종을 AI 없이 자동으로 모아, 지도와 마인드맵으로 중요한 것부터
+            데이터 9종을 AI 없이 자동으로 모아, 지도와 재난 통계로 중요한 것부터
             한눈에 보여 드립니다.
           </p>
 

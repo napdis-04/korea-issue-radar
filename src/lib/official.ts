@@ -830,7 +830,7 @@ export const RELATION_RULES: RelationRule[] = [
   },
 ];
 
-/** 원인 하나에 이어 줄 최대 영향 수 / 하루 전체 최대 연결 수 (마인드맵이 거미줄이 되지 않게) */
+/** 원인 하나에 이어 줄 최대 영향 수 / 하루 전체 최대 연결 수 (상세 창의 연관 이슈가 너무 많아지지 않게) */
 const MAX_PER_CAUSE = 2;
 const MAX_RELATIONS = 12;
 

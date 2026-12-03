@@ -76,7 +76,7 @@ async function StatusBody() {
         <Stat label="지난 24시간 수집 성공률" value={runs ? (oks === runs ? "100%" : `${(Math.floor((oks / runs) * 1000) / 10).toFixed(1)}%`) : "-"} sub={`${fmt(oks)} / ${fmt(runs)}회`} />
       </section>
 
-      <section className="mt-5 overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
+      <section className="mt-5 overflow-hidden rounded-[4px] border border-line bg-panel">
         <div className="hidden grid-cols-[minmax(0,1.6fr)_120px_minmax(0,1.4fr)_88px_96px] gap-3 border-b border-line-soft bg-panel-2 px-4 py-2 text-[12.5px] font-semibold text-mute md:grid">
           <span>출처</span>
           <span>상태</span>
@@ -90,7 +90,7 @@ async function StatusBody() {
       </section>
 
       <p className="mt-3 text-[12.5px] leading-relaxed text-mute">
-        확인 시각 {kst(status.checkedAt)} · &lsquo;사이트 서버&rsquo; 출처는 누군가 사이트를 열 때 오래된 데이터를 다시 모으므로, 방문이 없는 시간에는 &lsquo;지연&rsquo;으로 보일 수 있어요. 재난문자·기상특보·지진은 GitHub 예약 실행으로도 모읍니다.
+        확인 시각 {kst(status.checkedAt)} · &lsquo;사이트 서버&rsquo; 출처는 누군가 사이트를 열 때 오래된 데이터를 다시 모으므로, 방문이 없는 시간에는 &lsquo;지연&rsquo;으로 보일 수 있어요. 재난문자·기상특보·지진은 방문이 없어도 운영 PC 가 1시간마다, GitHub 예약 실행이 가끔(GitHub 사정상 5분 예약이 하루 몇 번만 돌아요) 모아요.
       </p>
     </>
   );
@@ -98,7 +98,7 @@ async function StatusBody() {
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-panel px-4 py-3 shadow-sm">
+    <div className="rounded-[4px] border border-line bg-panel px-4 py-3">
       <div className="text-[12.5px] font-semibold text-mute">{label}</div>
       <div className="mt-1 text-[22px] font-bold tabular-nums text-ink">{value}</div>
       {sub && <div className="text-[12px] tabular-nums text-mute">{sub}</div>}
@@ -129,7 +129,7 @@ function Row({ x, now }: { x: SourceStatus; now: number }) {
           {x.hours.map((h, i) => (
             <span
               key={i}
-              className={`h-5 flex-1 rounded-[3px] ${h === "ok" ? "bg-[#3d9a66]" : h === "fail" ? "bg-hot/80" : "bg-line-soft"}`}
+              className={`h-5 flex-1 rounded-[1px] ${h === "ok" ? "bg-[#3d9a66]" : h === "fail" ? "bg-hot/80" : "bg-line-soft"}`}
               title={`${24 - i}시간 전 ~ ${23 - i}시간 전: ${h === "ok" ? "성공" : h === "fail" ? "실패" : "실행 없음"}`}
             />
           ))}

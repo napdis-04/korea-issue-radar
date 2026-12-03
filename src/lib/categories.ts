@@ -60,10 +60,6 @@ export const CATEGORIES: Record<Category, CategoryMeta> = {
   },
 };
 
-export function iconSvg(category: Category, size = 14, stroke = "#fff"): string {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${CATEGORIES[category].icon}"/></svg>`;
-}
-
 // ── 이슈별 표시 모양 ──────────────────────────────────────
 // 기본은 분류 아이콘. 지진(재난·사고 분류)과 도로 기상(교통 분류)만 분류 색은 두고 모양을 바꾼다.
 // 아이콘은 "점수 기준" 창의 출처별 머리 아이콘과 같다 (scoreGuide.ts 가 여기 값을 씀).

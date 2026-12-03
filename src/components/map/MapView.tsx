@@ -64,9 +64,6 @@ export const BASEMAPS: Record<Basemap, { label: string; layers: BasemapLayer[] }
 };
 const BASEMAP_KEY = "kir:basemap";
 
-export const KOREA_CENTER = { lat: 35.9, lng: 127.6 };
-
-
 /** 지도 (Leaflet + OpenStreetMap/Esri 타일). 카카오맵 경로는 2026-12-02 삭제 — 지역 색칠·레이더 등 새 기능이 Leaflet 전용이라 */
 export default function MapView(props: MapViewProps) {
   const [basemap, setBasemap] = useState<Basemap>("normal");

@@ -7,9 +7,9 @@ import type { Provider } from "./types";
 
 /** 출처별 수집 경로와, 이보다 오래 성공이 없으면 "지연"으로 볼 시간(분) */
 const ROUTE: Record<Provider, { how: string; staleMin: number }> = {
-  safetydata_sms: { how: "GitHub 예약 5분 · 사이트 서버 5분", staleMin: 30 },
-  kma_warning: { how: "GitHub 예약 5분 · 사이트 서버 5분", staleMin: 30 },
-  kma_earthquake: { how: "GitHub 예약 5분 · 사이트 서버 5분", staleMin: 30 },
+  safetydata_sms: { how: "사이트 서버 5분 (방문 시) · 운영 PC 1시간 · GitHub 예약", staleMin: 30 },
+  kma_warning: { how: "사이트 서버 5분 (방문 시) · 운영 PC 1시간 · GitHub 예약", staleMin: 30 },
+  kma_earthquake: { how: "사이트 서버 5분 (방문 시) · 운영 PC 1시간 · GitHub 예약", staleMin: 30 },
   hrfco_flood: { how: "사이트 서버 10분 (방문 시)", staleMin: 60 },
   airkorea_dust: { how: "사이트 서버 10분 (방문 시)", staleMin: 60 },
   airkorea_air: { how: "사이트 서버 15분 (방문 시)", staleMin: 60 },

@@ -228,7 +228,7 @@ export default function RadarApp({
       />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row md:gap-3 md:p-3 md:pt-0">
         {/* 휴대폰: 지도가 화면을 가득 채우고, 목록은 아래 서랍(Sidebar)으로 */}
-        <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden border-t border-line bg-panel-2 md:rounded-xl md:border md:shadow-sm">
+        <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden border-t border-line bg-panel-2 md:rounded-[4px] md:border">
           {view === "map" ? (
             <MapView
               issues={mapIssues}
@@ -294,7 +294,7 @@ function FreshToast({ state, added }: { state: "loading" | "done" | "fail"; adde
     <div className="pointer-events-none absolute inset-x-0 top-3 z-[1100] flex justify-center px-3">
       <div
         role="status"
-        className="flex items-center gap-2.5 rounded-full border border-line bg-card/95 px-4 py-2 text-[13.5px] font-semibold text-ink shadow-lg backdrop-blur"
+        className="flex items-center gap-2.5 rounded-[4px] border border-line bg-card px-4 py-2 text-[13.5px] font-semibold text-ink shadow-sm"
       >
         {state === "loading" ? (
           <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-accent" />

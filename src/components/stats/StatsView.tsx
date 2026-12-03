@@ -92,6 +92,9 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
     () => (data?.rows ?? []).filter((r) => activeCats.has(r.c) && (!hotOnly || r.v >= HOT_THRESHOLD)),
     [data, activeCats, hotOnly],
   );
+  // 모든 통계는 대기질 '나쁨'을 빼고 '매우나쁨'만 센다 (2026-12-03 사용자 요청: 유형별 → 분류별·기관별 → 일별 → 전부로 맞춤). 지도는 그대로
+  const counted = useMemo(() => rows.filter((r) => !isLightAir(r)), [rows]);
+  const lightAir = rows.length - counted.length;
   const filtered = activeCats.size < CATEGORY_ORDER.length || hotOnly;
 
   return (
@@ -128,28 +131,21 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
         ) : (
           <div className={`grid gap-3 transition-opacity lg:grid-cols-12 ${state === "loading" ? "opacity-50" : ""}`}>
             <div className="flex flex-col gap-3 lg:col-span-7">
-              {/* 큰 숫자·분류별·기관별도 대기질 '나쁨'은 빼고 '매우나쁨'만 센다 (2026-12-03 사용자 요청, 유형별 순위와 같은 기준). 지도·일별·시간대·점수는 그대로 */}
-              <Overview rows={rows.filter((r) => !isLightAir(r))} days={data.dates.length} lightAir={rows.filter(isLightAir).length} />
+              <Overview rows={counted} days={data.dates.length} lightAir={lightAir} />
               <div className="grid gap-3 sm:grid-cols-2">
-                <Ranking title="지역별 이슈" note="시·군·구 · 위치가 시·도로 시작하는 이슈" items={countBy(rows, (r) => r.g)} color="var(--chart-region)" />
-                {/* 대기질 '나쁨'은 날씨 앱 수준의 가벼운 일이라 유형 순위에서는 기준을 높여 '매우나쁨'만 센다 (2026-12-03 사용자 요청). 지도·다른 그래프는 그대로 */}
+                <Ranking title="지역별 이슈" note="시·군·구 · 위치가 시·도로 시작하는 이슈" items={countBy(counted, (r) => r.g)} color="var(--chart-region)" />
                 <Ranking
                   title="유형별 이슈"
-                  note="재난 종류 · 대기질은 '매우나쁨'만"
-                  items={countBy(rows, (r) => (isLightAir(r) ? null : r.k))}
+                  note="재난 종류"
+                  items={countBy(counted, (r) => r.k)}
                   color="var(--chart-kind)"
-                  footnote={(() => {
-                    const n = rows.filter(isLightAir).length;
-                    return n ? `대기질 '나쁨' ${fmt(n)}건은 가벼운 일이라 순위에서 뺐어요` : undefined;
-                  })()}
                 />
               </div>
             </div>
             <div className="flex flex-col gap-3 lg:col-span-5">
-              {/* 일별도 대기질 '나쁨'은 뺌 (2026-12-03 사용자 요청) */}
-              <Daily rows={rows.filter((r) => !isLightAir(r))} dates={data.dates} firstSeen={data.firstSeen} />
-              <Hourly rows={rows} />
-              <Scores rows={rows} />
+              <Daily rows={counted} dates={data.dates} firstSeen={data.firstSeen} />
+              <Hourly rows={counted} />
+              <Scores rows={counted} />
             </div>
           </div>
         )}
@@ -222,7 +218,7 @@ function Overview({ rows, days, lightAir }: { rows: StatsRow[]; days: number; li
         </div>
       </div>
       {lightAir > 0 && (
-        <p className="text-[12px] text-mute sm:col-span-2 xl:col-span-3">{`미세먼지는 '매우나쁨'·주의보만 셈 — 대기질 '나쁨' ${fmt(lightAir)}건은 가벼운 일이라 이 칸의 숫자에서 뺐어요`}</p>
+        <p className="text-[12px] text-mute sm:col-span-2 xl:col-span-3">{`이 화면의 모든 숫자는 미세먼지를 '매우나쁨'·주의보만 셈 — 대기질 '나쁨' ${fmt(lightAir)}건은 가벼운 일이라 뺐어요 (지도에는 그대로 나와요)`}</p>
       )}
     </Panel>
   );
@@ -370,7 +366,7 @@ function Daily({ rows, dates, firstSeen }: { rows: StatsRow[]; dates: string[]; 
   });
   return (
     <Panel className="p-4">
-      <Title note="분류 색으로 쌓은 막대 · 대기질은 '매우나쁨'만">일별 이슈</Title>
+      <Title note="분류 색으로 쌓은 막대">일별 이슈</Title>
       {dates.length === 1 ? (
         <p className="py-6 text-center text-[13px] text-mute">하루만 고르면 일별 그래프 대신 아래 시간대별을 보세요</p>
       ) : (

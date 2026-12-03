@@ -63,7 +63,7 @@ export default function ScoreGuide() {
           aria-label="중요도 점수 기준"
         >
           <div
-            className="thin-scroll max-h-[88vh] w-full max-w-[680px] overflow-y-auto rounded-2xl border border-line bg-panel shadow-[0_20px_60px_-20px_rgba(20,30,50,0.5)]"
+            className="thin-scroll max-h-[88vh] w-full max-w-[680px] overflow-y-auto rounded-[4px] border border-line bg-panel shadow-[0_12px_32px_-16px_rgba(20,30,50,0.45)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line-soft bg-panel px-5 pb-3 pt-4">
@@ -98,9 +98,9 @@ export default function ScoreGuide() {
               </div>
 
               {SCORE_GUIDE.map((sec) => (
-                <section key={sec.title} className="overflow-hidden rounded-xl ring-1 ring-line-soft" style={{ borderLeft: `4px solid ${sec.color}` }}>
+                <section key={sec.title} className="overflow-hidden rounded-[3px] ring-1 ring-line-soft">
                   <div className="flex items-center gap-2 px-3 py-2" style={{ background: `${sec.color}14` }}>
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ background: sec.color }}>
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px]" style={{ background: sec.color }}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={sec.icon} /></svg>
                     </span>
                     <h3 className="text-[15px] font-bold" style={{ color: sec.color }}>{sec.title}</h3>
@@ -116,7 +116,7 @@ export default function ScoreGuide() {
                           </td>
                           <td className="w-[76px] px-3 py-1.5 text-right">
                             {r.score === null ? (
-                              <span className="inline-flex min-w-[52px] justify-center rounded-md border border-dashed border-line px-2 py-0.5 text-[12.5px] text-mute">제외</span>
+                              <span className="inline-flex min-w-[52px] justify-center rounded-[2px] border border-dashed border-line px-2 py-0.5 text-[12.5px] text-mute">제외</span>
                             ) : (
                               <TierBadge score={r.score} />
                             )}

@@ -13,7 +13,6 @@ interface RegionTable {
 const REGIONS = REGIONS_JSON as unknown as RegionTable;
 const POINTS = REGIONS.points;
 const SGG = REGIONS.sgg;
-export const REGION_SOURCE = REGIONS.source;
 
 export interface Point {
   lat: number;
