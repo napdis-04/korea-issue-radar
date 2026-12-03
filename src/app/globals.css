@@ -30,17 +30,26 @@ body {
 /* 휴대폰 목록 서랍이 접혔을 때 높이 (손잡이 + "실시간 타임라인" 제목 줄만 — 나머지는 지도) */
 :root {
   --sheet-peek: 68px;
-  /* 재난 통계 그래프 (stats/StatsView.tsx) — 분류 색과 겹치지 않는 무채·남색 계열만.
+  /* 재난 통계 그래프 (stats/StatsView.tsx) — 그래프마다 다른 색, 분류 색(빨강·보라·청록·회색·주황·파랑·초록)과도 겹치지 않게.
      @theme 에 두면 Tailwind 가 안 쓰는 이름으로 보고 빼 버려서 여기에 둔다 (다크 값은 아래 html[data-theme="dark"]) */
-  --color-chart: #8593a8;
-  --color-chart-strong: #1f2a44;
-  --agency-1: #1f2a44;
-  --agency-2: #3a4d75;
-  --agency-3: #5a6f99;
-  --agency-4: #7d8fb4;
-  --agency-5: #a1b0cc;
-  --agency-6: #c2cde0;
-  --agency-7: #dbe2ee;
+  --chart-region: #34466d; /* 지역별 순위: 남색 */
+  --chart-kind: #7f9a24; /* 유형별 순위: 올리브 */
+  --chart-hour: #5fb4d9; /* 시간대별: 하늘 */
+  --chart-hour-peak: #156f99;
+  /* 위험 점수 분포: 낮음(노랑) → 긴급(진홍) */
+  --score-1: #f0d77a;
+  --score-2: #eab55a;
+  --score-3: #e28c45;
+  --score-4: #d4613c;
+  --score-5: #b8323f;
+  /* 기관별 비율: 자주(로즈) 단계, 건수 많은 순 */
+  --agency-1: #8e2457;
+  --agency-2: #b33a72;
+  --agency-3: #cf5c8e;
+  --agency-4: #e084aa;
+  --agency-5: #eba8c4;
+  --agency-6: #f3c8da;
+  --agency-7: #f9e1eb;
 }
 
 /* 가로로 넘기는 줄(카테고리 버튼 등)에서 스크롤 막대 숨김 */
@@ -78,15 +87,22 @@ html[data-theme="dark"] {
   --color-ok-ink: #6cc792;
   --color-map-bg: #1b222c;
   --color-scroll: #3d4859;
-  --color-chart: #6f7d93;
-  --color-chart-strong: #dfe6f2;
-  --agency-1: #e6ecf6;
-  --agency-2: #bfcbe0;
-  --agency-3: #98a9c8;
-  --agency-4: #7487ab;
-  --agency-5: #586a8c;
-  --agency-6: #44536f;
-  --agency-7: #343f55;
+  --chart-region: #8fa8e0;
+  --chart-kind: #a8c34a;
+  --chart-hour: #4fa3c9;
+  --chart-hour-peak: #9fdcf7;
+  --score-1: #e9cf6c;
+  --score-2: #e6ac50;
+  --score-3: #e2873f;
+  --score-4: #db5f3d;
+  --score-5: #e0445c;
+  --agency-1: #f0a6c6;
+  --agency-2: #e07aa5;
+  --agency-3: #cc5689;
+  --agency-4: #ad3d70;
+  --agency-5: #8a2d58;
+  --agency-6: #6a2445;
+  --agency-7: #4d1c34;
 }
 
 body {

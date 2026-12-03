@@ -18,8 +18,8 @@ const RANGES = [
 /** 출처 → 기관 (사이트 소개의 "기관 7곳") */
 // 색 규칙 (2026-12-03 사용자 요청: 서로 상관없는 그래프가 같은 색이라 헷갈림)
 //  · 분류 색(CATEGORIES)은 "분류"를 뜻할 때만 — 분류별 막대, 일별 쌓은 막대
-//  · 기관 도넛은 분류 색과 겹치지 않는 남색 단계(--agency-1~7, 건수 많은 순)
-//  · 순위·시간대·점수 분포는 무채색 막대(--color-chart), 강조는 진한 남색(--color-chart-strong)
+//  · 나머지 그래프는 그래프마다 다른 색, 분류 색과도 안 겹치게 (globals.css :root): 기관 도넛 = 자주 단계(--agency-1~7, 건수 많은 순),
+//    지역 순위 = 남색, 유형 순위 = 올리브, 시간대 = 하늘(가장 많은 때 진하게), 점수 분포 = 노랑→진홍 (2026-12-03 다 회색은 싫다고 해서 다시 칠함)
 const AGENCIES: { name: string; providers: Provider[] }[] = [
   { name: "행정안전부", providers: ["safetydata_sms"] },
   { name: "기상청", providers: ["kma_warning", "kma_earthquake"] },
@@ -124,12 +124,13 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
             <div className="flex flex-col gap-3 lg:col-span-7">
               <Overview rows={rows} days={data.dates.length} />
               <div className="grid gap-3 sm:grid-cols-2">
-                <Ranking title="지역별 이슈" note="시·군·구 · 위치가 시·도로 시작하는 이슈" items={countBy(rows, (r) => r.g)} />
+                <Ranking title="지역별 이슈" note="시·군·구 · 위치가 시·도로 시작하는 이슈" items={countBy(rows, (r) => r.g)} color="var(--chart-region)" />
                 {/* 대기질 '나쁨'은 날씨 앱 수준의 가벼운 일이라 유형 순위에서는 기준을 높여 '매우나쁨'만 센다 (2026-12-03 사용자 요청). 지도·다른 그래프는 그대로 */}
                 <Ranking
                   title="유형별 이슈"
                   note="재난 종류 · 대기질은 '매우나쁨'만"
                   items={countBy(rows, (r) => (r.p === "airkorea_air" && r.k === "대기질 나쁨" ? null : r.k))}
+                  color="var(--chart-kind)"
                   footnote={(() => {
                     const n = rows.filter((r) => r.p === "airkorea_air" && r.k === "대기질 나쁨").length;
                     return n ? `대기질 '나쁨' ${fmt(n)}건은 가벼운 일이라 순위에서 뺐어요` : undefined;
@@ -263,7 +264,7 @@ function Donut({ parts, total }: { parts: { n: number; color: string; label: str
 }
 
 /** 가로 막대 순위 (상위 15) */
-function Ranking({ title, note, items, footnote }: { title: string; note: string; items: [string, number][]; footnote?: string }) {
+function Ranking({ title, note, items, color, footnote }: { title: string; note: string; items: [string, number][]; color: string; footnote?: string }) {
   const top = items.slice(0, 15);
   const max = Math.max(1, ...top.map(([, n]) => n));
   return (
@@ -280,7 +281,7 @@ function Ranking({ title, note, items, footnote }: { title: string; note: string
                 <span className="min-w-0 flex-1 truncate font-medium text-ink">{name}</span>
                 <span className="shrink-0 font-semibold tabular-nums text-ink">{fmt(n)}</span>
               </div>
-              <div className="ml-7 mt-1 h-[5px] rounded-[1px]" style={{ width: `calc((100% - 1.75rem) * ${n / max})`, minWidth: 3, background: "var(--color-chart)" }} />
+              <div className="ml-7 mt-1 h-[5px] rounded-[1px]" style={{ width: `calc((100% - 1.75rem) * ${n / max})`, minWidth: 3, background: color }} />
             </li>
           ))}
         </ol>
@@ -359,7 +360,7 @@ function Daily({ rows, dates, firstSeen }: { rows: StatsRow[]; dates: string[]; 
 function Hourly({ rows }: { rows: StatsRow[] }) {
   const counts = Array.from({ length: 24 }, (_, h) => rows.filter((r) => r.h === h).length);
   const peak = counts.indexOf(Math.max(...counts));
-  const cols = counts.map((n, h) => ({ key: String(h), label: String(h), total: n, color: h === peak && n > 0 ? "var(--color-chart-strong)" : "var(--color-chart)", tip: `${h}시대 ${fmt(n)}건` }));
+  const cols = counts.map((n, h) => ({ key: String(h), label: String(h), total: n, color: h === peak && n > 0 ? "var(--chart-hour-peak)" : "var(--chart-hour)", tip: `${h}시대 ${fmt(n)}건` }));
   return (
     <Panel className="p-4">
       <Title note={rows.length ? `처음 생긴 시각 기준 · 가장 많은 때 ${peak}시대` : "처음 생긴 시각 기준"}>시간대별 이슈 (0~23시)</Title>
@@ -371,7 +372,7 @@ function Hourly({ rows }: { rows: StatsRow[] }) {
 function Scores({ rows }: { rows: StatsRow[] }) {
   const cols = SCORE_BANDS.map((b, i) => {
     const n = rows.filter((r) => r.v >= b.min && r.v < b.max).length;
-    return { key: b.label, label: b.label, total: n, color: `color-mix(in srgb, var(--color-chart-strong) ${[30, 45, 60, 80, 100][i]}%, transparent)`, tip: `위험 점수 ${b.label}: ${fmt(n)}건` };
+    return { key: b.label, label: b.label, total: n, color: `var(--score-${i + 1})`, tip: `위험 점수 ${b.label}: ${fmt(n)}건` };
   });
   return (
     <Panel className="p-4">
