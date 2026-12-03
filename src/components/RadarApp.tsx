@@ -46,7 +46,8 @@ export default function RadarApp({
   const [view, setView] = useState<ViewMode>("map");
   const [hotOnly, setHotOnly] = useState(false);
   const [showPreventive, setShowPreventive] = useState(false);
-  const [sort, setSort] = useState<SortMode>("time");
+  // 처음 열면 중요도순 (2026-12-03 사용자 요청) — 시간순은 정렬 버튼으로
+  const [sort, setSort] = useState<SortMode>("score");
   const [activeCats, setActiveCats] = useState<Set<Category>>(() => new Set(CATEGORY_ORDER));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [bounds, setBounds] = useState<MapBounds | null>(null);

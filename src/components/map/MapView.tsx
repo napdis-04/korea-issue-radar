@@ -91,7 +91,7 @@ export default function MapView(props: MapViewProps) {
     window.localStorage.setItem(BASEMAP_KEY, b);
   };
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full" data-basemap={basemap}>
       <LeafletMapView {...props} basemap={basemap} />
       <BasemapSwitch value={basemap} onChange={choose} />
       <Legend />
