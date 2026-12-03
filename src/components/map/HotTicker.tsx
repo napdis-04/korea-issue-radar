@@ -2,7 +2,7 @@
 
 // 지도 위 "긴급 속보" 띠 (2026-12-03 사용자 요청: 뉴스 속보처럼 흘러가는 헤드라인, 단 8.5점 이상 핫 이슈만).
 // 아무 뉴스가 아니라 공식 기관 자료로 만든 이슈 중 HOT(8.5+)만 최신순으로. 누르면 지도에서 그 이슈를 고른다.
-// 띠처럼 늘 왼쪽 → 오른쪽으로 흐른다 (2026-12-03 사용자 요청). 글이 짧으면 띠를 채울 만큼 되풀이해 붙인다.
+// 왼쪽 밖에서 들어와 오른쪽 끝으로 다 빠져나가면 다시 왼쪽에서 나오기를 되풀이 (2026-12-03 사용자 요청: 계속 붙여 흘리지 말고 한 번씩).
 // 마우스를 올리면 멈춤, 움직임 줄이기 설정이면 멈춘 채 옆으로 밀기. 0건이면 RadarApp 이 띠를 숨긴다.
 
 import { useLayoutEffect, useRef, useState } from "react";
@@ -24,31 +24,30 @@ const MS_PER_PX = 22;
 export default function HotTicker({ issues, today, onSelect }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
-  // reps: 한 바퀴(띠 폭 이상)를 채우는 데 필요한 글 벌 수. 화면에는 그 두 배를 붙여 반만큼 흘리면 끊김 없이 이어진다
-  const [flow, setFlow] = useState<{ reps: number; ms: number }>({ reps: 1, ms: 20_000 });
+  // 글 한 벌의 폭(tw)과 띠 폭(bw): 글이 -tw(왼쪽 밖) → bw(오른쪽 밖)까지 가는 데 (tw + bw) × 속도
+  const [flow, setFlow] = useState({ tw: 0, bw: 0, ms: 20_000 });
 
   useLayoutEffect(() => {
     const box = boxRef.current;
     const row = rowRef.current;
     if (!box || !row) return;
     const measure = () => {
-      const w = Math.max(1, row.scrollWidth);
-      const reps = Math.max(1, Math.ceil(box.clientWidth / w));
-      setFlow({ reps, ms: Math.max(12_000, reps * w * MS_PER_PX) });
+      const tw = Math.max(1, row.scrollWidth);
+      const bw = box.clientWidth;
+      setFlow({ tw, bw, ms: Math.max(8_000, (tw + bw) * MS_PER_PX) });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(box);
+    ro.observe(row);
     return () => ro.disconnect();
   }, [issues]);
 
-  const items = (copy: number) =>
+  const items = () =>
     issues.map((i) => (
       <button
-        key={`${copy}-${i.id}`}
+        key={i.id}
         onClick={() => onSelect(i.id)}
-        tabIndex={copy === 0 ? 0 : -1}
-        aria-hidden={copy === 0 ? undefined : true}
         className="group flex shrink-0 items-center gap-2 px-4 text-[13.5px] hover:bg-hot/[0.06]"
         title={`${i.title} · ${i.regionLabel} · ${formatTime(i.publishedAt)} · ${i.score.toFixed(1)}점 — 누르면 지도에서 보기`}
       >
@@ -80,18 +79,11 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
         ) : (
           <div
             key={issues.map((i) => i.id).join(",")}
-            className="kir-ticker-flow flex h-full w-max items-center"
-            style={{ animationDuration: `${flow.ms}ms` }}
+            ref={rowRef}
+            className="kir-ticker-flow absolute inset-y-0 left-0 flex w-max items-center"
+            style={{ animationDuration: `${flow.ms}ms`, "--tw": `${flow.tw}px`, "--bw": `${flow.bw}px` } as React.CSSProperties}
           >
-            <div ref={rowRef} className="flex items-center">
-              {items(0)}
-            </div>
-            {/* 끊김 없이 이어지도록 같은 글을 (한 바퀴 × 2) 만큼 더 붙임 */}
-            {Array.from({ length: flow.reps * 2 - 1 }, (_, k) => (
-              <div key={k} className="flex items-center">
-                {items(k + 1)}
-              </div>
-            ))}
+            {items()}
           </div>
         )}
       </div>
