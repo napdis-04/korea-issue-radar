@@ -24,6 +24,10 @@ export type SortMode = "time" | "score";
 /** 휴대폰에서 목록 서랍의 높이: 제목만 / 절반 / 거의 전체 */
 export type SheetState = "peek" | "half" | "full";
 
+/** 속보 띠에 싣는 최소 점수 · 최대 건수 (한 바퀴가 너무 길어지지 않게) */
+const TICKER_MIN_SCORE = 5.5;
+const TICKER_MAX = 20;
+
 /** 화면을 열어두면 이 간격으로 새 데이터를 불러온다 (수집 주기 5분) */
 const REFRESH_MS = 2 * 60_000;
 
@@ -200,9 +204,14 @@ export default function RadarApp({
 
   const selected = useMemo(() => briefing.issues.find((i) => i.id === selectedId) ?? null, [briefing.issues, selectedId]);
 
-  // 지도 위 긴급 속보 띠: 8.5점 이상만, 최신순 (해제·복구 안내는 빼고). 분류 필터는 지도와 같이 따른다
+  // 지도 위 속보 띠: 그날 5.5점 이상 (핫 이슈만은 허전하다고 해서 2026-12-03 넓힘), 최신순 최대 TICKER_MAX 건.
+  // 해제·복구 안내와 시험 문자는 빼고, 분류·예방 문자 필터는 지도와 같이 따른다
   const hotNews = useMemo(
-    () => mapIssues.filter((i) => isHot(i) && !i.resolved && !i.test).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)),
+    () =>
+      mapIssues
+        .filter((i) => i.score >= TICKER_MIN_SCORE && !i.resolved && !i.test)
+        .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+        .slice(0, TICKER_MAX),
     [mapIssues],
   );
 
@@ -236,7 +245,7 @@ export default function RadarApp({
       <div className="flex min-h-0 flex-1 flex-col md:flex-row md:gap-3 md:p-3 md:pt-0">
         {/* 휴대폰: 지도가 화면을 가득 채우고, 목록은 아래 서랍(Sidebar)으로 */}
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-t border-line bg-panel-2 md:rounded-[4px] md:border">
-          {/* 8.5점 이상이 없으면 띠를 아예 숨김 (2026-12-03 사용자 요청) */}
+          {/* 실을 이슈가 없으면 띠를 아예 숨김 (2026-12-03 사용자 요청) */}
           {view === "map" && hotNews.length > 0 && <HotTicker issues={hotNews} today={briefing.date === dates[0]} onSelect={select} />}
           <div className="relative min-h-0 flex-1">
           {view === "map" ? (
