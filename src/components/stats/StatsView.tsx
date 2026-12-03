@@ -146,7 +146,8 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
               </div>
             </div>
             <div className="flex flex-col gap-3 lg:col-span-5">
-              <Daily rows={rows} dates={data.dates} firstSeen={data.firstSeen} />
+              {/* 일별도 대기질 '나쁨'은 뺌 (2026-12-03 사용자 요청) */}
+              <Daily rows={rows.filter((r) => !isLightAir(r))} dates={data.dates} firstSeen={data.firstSeen} />
               <Hourly rows={rows} />
               <Scores rows={rows} />
             </div>
@@ -369,7 +370,7 @@ function Daily({ rows, dates, firstSeen }: { rows: StatsRow[]; dates: string[]; 
   });
   return (
     <Panel className="p-4">
-      <Title note="분류 색으로 쌓은 막대">일별 이슈</Title>
+      <Title note="분류 색으로 쌓은 막대 · 대기질은 '매우나쁨'만">일별 이슈</Title>
       {dates.length === 1 ? (
         <p className="py-6 text-center text-[13px] text-mute">하루만 고르면 일별 그래프 대신 아래 시간대별을 보세요</p>
       ) : (
