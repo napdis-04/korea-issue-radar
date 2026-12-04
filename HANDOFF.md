@@ -640,3 +640,9 @@ npm run dev      # http://localhost:3000
 - 8 움직임 줄이기: 대부분 이미 처리됨. 남은 live-dot 깜빡임·animate-ping 정지, 멈춘 속보 띠에서 중복 목록(data-copy) 숨김.
 - 2 수집 공백: scripts/windows/collect-quick.cmd/.vbs (재난문자·특보·지진·고속도로·홍수·미세먼지·대기질, 10분마다) 를 만들고 수동 실행 성공. 작업 스케줄러 `KoreaIssueRadar\CollectQuick` 등록 완료 (10분, StartWhenAvailable·배터리 허용). 1시간 작업(collect-local.cmd)은 `its traffic` 만.
 - 개발 서버(3123)가 /radar 를 계속 다시 불러오는 현상이 있어 지도 확인은 `next build` + `next start -p 3124` 로 함.
+
+## 68. 휴대폰 앱·웹 최적화 (2026-12-04 사용자 요청 "핸드폰 앱이랑 웹사이트 최적화 해줘")
+- 측정 주의: 이 PC의 AdGuard 가 브라우저 통신을 가로채 압축을 풀어 버림 (/radar 44KB br → 336KB 무압축) → 이 PC 브라우저 측정의 HTML 도착 시간(약 5초)은 실제 휴대폰과 다름. curl 은 영향 없음(0.1~0.4초). Lighthouse(npx)는 권한에서 막힘, PageSpeed API 는 하루 한도 초과.
+- 글꼴: Pretendard CSS(jsdelivr)를 화면 그리기를 막지 않게 스크립트로 붙임 (+preload, noscript). 느린 휴대폰 흉내에서 첫 화면 첫 글자 약 2.0초 → 1.2초 (이 PC 측정이라 참고값).
+- 앱(홈 화면 추가): manifest 에 id, 512px 아이콘(any + maskable, public/icon-512.png — 192 아이콘과 같은 그림을 SVG 로 다시 그려 Edge 로 찍음).
+- 안 한 것: 서비스 워커(오프라인) — 재난 정보가 오래된 채 보일 위험 + 학술제 직전 위험이라 보류. 첫 화면 데이터(목록 원문 전체, 압축 약 30KB) 줄이기도 보류.
