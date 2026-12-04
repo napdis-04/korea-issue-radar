@@ -75,7 +75,7 @@ export default function RadarApp({
 
   const load = useCallback(async (date: string | null): Promise<ApiResponse | null> => {
     try {
-      const res = await fetch(date ? `/api/briefing?date=${date}` : "/api/briefing", { cache: "no-store" });
+      const res = await fetch(date ? `/api/briefing?date=${date}` : "/api/briefing", { cache: "no-cache" }); // 브라우저가 ETag 로 확인 → 바뀐 게 없으면 본문을 다시 받지 않음
       if (!res.ok) return null;
       return (await res.json()) as ApiResponse;
     } catch {

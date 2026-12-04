@@ -72,6 +72,9 @@ export default function ScoreGuide() {
                 <p className="mt-1 text-[13px] leading-relaxed text-mute">
                   점수(1~10)는 AI 가 아니라 문자 단계·특보 단계·재난 종류·지진 규모에 따라 정해진 규칙으로 자동 계산해요.
                 </p>
+                <p className="mt-1 text-[12.5px] leading-relaxed text-mute">
+                  <b className="text-ink-2">자체 기준이에요.</b> 각 점수 값은 기관이 정한 값이 아니라 이 사이트가 정했어요. 대신 기관이 정한 단계의 순서(위급 &gt; 긴급 &gt; 안전안내 문자, 경보 &gt; 주의보, 지진 규모)는 그대로 지키고, 같은 단계 안에서는 사람이 다칠 가능성이 큰 종류일수록 높게 매겼어요.
+                </p>
               </div>
               <button onClick={() => setOpen(false)} className="rounded p-1 text-mute hover:bg-panel-2 hover:text-ink" aria-label="닫기">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>

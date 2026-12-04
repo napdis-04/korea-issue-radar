@@ -1,6 +1,7 @@
 // GET /api/briefing            → 오늘(KST) 브리핑 + 날짜 목록
 // GET /api/briefing?date=YYYY-MM-DD → 해당 날짜 브리핑 + 날짜 목록
 // GET /api/briefing?fresh=1         → 오래된 출처를 먼저 수집하고(최대 25초) 최신 브리핑을 돌려준다 (첫 화면 '시작하기')
+import { createHash } from "node:crypto";
 import { after } from "next/server";
 import { DataUnavailableError, getAvailableDates, getBriefing } from "@/lib/briefing";
 import { refreshIfStale } from "@/lib/refresh";
@@ -26,7 +27,13 @@ export async function GET(request: Request) {
       return Response.json({ error: "해당 날짜의 데이터가 없습니다." }, { status: 404 });
     }
     const briefing = await getBriefing(date);
-    return Response.json({ dates, briefing }, { headers: { "Cache-Control": "no-store" } });
+    // 2분마다 부르는 화면이 내용이 그대로면 본문(압축 30KB 안팎)을 다시 받지 않도록 ETag 로 304 를 돌려준다.
+    // generatedAt 은 1분마다 바뀌는 계산 시각이라 비교에서 뺀다. private: CDN 에는 저장하지 않는다.
+    const body = JSON.stringify({ dates, briefing });
+    const tag = `W/"${createHash("sha1").update(JSON.stringify({ dates, briefing: { ...briefing, generatedAt: "" } })).digest("base64url")}"`;
+    const headers = { "Cache-Control": "private, no-cache", ETag: tag };
+    if (request.headers.get("if-none-match") === tag) return new Response(null, { status: 304, headers });
+    return new Response(body, { headers: { ...headers, "Content-Type": "application/json" } });
   } catch (e) {
     if (e instanceof DataUnavailableError) return Response.json({ error: e.message }, { status: 503 });
     throw e;

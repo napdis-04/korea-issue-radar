@@ -366,4 +366,11 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 @media (prefers-reduced-motion: reduce) {
   .kir-ticker-flow { animation: none; position: static; }
   .kir-ticker { overflow-x: auto; }
+  .kir-ticker-flow [data-copy] { display: none; } /* 멈춘 띠에는 같은 목록을 한 벌만 */
+}
+
+/* 움직임 줄이기 설정(운영체제 접근성)을 켠 사용자: 남은 깜빡임·파동도 멈춘다 (2026-12-04 점검) */
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
+  .animate-ping { animation: none; opacity: 0.4; }
 }

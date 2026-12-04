@@ -91,7 +91,7 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
             style={{ animationDuration: `${flow.ms}ms`, "--tw": `${flow.tw}px` } as React.CSSProperties}
           >
             {Array.from({ length: flow.copies }, (_, n) => (
-              <div key={n} ref={n === 0 ? setRef : undefined} className="flex h-full shrink-0 items-center" inert={n > 0}>
+              <div key={n} ref={n === 0 ? setRef : undefined} className="flex h-full shrink-0 items-center" inert={n > 0} data-copy={n > 0 || undefined}>
                 {items()}
               </div>
             ))}

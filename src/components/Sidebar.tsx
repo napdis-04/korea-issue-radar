@@ -10,6 +10,9 @@ import type { SheetState, SortMode, ViewMode } from "./RadarApp";
 import { openScoreGuide } from "./ScoreGuide";
 import type { SelectedRegion } from "@/lib/regionSelect";
 
+/** 원문에 시·군·구/권역 이름만 있어 지역 중심에 핀을 찍는 출처 (지진·홍수 관측소·도로 돌발은 실제 좌표) */
+const AREA_LEVEL_PROVIDERS = new Set<Issue["provider"]>(["safetydata_sms", "kma_warning", "airkorea_dust", "airkorea_air"]);
+
 interface Props {
   /** 휴대폰 화면이면 아래에서 끌어올리는 서랍으로 보인다 */
   mobile: boolean;
@@ -378,10 +381,13 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
         </button>
       </div>
       <h3 className="mt-2 text-[length:calc(17px*var(--fs,1))] font-bold leading-snug text-ink">{i.title}</h3>
-      <div className="mt-1 flex items-center gap-1 text-[length:calc(13.5px*var(--fs,1))] text-mute">
+      <div className="mt-1 flex flex-wrap items-center gap-1 text-[length:calc(13.5px*var(--fs,1))] text-mute">
         <PinIcon located={!!i.location} />
         {i.regionLabel}
         {!i.location && <span className="text-mute/80">· 지도 위치 없음 (넓은 지역·해상)</span>}
+        {i.location && AREA_LEVEL_PROVIDERS.has(i.provider) && (
+          <span className="text-mute/80">· 핀은 지역 중심 (정확한 발생 지점 아님)</span>
+        )}
       </div>
 
       <div className="mt-3 rounded-[4px] bg-panel-2 p-3 ring-1 ring-line-soft">

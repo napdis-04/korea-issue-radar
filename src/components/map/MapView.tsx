@@ -113,7 +113,7 @@ export default function MapView(props: MapViewProps) {
     window.localStorage.setItem(BASEMAP_KEY, b);
   };
   return (
-    <div className="relative h-full w-full" data-basemap={basemap} style={{ "--mfs": fontScale } as React.CSSProperties}>
+    <div className="relative h-full w-full" role="region" aria-label="이슈 지도 (같은 이슈를 이슈 목록에서 글로도 볼 수 있어요)" data-basemap={basemap} style={{ "--mfs": fontScale } as React.CSSProperties}>
       <LeafletMapView {...props} basemap={basemap} fontScale={fontScale} />
       {/* 오른쪽 위: 글자 크기 · 지도 바탕 (휴대폰은 위아래로) */}
       <div className="absolute right-3 top-3 z-[500] flex flex-col items-end gap-1.5 sm:flex-row sm:items-center">
