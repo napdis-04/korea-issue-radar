@@ -6,8 +6,8 @@
  *   (핀 위 팝업은 지도 위쪽 끝에서 잘려서, 지도 왼쪽 위에 고정된 패널로)
  * - 1건짜리 거점은 누르면 바로 상세.
  * - 긴급(8.5+)이 들어 있는 거점은 긴급이 대표(붉은 파동), 맨 위에.
- * - 지역 색칠(ChoroplethLayer)·주요 이슈 이름표(CalloutLayer)와 합침: 확대 10 미만 전국 화면은 선택된 이슈 핀만
- *   (주요·긴급 이슈는 이름표가 맡음), 지역을 고르면 그 지역 이슈 + 긴급 핀, 확대 10 이상은 모든 대표 마커.
+ * - 지역 색칠(ChoroplethLayer)·주요 이슈 이름표(CalloutLayer)와 합침: 확대 9 미만 전국 화면은 선택된 이슈 핀만
+ *   (주요·긴급 이슈는 이름표가 맡음), 지역을 고르면 그 지역 이슈 + 긴급 핀, 확대 9 이상은 모든 대표 마커.
  */
 
 import L from "leaflet";
@@ -18,8 +18,8 @@ import { buildSpots, type Spot } from "@/lib/spots";
 import { issueInRegion, type SelectedRegion } from "@/lib/regionSelect";
 import type { Issue } from "@/lib/types";
 
-/** 이 확대 단계부터 모든 대표 마커 */
-export const PIN_ZOOM = 10;
+/** 이 확대 단계부터 모든 대표 마커 (처음 화면 7.x 에서 두 번 확대하면 9 — 2026-12-05, 원래 10 = 세 번) */
+export const PIN_ZOOM = 9;
 
 function SpotMarker({ spot, selectedId, onOpen, onSelect }: { spot: Spot; selectedId: string | null; onOpen: (s: Spot) => void; onSelect: (id: string) => void }) {
   const { rep, members } = spot;
