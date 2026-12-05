@@ -178,6 +178,15 @@ function warningLines(text: string): string[] {
     .filter(Boolean);
 }
 
+/** 머리말("강풍경보 변경")이 조건에 맞는 줄의 지역 값만 */
+function warningLinesOf(text: string, keep: (head: string) => boolean): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.match(/^\s*(?:\(\d+\)|o)\s*([^:]*):\s*(.*)$/))
+    .filter((m): m is RegExpMatchArray => !!m && keep(m[1]) && !!m[2].trim())
+    .map((m) => m[2].trim());
+}
+
 // ── 변환 ──────────────────────────────────────────────────
 interface SmsItem {
   row: RawEventRow;
@@ -294,6 +303,18 @@ function warningIssues(rows: RawEventRow[], date: string): Issue[] {
       const cls = classifyWarning(t1);
       const areaLines = warningLines(t2);
       const located = locateWarningAreas(areaLines.join(", "));
+      // 경보·주의보가 멀리 떨어진 곳에 함께 나오면(예: 흑산도 강풍경보 + 제주 강풍주의보) 한 점으로 못 찍어 핀이 사라졌다.
+      // 그럴 땐 가장 센 줄(경보 발표·변경·연장)의 지역에 핀을 찍는다. (2026-12-05)
+      let pinPoints: Point[] = located.points;
+      let pinNames: string[] = located.names;
+      if (!representativePoint(pinPoints)) {
+        const strong = warningLinesOf(t2, (head) => /경보\s*(발표|변경|연장)/.test(head) && !/풍랑|해제/.test(head));
+        const s = strong.length ? locateWarningAreas(strong.join(", ")) : null;
+        if (s && representativePoint(s.points)) {
+          pinPoints = s.points;
+          pinNames = s.names;
+        }
+      }
       const allSea = areaLines.length > 0 && areaLines.every((l) => splitTopLevel(l).every((a) => /바다/.test(a)));
       const label = located.names.length ? located.names.join("·") : allSea ? "해상" : "전국";
       const text = [
@@ -318,7 +339,7 @@ function warningIssues(rows: RawEventRow[], date: string): Issue[] {
         test: false,
         resolved: cls.resolved,
         regionLabel: label,
-        location: makeLocation(label, located.points),
+        location: makeLocation(pinNames.length ? pinNames.join("·") : label, pinPoints),
         publishedAt: sentAt,
         messages: [{ id: row.id, sentAt, level: "기상특보", region: t2 || null, text: text || t1 }],
       } satisfies Issue;

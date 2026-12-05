@@ -118,8 +118,17 @@ function sggBase(sgg: string): string {
   return sgg.replace(/^(.+?)[시군구].*$/, "$1");
 }
 
+/** 섬 특보구역 → 시·군·구+읍·면 (이름만으로는 시·군을 못 찾아 시·도 한가운데로 찍히던 것) */
+const ISLAND_ZONES: Record<string, string> = {
+  "흑산도.홍도": "신안군흑산면",
+  "거문도.초도": "여수시삼산면",
+  추자도: "제주시추자면",
+};
+
 /** 특보구역 세부 이름("동해평지", "서귀포시남부", "인천영종") → 해당 시·도 안의 시·군·구 */
 function matchZone(sido: string, zone: string): string | null {
+  const island = ISLAND_ZONES[zone.replace(/\s+/g, "")];
+  if (island) return island;
   const list = SGG[sido];
   if (!list) return null;
   const shortSido = SIDO_SHORT[sido];
