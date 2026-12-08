@@ -108,6 +108,7 @@ export default function MapView(props: MapViewProps) {
       return n;
     });
   const fontScale = FONT_STEPS[fsStep].v;
+  const [toolsOpen, setToolsOpen] = useState(false);
   const choose = (b: Basemap) => {
     setBasemap(b);
     window.localStorage.setItem(BASEMAP_KEY, b);
@@ -115,10 +116,20 @@ export default function MapView(props: MapViewProps) {
   return (
     <div className="relative h-full w-full" role="region" aria-label="이슈 지도 (같은 이슈를 이슈 목록에서 글로도 볼 수 있어요)" data-basemap={basemap} style={{ "--mfs": fontScale } as React.CSSProperties}>
       <LeafletMapView {...props} basemap={basemap} fontScale={fontScale} />
-      {/* 오른쪽 위: 글자 크기 · 지도 바탕 (휴대폰은 위아래로) */}
+      {/* 오른쪽 위: 글자 크기 · 지도 바탕. 휴대폰은 지도를 많이 가려서 "지도 설정" 버튼 하나로 접어 둠 (2026-12-08) */}
       <div className="absolute right-3 top-3 z-[500] flex flex-col items-end gap-1.5 sm:flex-row sm:items-center">
-        <FontSizeControl step={fsStep} onChange={changeFs} />
-        <BasemapSwitch value={basemap} onChange={choose} />
+        <button
+          onClick={() => setToolsOpen((o) => !o)}
+          aria-expanded={toolsOpen}
+          className={`flex items-center gap-1.5 rounded-[4px] border border-line px-2.5 py-1.5 text-[13px] font-semibold shadow-sm sm:hidden ${toolsOpen ? "bg-navy text-white" : "bg-panel/95 text-ink-2"}`}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 13 9 5 9-5" /></svg>
+          지도 설정
+        </button>
+        <div className={`${toolsOpen ? "flex" : "hidden"} flex-col items-end gap-1.5 sm:flex sm:flex-row sm:items-center`}>
+          <FontSizeControl step={fsStep} onChange={changeFs} />
+          <BasemapSwitch value={basemap} onChange={choose} />
+        </div>
       </div>
       <Legend />
     </div>
@@ -207,6 +218,8 @@ function Legend() {
             8.5점 이상
           </span>
         </div>
+        {/* 처음 보는 사람이 8.5·6.5 같은 숫자가 뭔지 몰라서 한 줄 (2026-12-08) */}
+        <p className="mt-1 text-[12px] text-mute">숫자는 중요도 점수 (10점 만점, 높을수록 먼저 확인)</p>
       </div>
       {/* 모바일: 지역 색 단계만 짧게 (네온 색칠을 끄면 숨김) */}
       {NEON_FILL && (

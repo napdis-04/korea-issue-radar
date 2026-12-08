@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { markOf } from "@/lib/categories";
-import { formatTime, isHot } from "@/lib/format";
+import { isHot, issueTime } from "@/lib/format";
 import { BOUNDARY_CREDIT, SOURCES } from "@/lib/sources";
 import type { DailyBriefing, Issue } from "@/lib/types";
 import { IssueIcon, LevelBadge, ScoreBadge } from "./CategoryIcon";
@@ -339,7 +339,7 @@ function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolea
       } ${i.preventive || i.test ? "opacity-75" : ""}`}
     >
       <div className="flex items-center gap-2 text-[length:calc(12.5px*var(--fs,1))]">
-        <span className="shrink-0 font-semibold tabular-nums text-ink-2">{formatTime(i.publishedAt)}</span>
+        <span className="shrink-0 font-semibold tabular-nums text-ink-2">{issueTime(i)}</span>
         <span className="flex min-w-0 items-center gap-1 truncate whitespace-nowrap font-semibold" style={{ color: meta.color }}>
           <IssueIcon issue={i} size={12} />
           {meta.label}
@@ -385,7 +385,7 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
         </span>
         <LevelBadge issue={i} />
         <ScoreBadge score={i.score} hot={isHot(i)} />
-        <span className="text-[length:calc(13px*var(--fs,1))] text-mute">{formatTime(i.publishedAt)}</span>
+        <span className="text-[length:calc(13px*var(--fs,1))] text-mute">{issueTime(i)}</span>
         <button onClick={() => onSelect(null)} className="ml-auto rounded p-1 text-mute hover:bg-panel-2 hover:text-ink" aria-label="닫기">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
@@ -411,7 +411,7 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
           {i.messages.map((m) => (
             <li key={m.id} className="border-l-2 border-line pl-2.5">
               <div className="flex items-center gap-1.5 text-[length:calc(12.5px*var(--fs,1))] text-mute">
-                <span className="font-semibold tabular-nums text-ink-2">{formatTime(m.sentAt)}</span>
+                <span className="font-semibold tabular-nums text-ink-2">{issueTime(i, m.sentAt)}</span>
                 <span>· {m.level}</span>
                 {i.provider === "safetydata_sms" && m.region && <span className="truncate">· {m.region}</span>}
               </div>

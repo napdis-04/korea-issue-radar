@@ -22,9 +22,23 @@ function shortRegion(label: string): string {
   return s.length > 12 ? `${s.slice(0, 11)}…` : s;
 }
 
+/**
+ * 기상특보가 시·도 하나로만 잡히면("경북") 세부 구역을 붙인다: "경상북도(포항, 울진평지, 경주동부)" → "경북 포항 등".
+ * 같은 도의 다른 특보 두 개가 "경북 · 강풍 특보"로 똑같이 떠서 고장처럼 보이던 것 (2026-12-08).
+ */
+function warningPlace(i: Issue): string | null {
+  if (i.provider !== "kma_warning" || !/^[^\s·]+$/.test(i.regionLabel)) return null;
+  // 앞의 "(1)" 같은 번호 말고 지역 이름이 든 괄호
+  const m = /\(([^()]*[가-힣][^()]*)\)/.exec(i.messages[0]?.region ?? "");
+  if (!m) return null;
+  const parts = m[1].split(/\s*,\s*/).map((a) => a.replace(/(평지|산지|동부|서부|남부|북부|중부|내륙|해안)$/, "")).filter(Boolean);
+  if (!parts.length) return null;
+  return `${i.regionLabel} ${parts[0]}${parts.length > 1 ? " 등" : ""}`;
+}
+
 /** 이름표 한 줄: "인천 서해구 · 싱크홀" */
 export function calloutText(i: Issue): string {
-  const region = shortRegion(i.regionLabel || i.location?.name || "");
+  const region = shortRegion(warningPlace(i) ?? (i.regionLabel || i.location?.name || ""));
   const kind = i.kind.length > 8 ? `${i.kind.slice(0, 7)}…` : i.kind;
   return region && !region.endsWith(kind) ? `${region} · ${kind}` : region || kind;
 }

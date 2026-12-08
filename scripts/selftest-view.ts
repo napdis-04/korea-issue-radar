@@ -10,6 +10,7 @@ import { airGrade, stationArea } from "@/lib/collectors/air";
 import { locateDustArea, parseDustTime } from "@/lib/collectors/dust";
 import { dmsToDeg } from "@/lib/collectors/flood";
 import { SCORE_GUIDE } from "@/lib/scoreGuide";
+import { issueTime } from "@/lib/format";
 import { buildSpots } from "@/lib/spots";
 import { regionStats, tierOf } from "@/lib/regionStats";
 import { calloutText, pickCallouts, placeCallouts } from "@/lib/callouts";
@@ -296,12 +297,22 @@ test("점수 기준표: 화면 설명과 실제 규칙이 같음", () => {
   assert.equal(g(R, "교통사고"), classifyExpressway("사고", "사고 처리중")!.score);
   assert.equal(g(R, "교통사고"), classifyIncident("교통사고", "사고")!.score);
   assert.equal(g(R, "교통사고 (추돌·화재·전복 등) · 도로 재난 (땅꺼짐·침수·산사태 등)"), classifyIncident("재난", "땅꺼짐")!.score);
-  assert.equal(g(R, "낙하물·역주행"), classifyExpressway("낙하물", "")!.score);
+  assert.equal(g(R, "낙하물·역주행·포트홀(도로 파손)"), classifyExpressway("낙하물", "")!.score);
   assert.equal(g(R, "도로 기상 (강풍·강설·안개 등)"), classifyExpressway("강풍", "")!.score);
   assert.equal(g(R, "도로 기상 (강풍·강설·안개 등)"), classifyIncident("기상", "강설")!.score);
   assert.equal(g(R, "차량 고장 등 그 밖의 돌발"), classifyIncident("기타돌발", "고장")!.score);
   assert.equal(g(R, "공사·홍보 안내, 일상 정체"), null);
   assert.equal(classifyIncident("공사", "작업"), null);
+});
+
+test("포트홀 신고는 교통사고가 아니라 포트홀(도로 파손) 4.5점, 시각 없는 국가교통정보센터 자료는 '시각 미상'", () => {
+  const msg = "<사고>::[국토교통부 도로안심ㆍ서비스 국민참여단] 포트홀이 발생하였습니다.";
+  assert.deepEqual(classifyIncident("교통사고", "사고", msg), { score: 4.5, category: "traffic", kind: "포트홀(도로 파손)" });
+  assert.equal(classifyIncident("교통사고", "사고", "1차로 추돌")!.kind, "교통사고");
+  assert.equal(classifyExpressway("장애물", "(1차로) 장애물(포트홀)처리중")!.kind, "포트홀(도로 파손)");
+  assert.equal(issueTime({ provider: "its_incident", publishedAt: "2026-12-08T00:00:00+09:00" }), "시각 미상");
+  assert.equal(issueTime({ provider: "its_incident", publishedAt: "2026-12-08T13:05:00+09:00" }), "13:05");
+  assert.equal(issueTime({ provider: "kma_warning", publishedAt: "2026-12-08T00:00:00+09:00" }), "00:00");
 });
 
 test("재난문자 묶음: 수습·해제처럼 나아지는 문자는 +0.2점 가산 안 함", () => {
@@ -659,6 +670,9 @@ test("주요 이슈 이름표: 진행 중 4.5점 이상 상위 n개, 짧은 글�
   assert.equal(calloutText(mk("x", 5)), "인천 서해구 · 싱크홀");
   assert.equal(calloutText(mk("y", 5, { regionLabel: "시군도 경동로", kind: "교통사고" })), "경동로 · 교통사고");
   assert.equal(calloutText(mk("z", 5, { regionLabel: "고속도로 영동선 (인천방향)", kind: "교통사고" })), "고속도로 영동선 · 교통사고");
+  const warn = (region: string) => mk("w", 5.5, { provider: "kma_warning", regionLabel: "경북", kind: "강풍 특보", messages: [{ id: "m", sentAt: "2026-12-08T17:00:00+09:00", level: "기상특보", region, text: "" }] });
+  assert.equal(calloutText(warn("(1) 강풍주의보 발표 : 경상북도(포항, 울진평지, 경주동부)")), "경북 포항 등 · 강풍 특보");
+  assert.equal(calloutText(warn("(1) 강풍주의보 발표 : 경상북도(영덕)")), "경북 영덕 · 강풍 특보");
   // 수도권처럼 한곳에 몰린 점 6개 → 겹치지 않게
   const items = Array.from({ length: 6 }, (_, k) => ({ issue: mk(String(k), 9 - k), x: 300 + k * 4, y: 200 + k * 3, text: "서울 강남구 · 교통사고" }));
   const placed = placeCallouts(items, { width: 800, height: 600, inset: { top: 10, right: 10, bottom: 10, left: 10 }, splitX: 400, width0: () => 150, h: 26 });

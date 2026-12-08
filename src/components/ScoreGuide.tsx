@@ -51,6 +51,8 @@ export default function ScoreGuide() {
           <circle cx="12" cy="12" r="9" />
           <path d="M12 11v5.5 M12 7.8v.2" />
         </svg>
+        {/* 휴대폰은 ⓘ 만 있어 무슨 버튼인지 몰랐음 → "점수" (2026-12-08) */}
+        <span className="sm:hidden">점수</span>
         <span className="hidden sm:inline">점수 기준</span>
       </button>
 

@@ -7,6 +7,17 @@ export function formatTime(iso: string): string {
   return iso.slice(11, 16);
 }
 
+/**
+ * 국가교통정보센터는 발생 시각을 모르면 그날 0시(00:00:00)로 보낸다 → 자정에 난 일처럼 보이지 않게 "시각 미상" (2026-12-08).
+ * 다른 기관은 정말 0시에 발표하는 일이 있어서(특보 등) 이 기관만.
+ */
+export const timeUnknown = (iso: string, provider: string) => provider === "its_incident" && iso.slice(11, 19) === "00:00:00";
+
+/** 화면에 쓰는 이슈 시각 (HH:MM, 모르면 "시각 미상") */
+export function issueTime(i: Pick<Issue, "publishedAt" | "provider">, iso = i.publishedAt): string {
+  return timeUnknown(iso, i.provider) ? "시각 미상" : formatTime(iso);
+}
+
 export function formatDateLabel(date: string): string {
   const wd = ["일", "월", "화", "수", "목", "금", "토"][new Date(`${date}T12:00:00Z`).getUTCDay()];
   const [, m, day] = date.split("-");

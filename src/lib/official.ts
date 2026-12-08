@@ -626,14 +626,19 @@ function airIssues(rows: RawEventRow[], date: string, now: Date): Issue[] {
 }
 
 // ── 도로 돌발상황 (국가교통정보센터) ─────────────────────────
+/** 포트홀(도로 파인 곳) — 사고가 아니라 낙하물처럼 차로 위 위험으로 본다 */
+const POTHOLE_RE = /포트홀|포장\s*파손|도로\s*파손/;
+const POTHOLE_KIND = "포트홀(도로 파손)";
 /**
  * 화면에 보여줄 돌발상황만 고르고 점수를 매긴다. null 이면 화면에서 제외.
  * 공사·영업중단 같은 장기 안내와 일상 정체(실측 158건 중 약 85%)는 지도를 덮어버려서 뺀다.
  * 사고·고장·낙하물·도로 기상은 "교통", 땅꺼짐 같은 도로 재난은 "재난/사고"로 보낸다.
  */
-export function classifyIncident(eventType: string, detail: string): { score: number; category: Category; kind: string } | null {
+export function classifyIncident(eventType: string, detail: string, message = ""): { score: number; category: Category; kind: string } | null {
   const d = detail || eventType;
   if (eventType === "공사" || eventType === "기타") return null;
+  // 국민참여단 포트홀 신고가 '교통사고' 종류로 들어와 "교통사고" 제목에 내용은 포트홀이던 것 (2026-12-08)
+  if (POTHOLE_RE.test(message) || POTHOLE_RE.test(d)) return { score: 4.5, category: "traffic", kind: POTHOLE_KIND };
   if (eventType === "교통사고") return { score: /화재|다중|전복|사망/.test(d) ? 6.5 : 5.5, category: "traffic", kind: `교통사고${detail && detail !== "사고" ? `(${detail})` : ""}` };
   if (eventType === "재난") return { score: /땅꺼짐|싱크홀|붕괴|침수|산사태/.test(d) ? 6.5 : 4.0, category: "disaster", kind: `도로 ${d}` };
   if (eventType === "기상") return { score: 4.0, category: "traffic", kind: `도로 ${d}` };
@@ -651,7 +656,7 @@ function incidentIssues(rows: RawEventRow[], date: string): Issue[] {
     const p = row.raw_payload;
     const eventType = str(p.eventType);
     const detail = str(p.eventDetailType);
-    const cls = classifyIncident(eventType, detail);
+    const cls = classifyIncident(eventType, detail, str(p.message));
     if (!cls) continue;
     const road = [str(p.type), str(p.roadName)].filter(Boolean).join(" ") || "도로";
     const lat = row.latitude ?? null;
@@ -672,7 +677,7 @@ function incidentIssues(rows: RawEventRow[], date: string): Issue[] {
       category: cls.category,
       score: cls.score,
       provider: "its_incident",
-      level: eventType,
+      level: cls.kind === POTHOLE_KIND ? "도로 파손" : eventType,
       kind: cls.kind,
       preventive: false,
       test: false,
@@ -691,6 +696,7 @@ function incidentIssues(rows: RawEventRow[], date: string): Issue[] {
 export function classifyExpressway(accType: string, text: string): { score: number; kind: string } | null {
   if (/이벤트|홍보|작업|공사/.test(accType)) return null;
   if (/정체|차량증가/.test(accType)) return null;
+  if (POTHOLE_RE.test(text) && !/사고/.test(accType)) return { score: 4.5, kind: POTHOLE_KIND };
   if (/사고/.test(accType)) return { score: /화재|다중|추돌|전복|사망/.test(text) ? 6.5 : 5.5, kind: "교통사고" };
   if (/강우|강설|안개|강풍|결빙|기상/.test(accType)) return { score: 4.0, kind: `도로 ${accType}` };
   if (/낙하물|역주행/.test(accType)) return { score: 4.5, kind: accType };
@@ -747,6 +753,7 @@ function expresswayIssues(rows: RawEventRow[], date: string): Issue[] {
 export function classifyUtic(typeCd: string, title: string): { score: number; category: Category; kind: string } | null {
   if (typeCd === "1") {
     if (/고장/.test(title)) return { score: 3.5, category: "traffic", kind: "고장 차량" };
+    if (POTHOLE_RE.test(title)) return { score: 4.5, category: "traffic", kind: POTHOLE_KIND };
     if (/장애물|낙하물/.test(title)) return { score: 4.5, category: "traffic", kind: "낙하물·장애물" };
     return { score: /화재|다중|전복|사망/.test(title) ? 6.5 : 5.5, category: "traffic", kind: "교통사고" };
   }

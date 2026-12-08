@@ -9,7 +9,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/categories";
-import { formatTime } from "@/lib/format";
+import { issueTime } from "@/lib/format";
 import { HOT_THRESHOLD, type Issue } from "@/lib/types";
 
 interface Props {
@@ -51,7 +51,7 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
         key={i.id}
         onClick={() => onSelect(i.id)}
         className="group flex shrink-0 items-center gap-2 px-4 text-[13.5px] hover:bg-hot/[0.06]"
-        title={`${i.title} · ${i.regionLabel} · ${formatTime(i.publishedAt)} · ${i.score.toFixed(1)}점 — 누르면 지도에서 보기`}
+        title={`${i.title} · ${i.regionLabel} · ${issueTime(i)} · ${i.score.toFixed(1)}점 — 누르면 지도에서 보기`}
       >
         <span
           className="rounded-[2px] px-1.5 py-px text-[12px] font-bold tabular-nums text-white"
@@ -63,7 +63,7 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
         <span className="font-semibold text-mute">{CATEGORIES[i.category].short}</span>
         <span className="font-bold text-ink group-hover:underline">{i.title}</span>
         <span className="text-ink-2">{i.regionLabel}</span>
-        <span className="tabular-nums text-mute">{formatTime(i.publishedAt)}</span>
+        <span className="tabular-nums text-mute">{issueTime(i)}</span>
         <span className="pl-2 text-line" aria-hidden>
           ■
         </span>
@@ -75,9 +75,9 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
       {/* 8.5점 이상(긴급)이 하나라도 있으면 붉은 칸, 없으면 남색 칸 */}
       <div className={`flex shrink-0 items-center gap-1.5 px-3 text-[13px] font-extrabold tracking-wide text-white ${issues.some((i) => i.score >= HOT_THRESHOLD) ? "bg-hot" : "bg-navy"}`}>
         <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-white" />
-        속보
-        <span className="hidden font-semibold text-white/75 sm:inline">5.5+</span>
-        {issues.length > 0 && <span className="tabular-nums text-white/85">{issues.length}</span>}
+        {/* "속보 5.5+ 13" 의 5.5+ 가 무슨 뜻인지 몰라서 "속보 13건" 으로 (2026-12-08). 기준은 마우스를 올리면 */}
+        <span title="중요도 5.5점 이상 이슈를 최신순으로">속보</span>
+        {issues.length > 0 && <span className="tabular-nums text-white/85">{issues.length}건</span>}
       </div>
       <div ref={boxRef} className="kir-ticker relative min-w-0 flex-1 overflow-hidden">
         {issues.length === 0 ? (

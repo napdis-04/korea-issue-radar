@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
 import { formatDateLabel, formatTime } from "@/lib/format";
 import { SOURCES } from "@/lib/sources";
@@ -93,6 +93,22 @@ export default function TopBar(p: Props) {
   const idx = p.dates.indexOf(p.date); // dates 는 최신순
   const older = p.dates[idx + 1];
   const newer = p.dates[idx - 1];
+  // 분류 줄이 화면보다 넓고 아직 끝까지 안 밀었으면 true
+  const catRef = useRef<HTMLDivElement>(null);
+  const [catMore, setCatMore] = useState(false);
+  const updateMore = () => {
+    const el = catRef.current;
+    if (el) setCatMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+  };
+  useEffect(() => {
+    const el = catRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      setCatMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     // 휴대폰(md 미만)에서는 order 로 줄을 다시 짠다:
@@ -137,7 +153,8 @@ export default function TopBar(p: Props) {
               p.view === v ? "bg-navy text-white" : "text-ink-2 hover:bg-panel-2"
             }`}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+            {/* 휴대폰은 "점수" 버튼 글자가 들어갈 자리를 만들려고 그림을 뺌 (글자만으로 충분) */}
+            <svg className="hidden sm:block" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
             <span className="md:hidden">{short}</span>
             <span className="hidden md:inline">{label}</span>
           </button>
@@ -145,7 +162,13 @@ export default function TopBar(p: Props) {
       </div>
 
       {/* 카테고리 필터 — 알약 모양 대신 하나로 이어진 계기판식 필터 줄 (2026-12-03 사용자 요청: 둥근 알약은 'AI 티') */}
-      <div className="no-scrollbar order-last -mx-3 w-[calc(100%+1.5rem)] overflow-x-auto px-3 md:-mx-1 md:w-full md:px-1 lg:order-none lg:mx-0 lg:w-auto lg:overflow-visible lg:px-0">
+      {/* 휴대폰은 오른쪽이 잘려 교통·안보군사가 안 보이는데 밀면 나온다는 표시가 없었음 → 끝까지 밀기 전엔 오른쪽을 흐리게 (2026-12-08) */}
+      <div className="relative order-last -mx-3 w-[calc(100%+1.5rem)] md:-mx-1 md:w-full lg:order-none lg:mx-0 lg:w-auto">
+      <div
+        ref={catRef}
+        onScroll={updateMore}
+        className="no-scrollbar overflow-x-auto px-3 md:px-1 lg:overflow-visible lg:px-0"
+      >
         <div className="flex w-max items-stretch divide-x divide-line rounded-[4px] border border-line bg-panel">
           {CATEGORY_ORDER.map((c) => {
             const on = p.activeCats.has(c);
@@ -169,6 +192,12 @@ export default function TopBar(p: Props) {
             );
           })}
         </div>
+      </div>
+      {catMore && (
+        <div className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-canvas via-canvas/80 to-transparent pr-1 text-mute lg:hidden" aria-hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+        </div>
+      )}
       </div>
 
       {/* 휴대폰에서는 contents 로 풀어서 각 버튼이 위 order 에 따라 줄을 찾아간다 */}

@@ -1,6 +1,7 @@
 // 재난 통계 (서버 전용, 2026-12-03 마인드맵 대신). 날짜별 브리핑(지도·타임라인과 같은 이슈)을 모아
 // 화면이 직접 세기 좋게 짧은 행으로 보낸다. 분류·HOT 필터는 화면에서 적용한다.
 
+import { timeUnknown } from "./format";
 import { getAvailableDates, getBriefing } from "./briefing";
 import type { Category, Issue, Provider } from "./types";
 
@@ -47,7 +48,8 @@ function toRow(i: Issue): StatsRow {
   const { s, g } = placeOf(i);
   // 시각은 처음 생긴 때 (publishedAt 은 마지막 갱신 — 대기질은 밤 11시까지 매시간 갱신돼 23시로 몰림)
   const first = i.messages.reduce((m, x) => (x.sentAt < m ? x.sentAt : m), i.publishedAt);
-  return { d: i.date, h: Number(first.slice(11, 13)) || 0, c: i.category, p: i.provider, k: i.kind || "기타", s, g, v: i.score };
+  // 시각을 모르는 국가교통정보센터 자료(0시로 옴)는 시간대 그래프에서 빼려고 -1
+  return { d: i.date, h: timeUnknown(first, i.provider) ? -1 : Number(first.slice(11, 13)) || 0, c: i.category, p: i.provider, k: i.kind || "기타", s, g, v: i.score };
 }
 
 /** 날마다 자료가 들어오는 출처만 "이날부터 추가" 표시 대상 (지진·홍수·미세먼지 주의보처럼 드문 출처는 첫 건 날짜가 수집 시작일이 아님) */
