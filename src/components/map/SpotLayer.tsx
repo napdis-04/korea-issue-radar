@@ -76,6 +76,14 @@ export default function SpotLayer({
     zoomend: () => setZoom(map.getZoom()),
     zoomlevelschange: () => setMinZoom(map.getMinZoom()),
   });
+  // AutoResize 가 이 층보다 먼저 그려져, 처음 축소 한계를 정할 때 나오는 zoomlevelschange 를 이 층이 듣기 전에 놓친다
+  // (개발 화면은 효과를 두 번 돌려 우연히 맞았고, 실제 사이트에서만 처음부터 표시가 다 보였음 — 2026-12-08).
+  // 효과는 앞 형제부터 돌므로 여기서 한 번 더 읽으면 정해진 한계를 얻는다. 다음 프레임에도 한 번 더 (안전장치)
+  useEffect(() => {
+    map.whenReady(() => setMinZoom(map.getMinZoom()));
+    const id = requestAnimationFrame(() => setMinZoom(map.getMinZoom()));
+    return () => cancelAnimationFrame(id);
+  }, [map]);
 
   const shown = useMemo(
     () =>
