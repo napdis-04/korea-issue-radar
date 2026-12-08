@@ -15,7 +15,7 @@ import { calloutText, isHotIssue, pickCallouts, placeCallouts, type Placed } fro
 import { markOf } from "@/lib/categories";
 import type { SelectedRegion } from "@/lib/regionSelect";
 import type { Issue } from "@/lib/types";
-import { PIN_ZOOM } from "./SpotLayer";
+import { pinZoom } from "./SpotLayer";
 
 const H = 26;
 /**
@@ -95,7 +95,7 @@ export default function CalloutLayer({
   const top = useMemo(() => pickCallouts(issues, phone ? 4 : 6), [issues, phone]);
   const placed = useMemo(() => {
     void tick;
-    if (region || map.getZoom() >= PIN_ZOOM) return [];
+    if (region || map.getZoom() >= pinZoom(map)) return [];
     const size = map.getSize();
     const items = top.map((issue) => {
       const pt = map.latLngToContainerPoint([issue.location!.lat, issue.location!.lng]);

@@ -18,8 +18,11 @@ import { buildSpots, type Spot } from "@/lib/spots";
 import { issueInRegion, type SelectedRegion } from "@/lib/regionSelect";
 import type { Issue } from "@/lib/types";
 
-/** 이 확대 단계부터 모든 대표 마커 (처음 화면 7.x 에서 두 번 확대하면 9 — 2026-12-05, 원래 10 = 세 번) */
-export const PIN_ZOOM = 9;
+/**
+ * 처음 화면(= 축소 한계)에서 한 번만 확대해도 모든 대표 마커 (2026-12-08, 원래 9 = 두 번, 그 전 10 = 세 번).
+ * 처음 화면 크기는 PC 7.x·휴대폰 6.x 처럼 화면마다 달라서 고정값 대신 축소 한계 기준으로 잰다.
+ */
+export const pinZoom = (map: L.Map) => Math.min(9, map.getMinZoom() + 0.5);
 
 function SpotMarker({ spot, selectedId, onOpen, onSelect }: { spot: Spot; selectedId: string | null; onOpen: (s: Spot) => void; onSelect: (id: string) => void }) {
   const { rep, members } = spot;
@@ -70,10 +73,10 @@ export default function SpotLayer({
 
   const shown = useMemo(
     () =>
-      zoom >= PIN_ZOOM
+      zoom >= pinZoom(map)
         ? issues
         : issues.filter((i) => i.id === selectedId || (region !== null && (isHot(i) || issueInRegion(i, region)))),
-    [issues, zoom, region, selectedId],
+    [issues, zoom, region, selectedId, map],
   );
   const spots = useMemo(
     () => buildSpots(shown, (i) => map.project([i.location!.lat, i.location!.lng], zoom), radius, selectedId),
