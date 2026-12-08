@@ -400,6 +400,45 @@ function earthquakeIssues(rows: RawEventRow[], date: string): Issue[] {
     });
 }
 
+/** "제주도(제주도산지, 추자도), 남해동부중간먼바다" → ["제주도/제주도산지", "제주도/추자도", "남해동부중간먼바다"] */
+function warningAreaLeaves(areas: string): string[] {
+  return splitTopLevel(areas).flatMap((a) => {
+    const m = a.trim().match(/^([^(]+)\((.*)\)$/);
+    return m ? m[2].split(/[,.]/).map((c) => `${m[1].trim()}/${c.trim()}`).filter((x) => !x.endsWith("/")) : [a.trim()];
+  });
+}
+
+/** 통보문 "(1) 강풍주의보 발표 : 지역" 줄들 → [{특보명, 동작, 지역 하나}] */
+function warningEntries(t2: string): { name: string; action: string; area: string }[] {
+  return t2.split(/\r?\n/).flatMap((l) => {
+    const m = l.match(/^\s*(?:\(\d+\)|o)\s*(\S+?(?:주의보|경보))\s*([^:]*):\s*(.*)$/);
+    return m ? warningAreaLeaves(m[3]).map((area) => ({ name: m[1], action: m[2].trim(), area })) : [];
+  });
+}
+
+/**
+ * 먼저 나온 특보(발표·변경·연장·해제예고)가 그날 나중 통보문에서 같은 특보·같은 지역 모두 해제됐으면 '해제'로 바꾼다.
+ * 예: 00시 풍랑주의보 연장(남해동부중간먼바다) → 04시 풍랑주의보 해제(같은 바다) 인데 00시 것이 계속 '진행'으로 보였음 (2026-12-08)
+ */
+function markLiftedWarnings(issues: Issue[]): Issue[] {
+  const ordered = [...issues].sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+  const lifted = (i: Issue) => {
+    const mine = warningEntries(i.messages[0]?.region ?? "").filter((e) => !/해제$/.test(e.action));
+    if (mine.length === 0) return false;
+    const later = ordered.filter((o) => o.publishedAt > i.publishedAt).flatMap((o) => warningEntries(o.messages[0]?.region ?? ""));
+    // 같은 곳에 나중에 다시 발표·변경됐으면 그 줄이 살아 있는 것 → 가장 마지막 동작이 '해제'인지로 판단
+    return mine.every((e) => {
+      const last = later.filter((o) => o.name === e.name && o.area === e.area).at(-1);
+      return !!last && /해제$/.test(last.action);
+    });
+  };
+  const done = new Set(ordered.filter((i) => !i.resolved && lifted(i)).map((i) => i.id));
+  if (done.size === 0) return issues;
+  return issues.map((i) =>
+    done.has(i.id) ? { ...i, resolved: true, score: Math.min(i.score, 3.0) } : i,
+  );
+}
+
 // ── 홍수예보 (환경부 홍수통제소) ─────────────────────────────
 /** "홍수경보 변경발령" → 단계·점수. 홍수경보는 핫이슈(8.5) */
 export function classifyFlood(kind: string): { level: string; kind: string; score: number; resolved: boolean } {
@@ -892,7 +931,8 @@ function makeHeadline(issues: Issue[]): string {
   if (visible.length === 0) return "아직 수집된 재난문자·기상특보가 없습니다.";
   const sms = visible.filter((i) => i.provider === "safetydata_sms");
   const urgent = sms.filter((i) => (i.level === "위급재난" || i.level === "긴급재난") && !i.test).length;
-  const kma = visible.filter((i) => i.provider === "kma_warning");
+  // 해제된 특보는 빼고 지금 발효 중인 것만 (2026-12-08)
+  const kma = visible.filter((i) => i.provider === "kma_warning" && !i.resolved);
   const warnings = kma.filter((i) => i.level === "경보").length;
   const quakes = visible.filter((i) => i.provider === "kma_earthquake" && i.location).length;
   const floods = visible.filter((i) => i.provider === "hrfco_flood" && !i.resolved).length;
@@ -986,7 +1026,7 @@ export function buildBriefing(
   const expressway = mergeExpressway(markGone(expresswayIssues(rows.filter((r) => r.provider === "ex_incident"), date), gone));
   const base = [
     ...smsIssues(rows.filter((r) => r.provider === "safetydata_sms"), date),
-    ...warningIssues(rows.filter((r) => r.provider === "kma_warning"), date),
+    ...markLiftedWarnings(warningIssues(rows.filter((r) => r.provider === "kma_warning"), date)),
     ...earthquakeIssues(rows.filter((r) => r.provider === "kma_earthquake"), date),
     ...floodIssues(rows.filter((r) => r.provider === "hrfco_flood"), date),
     ...dustIssues(rows.filter((r) => r.provider === "airkorea_dust"), date, now),

@@ -55,6 +55,8 @@ export default function RadarApp({
   const [view, setView] = useState<ViewMode>("map");
   const [hotOnly, setHotOnly] = useState(false);
   const [showPreventive, setShowPreventive] = useState(false);
+  // 해제된 특보·끝난 사고는 오늘 화면에서 자동으로 숨김 (2026-12-08 사용자 요청). 지난 날짜는 기록이라 그대로 보임
+  const [showEnded, setShowEnded] = useState(false);
   // 처음 열면 중요도순 (2026-12-03 사용자 요청) — 시간순은 정렬 버튼으로
   const [sort, setSort] = useState<SortMode>("score");
   const [activeCats, setActiveCats] = useState<Set<Category>>(() => new Set(CATEGORY_ORDER));
@@ -186,10 +188,14 @@ export default function RadarApp({
     [mobile],
   );
 
+  const hideEnded = briefing.date === dates[0];
   // 필터(예방문자·핫이슈·카테고리)가 적용된 이슈 — 지도 핀은 지역을 골라도 전국을 그대로 보여 준다
   const mapIssues = useMemo(
-    () => briefing.issues.filter((i) => (showPreventive || !i.preventive) && activeCats.has(i.category) && (!hotOnly || isHot(i))),
-    [briefing.issues, activeCats, hotOnly, showPreventive],
+    () =>
+      briefing.issues.filter(
+        (i) => (showPreventive || !i.preventive) && (showEnded || !hideEnded || !i.resolved) && activeCats.has(i.category) && (!hotOnly || isHot(i)),
+      ),
+    [briefing.issues, activeCats, hotOnly, showPreventive, showEnded, hideEnded],
   );
   // 지역까지 적용 — 목록
   const visibleIssues = useMemo(() => (region ? mapIssues.filter((i) => issueInRegion(i, region)) : mapIssues), [mapIssues, region]);
@@ -225,8 +231,9 @@ export default function RadarApp({
       located: located.length,
       national: visibleIssues.length - located.length,
       preventive: briefing.issues.filter((i) => i.preventive).length,
+      ended: hideEnded ? briefing.issues.filter((i) => i.resolved && !i.preventive).length : null,
     };
-  }, [visibleIssues, bounds, briefing.issues]);
+  }, [visibleIssues, bounds, briefing.issues, hideEnded]);
 
   return (
     <div className="flex h-full flex-col">
@@ -287,6 +294,8 @@ export default function RadarApp({
           onIncludeNational={setIncludeNational}
           showPreventive={showPreventive}
           onShowPreventive={setShowPreventive}
+          showEnded={showEnded}
+          onShowEnded={setShowEnded}
           region={region}
           onClearRegion={() => setRegion(null)}
         />

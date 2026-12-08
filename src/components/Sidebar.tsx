@@ -25,11 +25,13 @@ interface Props {
   onSort: (s: SortMode) => void;
   selected: Issue | null;
   onSelect: (id: string | null) => void;
-  counts: { inArea: number; located: number; national: number; preventive: number };
+  counts: { inArea: number; located: number; national: number; preventive: number; ended: number | null };
   includeNational: boolean;
   onIncludeNational: (v: boolean) => void;
   showPreventive: boolean;
   onShowPreventive: (v: boolean) => void;
+  showEnded: boolean;
+  onShowEnded: (v: boolean) => void;
   region: SelectedRegion | null;
   onClearRegion: () => void;
 }
@@ -270,6 +272,14 @@ export default function Sidebar(p: Props) {
               예방·홍보 문자 보기 <span className="text-mute tabular-nums">({p.counts.preventive})</span>
             </Check>
           </div>
+          {p.counts.ended !== null && (
+            <div className="flex items-center justify-between">
+              <span className="text-mute">해제된 특보·끝난 사고</span>
+              <Check checked={p.showEnded} onChange={p.onShowEnded}>
+                끝난 상황 보기 <span className="text-mute tabular-nums">({p.counts.ended})</span>
+              </Check>
+            </div>
+          )}
         </div>
       </div>
 

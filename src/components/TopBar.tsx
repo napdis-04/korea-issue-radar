@@ -99,7 +99,8 @@ export default function TopBar(p: Props) {
     //   1줄 — 로고 · 날짜   2줄 — 지도/통계 · 핫이슈 · 테마/점수   3줄 — 카테고리(옆으로 밀기)
     <header className="flex flex-wrap items-center gap-x-2 gap-y-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:gap-x-5 md:px-4 md:py-3">
       {/* 로고 */}
-      <Link href="/" title="첫 화면으로" className="order-1 flex min-w-0 items-center gap-2 md:order-none md:gap-2.5">
+      {/* 지도 화면이 뜨자마자 첫 화면(/)을 미리 받아 오면 휴대폰 데이터에서 지도 그림과 통신을 나눠 씀 → 누를 때만 받음 (2026-12-08) */}
+      <Link href="/" prefetch={false} title="첫 화면으로" className="order-1 flex min-w-0 items-center gap-2 md:order-none md:gap-2.5">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] bg-navy">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
             <circle cx="12" cy="12" r="8.5" opacity=".45" />
