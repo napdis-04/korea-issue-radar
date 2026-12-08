@@ -85,7 +85,7 @@ export default function CalloutLayer({
   const map = useMap();
   // 자리는 화면 좌표로 계산하므로 확대·이동·크기 변경이 끝날 때마다 다시
   const [tick, setTick] = useState(0);
-  useMapEvents({ moveend: () => setTick((t) => t + 1), resize: () => setTick((t) => t + 1) });
+  useMapEvents({ moveend: () => setTick((t) => t + 1), resize: () => setTick((t) => t + 1), zoomlevelschange: () => setTick((t) => t + 1) });
   useEffect(() => {
     map.whenReady(() => setTick((t) => t + 1));
     // 웹 글꼴(Pretendard)이 늦게 오면 글자 폭이 달라지므로 다 받은 뒤 한 번 더 잼

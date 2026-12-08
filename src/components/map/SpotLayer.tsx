@@ -22,7 +22,11 @@ import type { Issue } from "@/lib/types";
  * 처음 화면(= 축소 한계)에서 한 번만 확대해도 모든 대표 마커 (2026-12-08, 원래 9 = 두 번, 그 전 10 = 세 번).
  * 처음 화면 크기는 PC 7.x·휴대폰 6.x 처럼 화면마다 달라서 고정값 대신 축소 한계 기준으로 잰다.
  */
-export const pinZoom = (map: L.Map) => Math.min(9, map.getMinZoom() + 0.5);
+export const pinZoomFor = (minZoom: number) => Math.min(9, Math.floor(minZoom + 1e-6) + 1);
+export const pinZoom = (map: L.Map) => pinZoomFor(map.getMinZoom());
+// 축소 한계는 지도가 그려진 뒤(AutoResize)에 정해지고, 0.25 단계(6.75)로도 정수 단계(6)로도 잡힐 수 있다.
+// 처음 화면 6.75 → 기준 7 → 한 번 확대(8)에 표시. 처음 화면 7 → 기준 8. (2026-12-08: 처음 들어오거나 통계에서 돌아오면
+// 축소 한계가 아직 기본값 5라 기준이 5.5로 잡혀 확대 안 해도 표시가 다 보였음 → 한계가 바뀌면 다시 계산)
 
 function SpotMarker({ spot, selectedId, onOpen, onSelect }: { spot: Spot; selectedId: string | null; onOpen: (s: Spot) => void; onSelect: (id: string) => void }) {
   const { rep, members } = spot;
@@ -61,6 +65,7 @@ export default function SpotLayer({
 }) {
   const map = useMap();
   const [zoom, setZoom] = useState(() => map.getZoom());
+  const [minZoom, setMinZoom] = useState(() => map.getMinZoom());
   const onGroupRef = useRef(onGroup);
   useEffect(() => {
     onGroupRef.current = onGroup;
@@ -69,14 +74,15 @@ export default function SpotLayer({
   useMapEvents({
     zoomstart: () => onGroupRef.current(null),
     zoomend: () => setZoom(map.getZoom()),
+    zoomlevelschange: () => setMinZoom(map.getMinZoom()),
   });
 
   const shown = useMemo(
     () =>
-      zoom >= pinZoom(map)
+      zoom >= pinZoomFor(minZoom)
         ? issues
         : issues.filter((i) => i.id === selectedId || (region !== null && (isHot(i) || issueInRegion(i, region)))),
-    [issues, zoom, region, selectedId, map],
+    [issues, zoom, minZoom, region, selectedId],
   );
   const spots = useMemo(
     () => buildSpots(shown, (i) => map.project([i.location!.lat, i.location!.lng], zoom), radius, selectedId),

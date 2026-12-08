@@ -56,6 +56,11 @@ const fmt = (n: number) => n.toLocaleString("ko-KR");
 
 /** 대기질 '나쁨'(가벼운 단계) — 통계 숫자에서는 빼고 '매우나쁨'만 센다 */
 const isLightAir = (r: StatsRow) => r.p === "airkorea_air" && r.k === "대기질 나쁨";
+/**
+ * 교통은 실제 사고만 센다 (2026-12-08 사용자 요청: 교통이 너무 많음) — 고속도로 노면 날씨 안내(강우·안개·노면습기…, 기상과 겹침)와
+ * 차 고장·장애물(가벼운 돌발)은 뺀다. "교통사고(고장차)"처럼 사고인 것은 센다. 지도는 그대로
+ */
+const isMinorTraffic = (r: StatsRow) => r.c === "traffic" && !/사고/.test(r.k) && /강우|안개|노면|강설|결빙|적설|강풍|고장|장애물|낙하물/.test(r.k);
 
 function countBy<K extends string>(rows: StatsRow[], key: (r: StatsRow) => K | null): [K, number][] {
   const m = new Map<K, number>();
@@ -93,8 +98,9 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
     [data, activeCats, hotOnly],
   );
   // 모든 통계는 대기질 '나쁨'을 빼고 '매우나쁨'만 센다 (2026-12-03 사용자 요청: 유형별 → 분류별·기관별 → 일별 → 전부로 맞춤). 지도는 그대로
-  const counted = useMemo(() => rows.filter((r) => !isLightAir(r)), [rows]);
-  const lightAir = rows.length - counted.length;
+  const counted = useMemo(() => rows.filter((r) => !isLightAir(r) && !isMinorTraffic(r)), [rows]);
+  const lightAir = useMemo(() => rows.filter(isLightAir).length, [rows]);
+  const minorTraffic = useMemo(() => rows.filter(isMinorTraffic).length, [rows]);
   const filtered = activeCats.size < CATEGORY_ORDER.length || hotOnly;
 
   return (
@@ -131,7 +137,7 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
         ) : (
           <div className={`grid gap-3 transition-opacity lg:grid-cols-12 ${state === "loading" ? "opacity-50" : ""}`}>
             <div className="flex flex-col gap-3 lg:col-span-7">
-              <Overview rows={counted} days={data.dates.length} lightAir={lightAir} />
+              <Overview rows={counted} days={data.dates.length} lightAir={lightAir} minorTraffic={minorTraffic} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Ranking title="지역별 이슈" note="시·군·구 · 위치가 시·도로 시작하는 이슈" items={countBy(counted, (r) => r.g)} color="var(--chart-region)" />
                 <Ranking
@@ -168,7 +174,7 @@ function Title({ children, note }: { children: React.ReactNode; note?: string })
 }
 
 /** 큰 숫자 · 분류별 막대 · 기관별 도넛 */
-function Overview({ rows, days, lightAir }: { rows: StatsRow[]; days: number; lightAir: number }) {
+function Overview({ rows, days, lightAir, minorTraffic }: { rows: StatsRow[]; days: number; lightAir: number; minorTraffic: number }) {
   const total = rows.length;
   const hot = rows.filter((r) => r.v >= HOT_THRESHOLD).length;
   const avg = total ? rows.reduce((s, r) => s + r.v, 0) / total : 0;
@@ -219,6 +225,9 @@ function Overview({ rows, days, lightAir }: { rows: StatsRow[]; days: number; li
       </div>
       {lightAir > 0 && (
         <p className="text-[12px] text-mute sm:col-span-2 xl:col-span-3">{`이 화면의 모든 숫자는 미세먼지를 '매우나쁨'·주의보만 셈 — 대기질 '나쁨' ${fmt(lightAir)}건은 가벼운 일이라 뺐어요 (지도에는 그대로 나와요)`}</p>
+      )}
+      {minorTraffic > 0 && (
+        <p className="text-[12px] text-mute sm:col-span-2 xl:col-span-3">{`교통은 실제 교통사고만 셈 — 도로 노면 날씨 안내(강우·안개 등)와 차 고장·장애물 ${fmt(minorTraffic)}건은 뺐어요 (지도에는 그대로 나와요)`}</p>
       )}
     </Panel>
   );
