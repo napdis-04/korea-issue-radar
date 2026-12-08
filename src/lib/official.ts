@@ -53,6 +53,9 @@ const INCIDENT_KINDS = new Set(["수도", "정전", "교통사고", "붕괴", "�
 const TEST_RE = /TEST\s*ALERT|시험\s*발송|훈련\s*(상황|메시지|문자)/i;
 const RESOLVED_RE =
   /(통제|특보|대피명령|경보)[^.\n]{0,20}?해제(?!\s*(될|시|예정|까지|되는|되면|할|하는|하기))|복구(가|를)?\s*(모두\s*)?(완료(?!\s*(시|될|예정|까지))|되어|되었)|(조치|방제|처리|수습|정리)\s*(가|이)?\s*(모두\s*)?완료(?!\s*(시|될|예정|까지))|외부\s*활동(이|을)?\s*(가능|재개)|정상\s*(운행|공급|운영|개통)|진화\s*(완료|되었)|주불\s*(을|이)?\s*진화|완진|(발견|찾았|귀가)(되었|하였|했|습니다)/;
+/** 상황이 나아지는 문자 (완전히 끝난 RESOLVED_RE 보다 넓게) — 묶음 가산에서만 뺀다 */
+const IMPROVING_RE =
+  /해제|수습(으로|되|하여|완료)|재개|정상\s*(운행|소통|화|공급|운영)|복구|하강|진화|개통|소통\s*(이\s*)?원활|차로\s*(로\s*)?(차량\s*)?(운행|통행)\s*(중|가능)|피해(는|가)?\s*없/;
 /**
  * "화재 발생 위험", "발생하지 않도록" 처럼 실제 사건이 아닌 표현은 사건 판정에서 지운다.
  * "최근 산불 발생 증가 추세"처럼 통계·추세를 말하는 예방 문자도 사건이 아님 (2026-12-02 세종 산불 예방 문자 오분류)
@@ -88,7 +91,6 @@ const ETC_KEYWORDS: Keyword[] = [
 ];
 
 const KIND_SCORE: [string[], number][] = [
-  [["지진"], 7.0],
   [["화재", "산불", "붕괴", "환경오염사고", "폭발", "누출 사고", "싱크홀", "민방공"], 6.5],
   [["정전", "수도", "교통사고", "가축질병", "교통 장애"], 5.5],
   [["북한 관련"], 5.5],
@@ -97,6 +99,17 @@ const KIND_SCORE: [string[], number][] = [
   [["행사·교통통제", "교통통제", "행사 비행"], 4.0],
   [["군 훈련"], 3.5],
 ];
+
+/**
+ * 지진 문자 본문의 규모 ("규모 2.2", "규모2.2", "M3.1"). 없으면 null.
+ * 문자에 규모가 있으면 기상청 지진과 같은 규모 기준으로 매긴다 (2026-12-08 사용자 요청:
+ * 제주 먼바다 규모 2.2 지진이 문자로는 고정 7.0, 기상청 자료로는 4.5 로 따로 떠 있었음)
+ */
+function quakeMagnitude(text: string): number | null {
+  const m = text.match(/규모\s*(\d+(?:\.\d+)?)|(?<![A-Za-z])M\s*(\d\.\d)/);
+  const v = m ? Number(m[1] ?? m[2]) : NaN;
+  return Number.isFinite(v) && v > 0 && v < 10 ? v : null;
+}
 
 export interface SmsClass {
   level: string;
@@ -130,6 +143,9 @@ export function classifySms(p: { step: string; kind: string; text: string }): Sm
   else if (level === "긴급재난") score = 9.0;
   else if (resolved) score = 3.5;
   else if (preventive) score = 2.0;
+  // 지진 문자는 기상청 지진과 같은 규모 기준. 규모가 없는 문자(실제로는 "먼 바다라 피해 없을 것" 같은 뒤따르는 안내뿐)는
+  // 가장 낮은 국내 단계(3.0 미만)로 본다 (2026-12-08 사용자 요청: 기준표의 '지진 7.0' 줄 삭제)
+  else if (kind === "지진") score = classifyEarthquake(quakeMagnitude(text) ?? 0, true).score;
   else if (WEATHER_KINDS.has(kind)) score = 4.5;
   else score = KIND_SCORE.find(([kinds]) => kinds.includes(kind))?.[1] ?? 4.5;
 
@@ -257,10 +273,15 @@ function smsIssues(rows: RawEventRow[], date: string): Issue[] {
     const top = g.reduce((a, b) => (b.cls.score > a.cls.score ? b : a));
     const regions = [...new Set(g.flatMap((i) => i.regions))];
     const label = regionsLabel(regions);
-    const distinct = new Set(g.map((i) => i.text)).size;
+    // 수습·해제·복구처럼 상황이 나아지는 문자는 가산하지 않는다 (2026-12-08 사용자 요청:
+    // 창원 터널 사고 "수습으로 2개 차로 운행중", 대구 잠수교 "통제 해제" 문자가 오히려 +0.2점을 올렸음)
+    const distinct = Math.max(1, new Set(g.filter((i) => !i.cls.resolved && !IMPROVING_RE.test(i.text)).map((i) => i.text)).size);
     // 긴급·위급재난은 이미 최고 단계라 묶음 가산을 하지 않는다 (긴급 9.0 이 위급 9.5 를 넘지 않게)
     const topTier = top.cls.level === "위급재난" || top.cls.level === "긴급재난";
-    let score = top.cls.score + (topTier ? 0 : Math.min(0.6, 0.2 * (distinct - 1)));
+    // 지진 문자 묶음: 규모가 적힌 문자가 하나라도 있으면 그 규모로 매긴다 (뒤따르는 "피해 없을 것" 안내 문자가 고정 7.0 을 끌어올리지 않게)
+    const mags = top.cls.kind === "지진" && !topTier ? g.map((i) => quakeMagnitude(i.text)).filter((v): v is number => v !== null) : [];
+    const base = mags.length ? classifyEarthquake(Math.max(...mags), true).score : top.cls.score;
+    let score = base + (topTier ? 0 : Math.min(0.6, 0.2 * (distinct - 1)));
     if (top.cls.level === "안전안내") score = Math.min(score, 8.4); // 안전안내는 핫이슈(8.5+)로 올리지 않는다
     const messages: OfficialMessage[] = g
       .map((i) => ({
@@ -351,7 +372,9 @@ function warningIssues(rows: RawEventRow[], date: string): Issue[] {
 export function classifyEarthquake(mt: number | null, domestic: boolean): { score: number; level: string } {
   const m = mt ?? 0;
   if (!domestic) return m >= 7 ? { score: 6.0, level: "국외" } : { score: 3.0, level: "국외" };
-  if (m >= 5) return { score: 9.5, level: "규모 5.0+" };
+  // 기상청 지진 재난문자 단계에 맞춤 (2026-12-08 사용자 요청): 규모 6.0 이상 위급(9.5), 그 아래 긴급 수준(9.0)
+  if (m >= 6) return { score: 9.5, level: "규모 6.0+" };
+  if (m >= 5) return { score: 9.0, level: "규모 5.0+" };
   if (m >= 4) return { score: 8.5, level: "규모 4.0+" };
   if (m >= 3) return { score: 6.5, level: "규모 3.0+" };
   return { score: 4.5, level: "규모 3.0 미만" };

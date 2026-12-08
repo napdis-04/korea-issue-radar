@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK, pathSvg } from "@/lib/categories";
+import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK } from "@/lib/categories";
 import { onThemeChange } from "@/lib/theme";
 import type { SelectedRegion } from "@/lib/regionSelect";
 import { NEON_FILL } from "@/lib/regionStats";
@@ -194,7 +194,8 @@ function Legend() {
             { m: QUAKE_MARK, in: "재난·사고" },
           ].map(({ m, in: cat }) => (
             <span key={m.short} className="flex items-center gap-1.5 text-[13px] text-ink-2" title={`${m.label} 모양 (${cat} 분류에 포함)`}>
-              <span className="flex h-4 w-4 items-center justify-center rounded-full" style={{ background: m.color }} dangerouslySetInnerHTML={{ __html: pathSvg(m.icon, 10) }} />
+              {/* 다른 분류처럼 작은 네모 (2026-12-08 사용자 요청: 동그란 지진 아이콘만 달라 보였음) */}
+              <span className="h-2 w-2 rounded-[1px]" style={{ background: m.color }} />
               {m.short}
             </span>
           ))}

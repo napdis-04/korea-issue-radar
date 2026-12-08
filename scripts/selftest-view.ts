@@ -257,7 +257,12 @@ test("점수 기준표: 화면 설명과 실제 규칙이 같음", () => {
   const S = "긴급재난문자";
   assert.equal(g(S, "위급재난 문자"), c("위급재난", "기타", "경계경보 발령"));
   assert.equal(g(S, "긴급재난 문자"), c("긴급재난", "산불", "산불 발생 대피"));
-  assert.equal(g(S, "안전안내 · 지진"), c("안전안내", "지진", "규모 2.5 지진 발생"));
+  // 규모 없는 지진 문자는 국내 규모 3.0 미만과 같게
+  assert.equal(c("안전안내", "지진", "오늘 지진은 먼 바다에서 발생하여 피해는 없을 것으로 예상됩니다"), classifyEarthquake(null, true).score);
+  // 규모가 적힌 지진 문자는 기상청 지진과 같은 규모 기준
+  assert.equal(c("안전안내", "지진", "서귀포시 남남서쪽 40km 해역 규모 2.2 지진 발생"), classifyEarthquake(2.2, true).score);
+  assert.equal(c("안전안내", "지진", "경북 경주시 남남서쪽 규모4.3 지진 발생"), classifyEarthquake(4.3, true).score);
+  assert.equal(c("긴급재난", "지진", "규모 5.4 지진 발생. 대피하세요"), 9.0);
   assert.equal(g(S, "안전안내 · 화재·산불·붕괴·폭발·누출·싱크홀·환경오염·민방공"), c("안전안내", "화재", "공장 화재 발생"));
   assert.equal(g(S, "안전안내 · 정전·수도·교통사고·열차 장애·가축질병"), c("안전안내", "정전", "정전 발생"));
   assert.equal(g(S, "안전안내 · 북한 관련(오물풍선·GPS 교란 등)"), c("안전안내", "기타", "북한 대남 풍선 낙하 주의"));
@@ -278,6 +283,7 @@ test("점수 기준표: 화면 설명과 실제 규칙이 같음", () => {
   assert.equal(g(W, "해제 예고·연장"), classifyWarning("풍랑주의보 해제예고연장").score);
   assert.equal(g(W, "해제"), classifyWarning("강풍주의보 해제").score);
   const E = "지진";
+  assert.equal(g(E, "국내 규모 6.0 이상"), classifyEarthquake(6.1, true).score);
   assert.equal(g(E, "국내 규모 5.0 이상"), classifyEarthquake(5.2, true).score);
   assert.equal(g(E, "국내 규모 4.0 이상"), classifyEarthquake(4.1, true).score);
   assert.equal(g(E, "국내 규모 3.0 이상"), classifyEarthquake(3.3, true).score);
@@ -285,17 +291,43 @@ test("점수 기준표: 화면 설명과 실제 규칙이 같음", () => {
   assert.equal(g(E, "국외 규모 7.0 이상"), classifyEarthquake(7.4, false).score);
   assert.equal(g(E, "국외 규모 7.0 미만"), classifyEarthquake(6.8, false).score);
   const R = "도로 돌발상황";
-  assert.equal(g(R, "교통사고 (추돌·화재·전복 등)"), classifyExpressway("사고", "2중추돌사고")!.score);
-  assert.equal(g(R, "교통사고 (추돌·화재·전복 등)"), classifyIncident("교통사고", "화재사고")!.score);
+  assert.equal(g(R, "교통사고 (추돌·화재·전복 등) · 도로 재난 (땅꺼짐·침수·산사태 등)"), classifyExpressway("사고", "2중추돌사고")!.score);
+  assert.equal(g(R, "교통사고 (추돌·화재·전복 등) · 도로 재난 (땅꺼짐·침수·산사태 등)"), classifyIncident("교통사고", "화재사고")!.score);
   assert.equal(g(R, "교통사고"), classifyExpressway("사고", "사고 처리중")!.score);
   assert.equal(g(R, "교통사고"), classifyIncident("교통사고", "사고")!.score);
-  assert.equal(g(R, "도로 재난 (땅꺼짐·침수·산사태 등)"), classifyIncident("재난", "땅꺼짐")!.score);
+  assert.equal(g(R, "교통사고 (추돌·화재·전복 등) · 도로 재난 (땅꺼짐·침수·산사태 등)"), classifyIncident("재난", "땅꺼짐")!.score);
   assert.equal(g(R, "낙하물·역주행"), classifyExpressway("낙하물", "")!.score);
   assert.equal(g(R, "도로 기상 (강풍·강설·안개 등)"), classifyExpressway("강풍", "")!.score);
   assert.equal(g(R, "도로 기상 (강풍·강설·안개 등)"), classifyIncident("기상", "강설")!.score);
   assert.equal(g(R, "차량 고장 등 그 밖의 돌발"), classifyIncident("기타돌발", "고장")!.score);
   assert.equal(g(R, "공사·홍보 안내, 일상 정체"), null);
   assert.equal(classifyIncident("공사", "작업"), null);
+});
+
+test("재난문자 묶음: 수습·해제처럼 나아지는 문자는 +0.2점 가산 안 함", () => {
+  const sms = (id: string, at: string, text: string, region = "경상남도 창원시 의창구", kind = "교통사고"): RawEventRow => ({
+    id,
+    provider: "safetydata_sms",
+    external_id: id,
+    title: "",
+    content: text,
+    published_at: at,
+    location_name: region,
+    raw_payload: { SN: id, MSG_CN: text, RCPTN_RGN_NM: region, EMRG_STEP_NM: "안전안내", DST_SE_NM: kind },
+  });
+  const one = (rows: RawEventRow[]) => buildBriefing("2026-12-08", rows, NOW).issues.find((i) => i.messages.length === rows.length)!;
+  const first = sms("a", "2026-12-08T09:13:00Z", "25번 국도 정병터널 교통사고로 전면통제중입니다. 차량은 우회바랍니다.");
+  assert.equal(one([first, sms("b", "2026-12-08T09:47:00Z", "정병터널 교통사고 수습으로 2개 차로 차량운행중입니다.")]).score, 5.5);
+  assert.equal(one([first, sms("c", "2026-12-08T09:30:00Z", "정병터널 교통사고로 정체가 이어지고 있습니다. 우회바랍니다.")]).score, 5.7);
+  // 지진 문자 묶음: 규모가 적힌 문자로 매기고, 뒤의 "피해 없을 것" 안내가 고정 7.0 으로 끌어올리지 않음
+  const quake = (id: string, at: string, text: string) => sms(id, at, text, "제주특별자치도 서귀포시", "지진");
+  assert.equal(
+    one([
+      quake("q1", "2026-12-08T02:14:00Z", "금일 11시 03분 서귀포시 남남서쪽 40km 해역 규모 2.2 지진 발생. 추가 지진에 유의 바랍니다."),
+      quake("q2", "2026-12-08T02:24:00Z", "오늘 지진은 먼 바다에서 발생하여 피해는 없을 것으로 예상되나 추가 지진 발생에 유의하여 주시기 바랍니다."),
+    ]).score,
+    4.5,
+  );
 });
 
 test("홍수예보: 관측소별 묶음, 최근 발표로 단계, 홍수 분류", () => {

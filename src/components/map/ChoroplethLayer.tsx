@@ -120,6 +120,12 @@ export default function ChoroplethLayer({
         l.bindTooltip(tipHtml(feature.properties.name, s), { sticky: true, direction: "top", offset: [0, -10], className: "kir-region-tip" });
         l.on("click", (e: L.LeafletMouseEvent) => {
           L.DomEvent.stopPropagation(e);
+          // 이미 고른 지역을 한 번 더 누르면 선택 취소 (2026-12-08 사용자 요청)
+          // 도(시·도)를 고르면 확대되며 시·군 경계로 바뀌므로, 고른 도 안의 시·군을 눌러도 같은 곳을 다시 누른 것으로 본다
+          const same =
+            region &&
+            (region.level === level ? region.code === feature.properties.code : region.level === "sido" && feature.properties.sido === region.sido);
+          if (same) return void onRegionRef.current(null);
           onRegionRef.current(toSelected(feature, level));
           map.flyToBounds((l as L.Polygon).getBounds(), { paddingTopLeft: [36, 36], paddingBottomRight: [36 + rightInset, bottomInset], maxZoom: 11, duration: 0.8 });
         });

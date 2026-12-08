@@ -42,6 +42,50 @@ const HOME_RIGHT = 240;
  * PC 처음 화면: 남한을 지도 가운데에 두되, 오른쪽 관제 피드(HUD_SPACE)에 닿지 않는 만큼만 왼쪽으로.
  * (넓은 화면에서는 정가운데, 좁은 화면에서는 피드 바로 왼쪽) — 2026-12-02 사용자 요청 "왼쪽으로 치우쳐 보여"
  */
+/**
+ * 줄일 때 바깥 지도가 늦게 뜨던 것 (2026-12-08 사용자 요청): 확대해 있으면 한두 단계 위(넓은) 타일은 아직 안 받아 둔 상태라
+ * 줄이는 순간 새로 받느라 회색 빈칸이 보였다. 지도가 멈출 때마다 지금 화면(+주변 절반)을 덮는 한·두 단계 위 타일을
+ * 브라우저에 미리 받아 둔다. 위 단계일수록 장수가 1/4 씩 줄어 몇 장 안 됨. 이미 받은 주소는 다시 받지 않음.
+ */
+const PREFETCH_MAX = 48;
+function TilePrefetch({ urls }: { urls: string[] }) {
+  const done = useRef(new Set<string>());
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const map = useMapEvents({
+    moveend: () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(prefetch, 400);
+    },
+  });
+  const prefetch = () => {
+    const z = Math.round(map.getZoom());
+    const bounds = map.getBounds().pad(0.5);
+    const lowest = Math.floor(map.getMinZoom() + 1e-6);
+    const uniq = [...new Set(urls)];
+    let left = PREFETCH_MAX;
+    for (let zz = z - 1; zz >= Math.max(lowest, z - 2) && left > 0; zz--) {
+      const nw = map.project(bounds.getNorthWest(), zz).divideBy(256).floor();
+      const se = map.project(bounds.getSouthEast(), zz).divideBy(256).floor();
+      const n = 2 ** zz;
+      for (let x = Math.max(0, nw.x); x <= Math.min(n - 1, se.x) && left > 0; x++) {
+        for (let y = Math.max(0, nw.y); y <= Math.min(n - 1, se.y) && left > 0; y++) {
+          for (const u of uniq) {
+            const src = L.Util.template(u, { z: zz, x, y, s: "a" });
+            if (done.current.has(src)) continue;
+            done.current.add(src);
+            new Image().src = src; // 타일 층(<img>)과 같은 방식으로 받아 브라우저 저장분을 그대로 씀
+            left--;
+          }
+        }
+      }
+    }
+  };
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  return null;
+}
+
 function CenterHome({ phone }: { phone: boolean }) {
   const map = useMap();
   useEffect(() => {
@@ -126,6 +170,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
   // +N 대표 마커를 눌러 연 "이 구역 이슈" 목록
   const [group, setGroup] = useState<Spot | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const toggleSelect = (id: string) => onSelect(id === selectedId ? null : id);
   return (
     <MapContainer
       bounds={homeBounds(phone)}
@@ -144,8 +189,9 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
     >
       {BASEMAPS[basemap].layers.map((l, i) => (
         // key 에 바탕 이름을 넣어 바꿀 때 타일 층을 새로 만든다 (같은 주소 층이 두 개일 수 있어 순번도)
-        <TileLayer key={`${basemap}-${i}`} url={l.url} attribution={l.attribution} className={l.className} maxZoom={18} updateWhenZooming={false} />
+        <TileLayer key={`${basemap}-${i}`} url={l.url} attribution={l.attribution} className={l.className} maxZoom={18} updateWhenZooming={false} keepBuffer={4} />
       ))}
+      <TilePrefetch urls={BASEMAPS[basemap].layers.map((l) => l.url)} />
       <RadarBackdrop phone={phone} />
       <BoundsWatcher
         onBounds={onBounds}
@@ -160,9 +206,17 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       {/* 네온 지역 색칠: 지역별 이슈 단계로 경계를 채움. 누르면 그 지역 고르기 */}
       {onRegion && <ChoroplethLayer issues={issues} region={region} onRegion={onRegion} rightInset={phone ? 0 : hudSpace} bottomInset={phone ? halfSheet : 60} />}
       {/* 대표 마커 압축: 화면에서 가까운 이슈는 대표 1개 + "+N" (겹침 0). 긴급(8.5+)은 항상 대표 */}
-      <SpotLayer issues={issues} region={region} selectedId={selectedId} onSelect={onSelect} radius={phone ? 36 : 42} onGroup={setGroup} />
+      {/* 같은 표시를 한 번 더 누르면 선택·묶음 목록이 취소된다 (2026-12-08 사용자 요청) */}
+      <SpotLayer
+        issues={issues}
+        region={region}
+        selectedId={selectedId}
+        onSelect={toggleSelect}
+        radius={phone ? 36 : 42}
+        onGroup={(s) => setGroup((g) => (s && g?.rep.id === s.rep.id ? null : s))}
+      />
       {/* 주요 이슈 TOP 6 이름표 (전국 화면) */}
-      <CalloutLayer issues={issues} selectedId={selectedId} onSelect={onSelect} phone={phone} rightInset={phone ? 0 : hudSpace} region={region} fontScale={fontScale} />
+      <CalloutLayer issues={issues} selectedId={selectedId} onSelect={toggleSelect} phone={phone} rightInset={phone ? 0 : hudSpace} region={region} fontScale={fontScale} />
       {group && (
         <GroupPanel
           spot={group}
