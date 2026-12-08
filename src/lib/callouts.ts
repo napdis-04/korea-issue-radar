@@ -37,8 +37,8 @@ function warningPlace(i: Issue): string | null {
 }
 
 /** 이름표 한 줄: "인천 서해구 · 싱크홀" */
-export function calloutText(i: Issue): string {
-  const region = shortRegion(warningPlace(i) ?? (i.regionLabel || i.location?.name || ""));
+export function calloutText(i: Issue, short = false): string {
+  const region = shortRegion((short ? null : warningPlace(i)) ?? (i.regionLabel || i.location?.name || ""));
   const kind = i.kind.length > 8 ? `${i.kind.slice(0, 7)}…` : i.kind;
   return region && !region.endsWith(kind) ? `${region} · ${kind}` : region || kind;
 }
@@ -55,6 +55,8 @@ export interface Placed {
   h: number;
   /** 이름표가 점의 오른쪽에 있나 */
   right: boolean;
+  /** 실제로 쓴 글자 (자리가 없어 짧은 글자로 바꿨을 수 있음) */
+  text: string;
 }
 
 export interface PlaceOptions {
@@ -74,29 +76,39 @@ export interface PlaceOptions {
  * 점에서 바깥쪽(좌/우)으로 지시선을 뽑아 이름표를 둔다. 먼저 고른 이슈(점수 높은 것)부터 자리를 잡고,
  * 다른 이름표·다른 점과 겹치거나 화면 밖이면 반대쪽 → 위아래로 한 칸씩 옮긴다. 둘 곳이 없으면 이름표 없이 점만.
  */
-export function placeCallouts(items: { issue: Issue; x: number; y: number; text: string }[], o: PlaceOptions): Placed[] {
+export function placeCallouts(items: { issue: Issue; x: number; y: number; text: string; alt?: string }[], o: PlaceOptions): Placed[] {
   const placed: Placed[] = [];
   const GAP = 6;
   const boxes = () => placed.map((p) => ({ x0: p.x + p.dx, y0: p.y + p.dy, x1: p.x + p.dx + p.w, y1: p.y + p.dy + p.h }));
+  const NEAR = [0, -1, 1, -2, 2, -3, 3];
+  const FAR = [...NEAR, -4, 4, -5, 5, -6, 6];
   for (const it of items) {
-    const w = o.width0(it.text);
     const prefer = it.x >= o.splitX;
+    const short = it.alt && it.alt !== it.text ? it.alt : null;
+    // 1) 원래 글자 2) 자리가 없으면 짧은 글자 3) 긴급(8.5+)인데도 없으면 더 멀리 + 다른 점 위에 겹쳐도 놓음
+    // (휴대폰에서 "강원 고성 등 · 풍랑·대설 특보" 8.5 이름표가 통째로 빠졌음, 2026-12-08)
+    const tries: { text: string; steps: number[]; dots: boolean }[] = [{ text: it.text, steps: NEAR, dots: true }];
+    if (short) tries.push({ text: short, steps: NEAR, dots: true });
+    if (isHotIssue(it.issue)) tries.push({ text: short ?? it.text, steps: FAR, dots: false });
     let best: Placed | null = null;
-    outer: for (const reach of [26, 52]) {
-      for (const dyStep of [0, -1, 1, -2, 2, -3, 3]) {
-        for (const right of [prefer, !prefer]) {
-          const dx = right ? reach : -reach - w;
-          const dy = -o.h / 2 + dyStep * (o.h + GAP);
-          const x0 = it.x + dx;
-          const y0 = it.y + dy;
-          const x1 = x0 + w;
-          const y1 = y0 + o.h;
-          if (x0 < o.inset.left || y0 < o.inset.top || x1 > o.width - o.inset.right || y1 > o.height - o.inset.bottom) continue;
-          const hitsBox = boxes().some((b) => x0 < b.x1 + GAP && x1 + GAP > b.x0 && y0 < b.y1 + GAP && y1 + GAP > b.y0);
-          const hitsDot = items.some((d) => d.x > x0 - 8 && d.x < x1 + 8 && d.y > y0 - 8 && d.y < y1 + 8);
-          if (hitsBox || hitsDot) continue;
-          best = { issue: it.issue, x: it.x, y: it.y, dx, dy, w, h: o.h, right };
-          break outer;
+    outer: for (const t of tries) {
+      const w = o.width0(t.text);
+      for (const reach of [26, 52]) {
+        for (const dyStep of t.steps) {
+          for (const right of [prefer, !prefer]) {
+            const dx = right ? reach : -reach - w;
+            const dy = -o.h / 2 + dyStep * (o.h + GAP);
+            const x0 = it.x + dx;
+            const y0 = it.y + dy;
+            const x1 = x0 + w;
+            const y1 = y0 + o.h;
+            if (x0 < o.inset.left || y0 < o.inset.top || x1 > o.width - o.inset.right || y1 > o.height - o.inset.bottom) continue;
+            const hitsBox = boxes().some((b) => x0 < b.x1 + GAP && x1 + GAP > b.x0 && y0 < b.y1 + GAP && y1 + GAP > b.y0);
+            const hitsDot = t.dots && items.some((d) => d.x > x0 - 8 && d.x < x1 + 8 && d.y > y0 - 8 && d.y < y1 + 8);
+            if (hitsBox || hitsDot) continue;
+            best = { issue: it.issue, x: it.x, y: it.y, dx, dy, w, h: o.h, right, text: t.text };
+            break outer;
+          }
         }
       }
     }

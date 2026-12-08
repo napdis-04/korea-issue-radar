@@ -18,6 +18,8 @@ interface Props {
   onHotOnly: (v: boolean) => void;
   activeCats: Set<Category>;
   onToggleCat: (c: Category) => void;
+  /** 분류 전체 끄기(다 켜져 있을 때) / 전체 켜기 */
+  onToggleAllCats: () => void;
   dates: string[];
   date: string;
   loadingDate: string | null;
@@ -170,6 +172,22 @@ export default function TopBar(p: Props) {
         className="no-scrollbar overflow-x-auto px-3 md:px-1 lg:overflow-visible lg:px-0"
       >
         <div className="flex w-max items-stretch divide-x divide-line rounded-[4px] border border-line bg-panel">
+          {/* 한 번에 끄기·켜기 → 다 끈 다음 보고 싶은 분류만 켠다 (2026-12-08) */}
+          {(() => {
+            const allOn = p.activeCats.size === CATEGORY_ORDER.length;
+            return (
+              <button
+                onClick={p.onToggleAllCats}
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-[5px] text-[13.5px] font-semibold text-ink-2 transition-colors hover:bg-panel-2"
+                title={allOn ? "분류를 한 번에 다 끄기 (그다음 보고 싶은 분류만 켜기)" : "분류를 한 번에 다 켜기"}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  {allOn ? <path d="M5 5h14v14H5Z M9 9l6 6M15 9l-6 6" /> : <path d="M5 5h14v14H5Z M8.5 12.5l2.5 2.5 4.5-5" />}
+                </svg>
+                {allOn ? "전체 끄기" : "전체 켜기"}
+              </button>
+            );
+          })()}
           {CATEGORY_ORDER.map((c) => {
             const on = p.activeCats.has(c);
             return (

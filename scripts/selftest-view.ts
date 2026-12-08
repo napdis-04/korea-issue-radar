@@ -673,6 +673,13 @@ test("주요 이슈 이름표: 진행 중 4.5점 이상 상위 n개, 짧은 글�
   const warn = (region: string) => mk("w", 5.5, { provider: "kma_warning", regionLabel: "경북", kind: "강풍 특보", messages: [{ id: "m", sentAt: "2026-12-08T17:00:00+09:00", level: "기상특보", region, text: "" }] });
   assert.equal(calloutText(warn("(1) 강풍주의보 발표 : 경상북도(포항, 울진평지, 경주동부)")), "경북 포항 등 · 강풍 특보");
   assert.equal(calloutText(warn("(1) 강풍주의보 발표 : 경상북도(영덕)")), "경북 영덕 · 강풍 특보");
+  assert.equal(calloutText(warn("(1) 강풍주의보 발표 : 경상북도(영덕)"), true), "경북 · 강풍 특보");
+  // 긴 글자는 자리가 없고 짧은 글자는 들어가면 짧은 글자로 놓는다
+  const fit = placeCallouts([{ issue: mk("h", 8.5), x: 100, y: 100, text: "아주 긴 이름표 글자", alt: "짧게" }], {
+    width: 200, height: 200, inset: { top: 0, right: 0, bottom: 0, left: 0 }, splitX: 0, width0: (t) => t.length * 15, h: 20,
+  });
+  assert.equal(fit.length, 1);
+  assert.equal(fit[0].text, "짧게");
   // 수도권처럼 한곳에 몰린 점 6개 → 겹치지 않게
   const items = Array.from({ length: 6 }, (_, k) => ({ issue: mk(String(k), 9 - k), x: 300 + k * 4, y: 200 + k * 3, text: "서울 강남구 · 교통사고" }));
   const placed = placeCallouts(items, { width: 800, height: 600, inset: { top: 10, right: 10, bottom: 10, left: 10 }, splitX: 400, width0: () => 150, h: 26 });

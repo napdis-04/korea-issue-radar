@@ -56,7 +56,8 @@ function CalloutMarker({ p, text, selected, onSelect }: { p: Placed; text: strin
       position={[p.issue.location!.lat, p.issue.location!.lng]}
       icon={icon}
       keyboard={false}
-      zIndexOffset={2000 + Math.round(p.issue.score * 10)}
+      // 긴급 이름표는 다른 이름표의 점이 글자를 가리지 않게 맨 위 (Leaflet 은 화면 y 를 더하므로 넉넉히)
+      zIndexOffset={(isHotIssue(p.issue) ? 6000 : 2000) + Math.round(p.issue.score * 10)}
       eventHandlers={{ click: () => onSelect(p.issue.id) }}
     />
   );
@@ -99,7 +100,7 @@ export default function CalloutLayer({
     const size = map.getSize();
     const items = top.map((issue) => {
       const pt = map.latLngToContainerPoint([issue.location!.lat, issue.location!.lng]);
-      return { issue, x: pt.x, y: pt.y, text: calloutText(issue) };
+      return { issue, x: pt.x, y: pt.y, text: calloutText(issue), alt: calloutText(issue, true) };
     });
     const split = map.latLngToContainerPoint([36.3, 127.7]).x;
     return placeCallouts(items, {
@@ -110,7 +111,7 @@ export default function CalloutLayer({
       splitX: split,
       width0: (t) => labelWidth(t, fontScale),
       h: Math.round(H * fontScale),
-    }).map((p) => ({ p, text: items.find((it) => it.issue.id === p.issue.id)!.text }));
+    }).map((p) => ({ p, text: p.text }));
   }, [top, tick, map, phone, rightInset, region, fontScale]);
 
   return placed.map(({ p, text }) => <CalloutMarker key={p.issue.id} p={p} text={text} selected={p.issue.id === selectedId} onSelect={onSelect} />);

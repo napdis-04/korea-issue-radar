@@ -167,11 +167,17 @@ export default function RadarApp({
   const toggleCat = useCallback((c: Category) => {
     setActiveCats((prev) => {
       const next = new Set(prev);
-      if (next.has(c)) {
-        if (next.size > 1) next.delete(c);
-      } else next.add(c);
+      // 전체 끄기가 생겨 다 꺼진 상태도 있으므로 마지막 하나도 끌 수 있게 (2026-12-08)
+      if (next.has(c)) next.delete(c);
+      else next.add(c);
       return next;
     });
+  }, []);
+
+  // 분류 한 번에 끄기·켜기 (2026-12-08 사용자 요청: 다 끈 다음 기상만 켜는 식으로 쓰고 싶은데 하나씩 누르기 번거로움).
+  // 다 켜져 있으면 다 끄고, 하나라도 꺼져 있으면 다 켠다
+  const toggleAllCats = useCallback(() => {
+    setActiveCats((prev) => (prev.size === CATEGORY_ORDER.length ? new Set() : new Set(CATEGORY_ORDER)));
   }, []);
 
   // 지도에서 누른 지역 (시·도 / 시·군·구). 고르면 지도·목록 모두 그 지역 이슈만
@@ -244,6 +250,7 @@ export default function RadarApp({
         onHotOnly={setHotOnly}
         activeCats={activeCats}
         onToggleCat={toggleCat}
+        onToggleAllCats={toggleAllCats}
         dates={dates}
         date={briefing.date}
         loadingDate={loadingDate}
