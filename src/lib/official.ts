@@ -338,14 +338,42 @@ function smsIssues(rows: RawEventRow[], date: string): Issue[] {
   });
 }
 
+/**
+ * 통보문 하나에 서로 다른 특보·동작 줄이 섞여 있으면 "특보명 동작"별로 나눈다 (2026-12-10 사용자 요청).
+ * 예: "(1) 강풍주의보 해제 : 전남광주통합시(거문도.초도) (2) 풍랑주의보 발표 : 서해중부북쪽바깥먼바다 (3) 풍랑주의보 해제 : 남해동부앞바다…"
+ *  → 한 카드로 "전남광주 · 5.5 진행 중"처럼 보였음. 나누면 전남광주 강풍 해제(끝남) / 서해 먼바다 풍랑 발표(진행) / 남해 풍랑 해제(끝남).
+ * 나눌 수 없는 모양(머리말 없는 줄)이면 원래 그대로 하나.
+ */
+export function splitWarning(t1: string, t2: string, t3: string): { t1: string; t2: string; t3: string }[] {
+  const LINE = /^\s*(?:\(\d+\)|o)\s*([^:]*?)\s*:\s*(.*)$/;
+  const lines = t2.split(/\r?\n/).filter((l) => l.trim());
+  const parsed = lines.map((l) => l.match(LINE));
+  if (parsed.length < 2 || parsed.some((m) => !m || !/(주의보|경보)\s*\S/.test(m[1]))) return [{ t1, t2, t3 }];
+  const heads = [...new Set(parsed.map((m) => m![1].replace(/\s+/g, " ")))];
+  if (heads.length < 2) return [{ t1, t2, t3 }];
+  const timeLines = t3.split(/\r?\n/).map((l) => l.match(LINE)).filter((m): m is RegExpMatchArray => !!m);
+  return heads.map((head) => {
+    const areas = parsed.filter((m) => m![1].replace(/\s+/g, " ") === head).map((m) => m![2].trim());
+    const times = [...new Set(timeLines.filter((m) => m[1].replace(/\s+/g, " ") === head).map((m) => m[2].trim()))];
+    return {
+      t1: head,
+      t2: areas.map((a, k) => `(${k + 1}) ${head} : ${a}`).join("\n"),
+      t3: times.map((t, k) => `(${k + 1}) ${head} : ${t}`).join("\n"),
+    };
+  });
+}
+
 function warningIssues(rows: RawEventRow[], date: string): Issue[] {
   return rows
     .filter((r) => r.published_at)
-    .map((row) => {
+    .flatMap((row) => {
       const p = row.raw_payload;
-      const t1 = str(p.t1) || row.title;
-      const t2 = str(p.t2);
-      const t3 = str(p.t3);
+      const parts = splitWarning(str(p.t1) || row.title, str(p.t2), str(p.t3));
+      return parts.map((part, k) => ({ row, part, id: parts.length > 1 ? `kma-${row.external_id}-${k + 1}` : `kma-${row.external_id}` }));
+    })
+    .map(({ row, part, id }) => {
+      const p = row.raw_payload;
+      const { t1, t2, t3 } = part;
       const t4 = str(p.t4);
       const cls = classifyWarning(t1);
       const areaLines = warningLines(t2);
@@ -374,7 +402,7 @@ function warningIssues(rows: RawEventRow[], date: string): Issue[] {
         .replace(/\r\n/g, "\n");
       const sentAt = toKstIso(row.published_at!);
       return {
-        id: `kma-${row.external_id}`,
+        id,
         date,
         title: t1,
         category: "weather",

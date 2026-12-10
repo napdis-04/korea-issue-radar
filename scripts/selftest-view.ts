@@ -352,6 +352,35 @@ test("재난문자 묶음: 수습·해제처럼 나아지는 문자는 +0.2점 �
   assert.equal(buildBriefing("2026-12-10", [smoke, other], NOW).issues.find((i) => i.id === "sms-g1")!.resolved, false);
 });
 
+test("기상특보: 통보문 하나의 서로 다른 특보·동작 줄은 따로 나눔 (2026-12-10 전남광주)", () => {
+  const row: RawEventRow = {
+    id: "w1",
+    provider: "kma_warning",
+    external_id: "108-202612100900-99",
+    title: "",
+    content: "",
+    published_at: "2026-12-10T00:00:00Z",
+    location_name: null,
+    raw_payload: {
+      t1: "강풍주의보·풍랑주의보 해제·풍랑주의보 발표",
+      t2: "(1) 강풍주의보 해제 : 전남광주통합시(거문도.초도)\n(2) 풍랑주의보 발표 : 서해중부북쪽바깥먼바다\n(3) 풍랑주의보 해제 : 남해동부앞바다(부산앞바다, 거제시동부앞바다)",
+      t3: "(1) 강풍주의보 해제 : 2026년 12월 10일 09시 00분\n(2) 풍랑주의보 발표 : 2026년 12월 10일 11시 00분\n(3) 풍랑주의보 해제 : 2026년 12월 10일 11시 00분",
+    },
+  };
+  const ws = buildBriefing("2026-12-10", [row], NOW).issues.filter((i) => i.provider === "kma_warning");
+  assert.equal(ws.length, 3);
+  const by = (t: string) => ws.find((i) => i.title === t)!;
+  assert.equal(by("강풍주의보 해제").resolved, true);
+  assert.equal(by("강풍주의보 해제").score, 3.0);
+  assert.equal(by("풍랑주의보 발표").resolved, false);
+  assert.equal(by("풍랑주의보 발표").score, 5.5);
+  assert.ok(!/전남/.test(by("풍랑주의보 발표").regionLabel), "바다 발표에 전남광주 이름표가 붙으면 안 됨");
+  assert.equal(by("풍랑주의보 해제").resolved, true);
+  // 같은 특보·동작 줄 여러 개는 한 카드
+  const one = { ...row, id: "w2", external_id: "x", raw_payload: { t1: "풍랑주의보 해제", t2: "(1) 풍랑주의보 해제 : 제주도앞바다\n(2) 풍랑주의보 해제 : 남해서부동쪽먼바다", t3: "" } };
+  assert.equal(buildBriefing("2026-12-10", [one], NOW).issues.filter((i) => i.provider === "kma_warning").length, 1);
+});
+
 test("홍수예보: 관측소별 묶음, 최근 발표로 단계, 홍수 분류", () => {
   assert.equal(dmsToDeg("36-14-51 "), 36.2475);
   assert.equal(dmsToDeg(""), null);
