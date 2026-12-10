@@ -38,9 +38,9 @@ const Station = z.looseObject({
   dmY: z.coerce.string().optional().nullable(),
 });
 
-async function getItems(path: string): Promise<unknown[]> {
+async function getItems(path: string, opts?: { timeoutMs?: number; retries?: number }): Promise<unknown[]> {
   const key = requireEnv("DATA_GO_KR_SERVICE_KEY");
-  const text = await fetchText(`${BASE}/${path}&serviceKey=${encodeKey(key)}`);
+  const text = await fetchText(`${BASE}/${path}&serviceKey=${encodeKey(key)}`, opts);
   const json = parseJson(text) as {
     response?: { header?: { resultCode?: string; resultMsg?: string }; body?: { items?: unknown[] } };
     OpenAPI_ServiceResponse?: { cmmMsgHeader?: { returnAuthMsg?: string; returnReasonCode?: string } };
@@ -90,7 +90,11 @@ export const airCollector: Collector = {
 
   async collect(now) {
     const collectedAt = now.toISOString();
-    const items = await getItems("ArpltnInforInqireSvc/getCtprvnRltmMesureDnsty?returnType=json&numOfRows=1000&pageNo=1&sidoName=%EC%A0%84%EA%B5%AD&ver=1.3");
+    const items = await getItems("ArpltnInforInqireSvc/getCtprvnRltmMesureDnsty?returnType=json&numOfRows=1000&pageNo=1&sidoName=%EC%A0%84%EA%B5%AD&ver=1.3", {
+      // 평소 2~3초(314KB)인데 가끔 서버가 15초 넘게 멈춰 10분 수집의 약 12%가 시간초과였음 (2026-12-10) → 20초 × 최대 3번
+      timeoutMs: 20_000,
+      retries: 2,
+    });
     const map = await stations();
 
     const events: RawEvent[] = [];
