@@ -1,7 +1,7 @@
 // Supabase raw_events (공식 데이터 원본) → 화면용 Issue 변환. AI 없이 규칙으로 분류·채점·묶음 처리한다.
 // 원문(MSG_CN, 기상특보 t2~t4)은 바꾸지 않고 messages[].text 에 그대로 담는다.
 
-import { locateRegion, locateWarningAreas, representativePoint, shortRegion, splitTopLevel, type Point } from "./regions";
+import { clusterTagged, locateRegion, locateWarningAreas, representativePoint, shortRegion, splitTopLevel, type Point } from "./regions";
 import { WEATHER_KINDS } from "./categories";
 import { parseDustTime } from "./collectors/dust";
 import type { Category, DailyBriefing, Issue, IssueLocation, IssueRelation, OfficialMessage } from "./types";
@@ -371,27 +371,28 @@ function warningIssues(rows: RawEventRow[], date: string): Issue[] {
       const parts = splitWarning(str(p.t1) || row.title, str(p.t2), str(p.t3));
       return parts.map((part, k) => ({ row, part, id: parts.length > 1 ? `kma-${row.external_id}-${k + 1}` : `kma-${row.external_id}` }));
     })
-    .map(({ row, part, id }) => {
+    .flatMap(({ row, part, id }) => {
       const p = row.raw_payload;
       const { t1, t2, t3 } = part;
       const t4 = str(p.t4);
       const cls = classifyWarning(t1);
       const areaLines = warningLines(t2);
       const located = locateWarningAreas(areaLines.join(", "));
-      // 경보·주의보가 멀리 떨어진 곳에 함께 나오면(예: 흑산도 강풍경보 + 제주 강풍주의보) 한 점으로 못 찍어 핀이 사라졌다.
-      // 그럴 땐 가장 센 줄(경보 발표·변경·연장)의 지역에 핀을 찍는다. (2026-12-05)
-      let pinPoints: Point[] = located.points;
-      let pinNames: string[] = located.names;
-      if (!representativePoint(pinPoints)) {
+      // 바다 구역 여러 곳이면 "서해중부북쪽바깥먼바다 외 1곳", 육지는 "강원·경북"
+      const nameLabel = (names: string[], sea: boolean) => (sea && names.length > 1 ? `${names[0]} 외 ${names.length - 1}곳` : names.join("·"));
+      // 핀 자리: 한 점으로 찍을 수 있으면 하나.
+      // 경보·주의보가 멀리 떨어진 곳에 함께 나오면(예: 흑산도 강풍경보 + 제주 강풍주의보) 가장 센 줄(경보 발표·변경·연장)의 지역에 (2026-12-05).
+      // 그래도 안 되면 가까운 지역끼리 묶어 카드를 나눔 (2026-12-10: 강원(화천·인제)+경북(봉화) 대설주의보가 핀 없이 목록에만 있었음).
+      let spots: { names: string[]; points: Point[] }[] = [];
+      if (representativePoint(located.points)) spots = [{ names: located.names, points: located.points }];
+      else {
         const strong = warningLinesOf(t2, (head) => /경보\s*(발표|변경|연장)/.test(head) && !/풍랑|해제/.test(head));
         const s = strong.length ? locateWarningAreas(strong.join(", ")) : null;
-        if (s && representativePoint(s.points)) {
-          pinPoints = s.points;
-          pinNames = s.names;
-        }
+        if (s && representativePoint(s.points)) spots = [{ names: s.names, points: s.points }];
+        else spots = clusterTagged(located.tagged);
       }
-      const allSea = areaLines.length > 0 && areaLines.every((l) => splitTopLevel(l).every((a) => /바다/.test(a)));
-      const label = located.names.length ? located.names.join("·") : allSea ? "해상" : "전국";
+      const allSea = areaLines.length > 0 && areaLines.every((l) => splitTopLevel(l).every((a) => /바다|해상/.test(a)));
+      const fullLabel = located.names.length ? nameLabel(located.names, located.sea) : allSea ? "해상" : "전국";
       const text = [
         t2 && `[해당구역]\n${t2}`,
         t3 && `[발효시각]\n${t3}`,
@@ -401,23 +402,28 @@ function warningIssues(rows: RawEventRow[], date: string): Issue[] {
         .join("\n\n")
         .replace(/\r\n/g, "\n");
       const sentAt = toKstIso(row.published_at!);
-      return {
-        id,
+      const base = {
         date,
         title: t1,
-        category: "weather",
+        category: "weather" as const,
         score: cls.score,
-        provider: "kma_warning",
+        provider: "kma_warning" as const,
         level: cls.level,
         kind: cls.kind,
         preventive: false,
         test: false,
         resolved: cls.resolved,
-        regionLabel: label,
-        location: makeLocation(pinNames.length ? pinNames.join("·") : label, pinPoints),
         publishedAt: sentAt,
         messages: [{ id: row.id, sentAt, level: "기상특보", region: t2 || null, text: text || t1 }],
-      } satisfies Issue;
+      };
+      if (spots.length <= 1) {
+        const spot = spots[0];
+        return [{ ...base, id, regionLabel: fullLabel, location: spot ? makeLocation(nameLabel(spot.names, located.sea), spot.points) : null } satisfies Issue];
+      }
+      return spots.map((spot, k) => {
+        const label = nameLabel(spot.names, located.sea);
+        return { ...base, id: `${id}-${String.fromCharCode(97 + k)}`, regionLabel: label, location: makeLocation(label, spot.points) } satisfies Issue;
+      });
     });
 }
 

@@ -154,43 +154,110 @@ const SPECIAL_AREAS: Record<string, string> = {
 /**
  * 기상특보 해당구역 문자열 → 육상 지점 목록.
  * 예) "강원도(동해평지, 삼척평지), 경상북도(영덕, 포항)" → 동해시·삼척시·영덕군·포항시 좌표
- * 바다 구역(…앞바다, …먼바다)은 지도에 찍지 않는다.
+ * 바다 구역(…앞바다, …먼바다)은 육지 지역이 하나도 없을 때만 바다 위 대략 위치에 찍는다 (2026-12-10).
+ * tagged: 지점마다 어느 이름(시·도 / 바다 구역)에서 왔는지 — 멀리 떨어진 지역을 나눠 찍을 때 쓴다.
  */
-export function locateWarningAreas(text: string): { points: Point[]; names: string[] } {
+export function locateWarningAreas(text: string): { points: Point[]; names: string[]; tagged: { name: string; point: Point }[]; sea: boolean } {
   const points: Point[] = [];
   const names: string[] = [];
+  const tagged: { name: string; point: Point }[] = [];
+  const seaTagged: { name: string; point: Point }[] = [];
+  const push = (name: string, p: Point | null) => {
+    if (!p) return;
+    points.push(p);
+    tagged.push({ name, point: p });
+  };
   for (const area of splitTopLevel(text)) {
-    if (/바다/.test(area)) continue;
+    if (/바다|해상/.test(area)) {
+      const s = locateSea(area);
+      if (s) seaTagged.push(s);
+      continue;
+    }
     const m = area.match(/^([^(]+)(?:\((.*)\))?$/);
     if (!m) continue;
     const head = m[1].trim();
     const special = SPECIAL_AREAS[head];
     if (special) {
-      const p = toPoint(POINTS[special]);
-      if (p) points.push(p);
+      push(head, toPoint(POINTS[special]));
       names.push(head);
       continue;
     }
     const sido = canonicalSido(head);
     if (!POINTS[sido]) continue;
-    names.push(SIDO_SHORT[sido] ?? sido);
+    const short = SIDO_SHORT[sido] ?? sido;
+    names.push(short);
     const zones = m[2] ? splitTopLevel(m[2]) : [];
     const found = new Set<string>();
     for (const zone of zones) {
       const sgg = matchZone(sido, zone);
       if (sgg) found.add(sgg);
     }
-    if (found.size === 0) {
-      const p = toPoint(POINTS[sido]);
-      if (p) points.push(p);
-    } else {
-      for (const sgg of found) {
-        const p = toPoint(POINTS[sido + sgg]);
-        if (p) points.push(p);
-      }
-    }
+    if (found.size === 0) push(short, toPoint(POINTS[sido]));
+    else for (const sgg of found) push(short, toPoint(POINTS[sido + sgg]));
   }
-  return { points, names: [...new Set(names)] };
+  if (points.length === 0 && seaTagged.length > 0) {
+    return { points: seaTagged.map((t) => t.point), names: [...new Set(seaTagged.map((t) => t.name))], tagged: seaTagged, sea: true };
+  }
+  return { points, names: [...new Set(names)], tagged, sea: false };
+}
+
+/**
+ * 기상청 해상 특보구역의 대략 바다 위 위치 (구역 한가운데쯤, 지도에 핀을 찍기 위한 근사값).
+ * 이름은 띄어쓰기·가운뎃점을 뺀 모양으로 맞춘다. 저장된 특보에 나온 구역 + 같은 체계의 이웃 구역.
+ */
+const SEA_POINTS: Record<string, [number, number]> = {
+  // 앞바다
+  서해중부앞바다: [36.8, 126.2], 인천경기북부앞바다: [37.55, 126.35], 인천경기남부앞바다: [37.15, 126.45], 충남북부앞바다: [36.85, 126.05], 충남남부앞바다: [36.25, 126.35],
+  서해남부앞바다: [35.1, 126.1], 전북북부앞바다: [35.9, 126.45], 전북남부앞바다: [35.55, 126.35], 전남북부서해앞바다: [35.2, 126.1], 전남중부서해앞바다: [34.8, 126.0], 전남남부서해앞바다: [34.4, 126.0],
+  남해서부앞바다: [34.35, 127.0], 전남서부남해앞바다: [34.3, 126.6], 전남동부남해앞바다: [34.5, 127.6],
+  남해동부앞바다: [34.8, 128.4], 경남서부남해앞바다: [34.7, 127.95], 경남중부남해앞바다: [34.75, 128.35], 거제시동부앞바다: [34.85, 128.8], 부산앞바다: [35.05, 129.1],
+  동해남부앞바다: [36.0, 129.6], 울산앞바다: [35.5, 129.5], 경북남부앞바다: [35.95, 129.6], 경북북부앞바다: [36.6, 129.5],
+  동해중부앞바다: [37.7, 129.1], 강원북부앞바다: [38.3, 128.65], 강원중부앞바다: [37.8, 129.0], 강원남부앞바다: [37.35, 129.35],
+  제주도앞바다: [33.4, 126.55], 제주도북부앞바다: [33.62, 126.55], 제주도남부앞바다: [33.15, 126.55], 제주도동부앞바다: [33.45, 127.0], 제주도서부앞바다: [33.35, 126.1],
+  // 먼바다
+  서해북부안쪽먼바다: [37.8, 125.3], 서해북부바깥먼바다: [37.8, 124.6],
+  서해중부안쪽먼바다: [36.9, 125.6], 서해중부바깥먼바다: [36.7, 124.8],
+  서해중부북쪽안쪽먼바다: [37.3, 125.7], 서해중부북쪽바깥먼바다: [37.2, 124.8], 서해중부남쪽안쪽먼바다: [36.4, 125.7], 서해중부남쪽바깥먼바다: [36.2, 124.8],
+  서해남부안쪽먼바다: [35.0, 125.5], 서해남부바깥먼바다: [34.9, 124.7],
+  서해남부북쪽안쪽먼바다: [35.4, 125.6], 서해남부북쪽바깥먼바다: [35.3, 124.8], 서해남부남쪽안쪽먼바다: [34.6, 125.4], 서해남부남쪽바깥먼바다: [34.5, 124.6],
+  남해서부서쪽먼바다: [33.9, 125.9], 남해서부동쪽먼바다: [33.9, 127.2],
+  남해동부안쪽먼바다: [34.4, 128.5], 남해동부중간먼바다: [34.0, 128.7], 남해동부바깥먼바다: [33.6, 128.9],
+  동해남부안쪽먼바다: [36.1, 130.0], 동해남부바깥먼바다: [36.1, 130.9],
+  동해남부북쪽안쪽먼바다: [36.5, 130.0], 동해남부북쪽바깥먼바다: [36.5, 130.9], 동해남부남쪽안쪽먼바다: [35.7, 130.0], 동해남부남쪽바깥먼바다: [35.6, 130.8],
+  동해중부안쪽먼바다: [37.6, 129.9], 동해중부바깥먼바다: [37.5, 131.0],
+  동해북부안쪽먼바다: [38.4, 129.4], 동해북부바깥먼바다: [38.4, 130.4],
+  제주도남쪽안쪽먼바다: [32.85, 126.6], 제주도남쪽바깥먼바다: [32.4, 126.6],
+  // 전해상 (앞바다 + 먼바다 전체)
+  서해중부전해상: [36.8, 125.6], 서해남부전해상: [35.0, 125.5], 남해서부전해상: [34.0, 126.6], 남해동부전해상: [34.3, 128.6],
+  동해남부전해상: [36.0, 130.0], 동해중부전해상: [37.6, 129.6], 동해북부전해상: [38.4, 129.6], 제주도전해상: [33.1, 126.6],
+  제주도남서쪽안쪽먼바다: [32.95, 125.9], 제주도남서쪽바깥먼바다: [32.5, 125.4], 제주도남동쪽안쪽먼바다: [32.95, 127.3], 제주도남동쪽바깥먼바다: [32.5, 127.8],
+};
+const seaKey = (s: string) => s.replace(/[\s·.]/g, "");
+
+/** "남해동부앞바다(부산앞바다, 거제시동부앞바다)" → 세부 구역 평균(없으면 큰 구역) 위치. 모르는 구역이면 null */
+export function locateSea(area: string): { name: string; point: Point } | null {
+  const m = area.trim().match(/^([^(]+)(?:\((.*)\))?$/);
+  if (!m) return null;
+  const head = m[1].trim();
+  const subs = (m[2] ? m[2].split(",") : []).map((z) => SEA_POINTS[seaKey(z)]).filter(Boolean);
+  const pts = subs.length ? subs : SEA_POINTS[seaKey(head)] ? [SEA_POINTS[seaKey(head)]] : [];
+  if (pts.length === 0) return null;
+  const lat = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+  const lng = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  return { name: head, point: { lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)) } };
+}
+
+/** 멀리 떨어진 지점들을 한 점으로 찍을 수 있는 무리끼리 나눈다 (앞에서부터 들어갈 수 있는 무리에 넣음) */
+export function clusterTagged(tagged: { name: string; point: Point }[]): { names: string[]; points: Point[] }[] {
+  const out: { names: string[]; points: Point[] }[] = [];
+  for (const t of tagged) {
+    const c = out.find((g) => representativePoint([...g.points, t.point]));
+    if (c) {
+      c.points.push(t.point);
+      if (!c.names.includes(t.name)) c.names.push(t.name);
+    } else out.push({ names: [t.name], points: [t.point] });
+  }
+  return out;
 }
 
 /** 두 지점 거리(km) */

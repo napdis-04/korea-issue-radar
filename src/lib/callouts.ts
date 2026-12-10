@@ -1,5 +1,6 @@
 // 지도 위 주요 이슈 이름표 (관제 HUD 콜아웃) — 고르기·짧은 글자·겹치지 않는 자리 계산. 화면 그리기는 map/CalloutLayer.tsx.
 
+import { shortRegion as sidoShort } from "./regions";
 import { HOT_THRESHOLD, type Issue } from "./types";
 
 /** 이보다 낮은 점수(미세먼지 '나쁨' 3.5 등)는 이름표를 달지 않는다 — 6개를 채우려고 의미 없는 이름표를 띄우지 않게 */
@@ -27,11 +28,13 @@ function shortRegion(label: string): string {
  * 같은 도의 다른 특보 두 개가 "경북 · 강풍 특보"로 똑같이 떠서 고장처럼 보이던 것 (2026-12-08).
  */
 function warningPlace(i: Issue): string | null {
-  if (i.provider !== "kma_warning" || !/^[^\s·]+$/.test(i.regionLabel)) return null;
-  // 앞의 "(1)" 같은 번호 말고 지역 이름이 든 괄호
-  const m = /\(([^()]*[가-힣][^()]*)\)/.exec(i.messages[0]?.region ?? "");
+  if (i.provider !== "kma_warning" || !/^[^\s·]+$/.test(i.regionLabel) || /바다|해상/.test(i.regionLabel)) return null;
+  // 앞의 "(1)" 같은 번호 말고 지역 이름이 든 괄호. 여러 도가 있으면 이 카드의 도 것
+  // (2026-12-10: 강원(화천…)+경북(봉화) 특보를 나눈 경북 카드가 "경북 화천 등"으로 떴음)
+  const all = [...(i.messages[0]?.region ?? "").matchAll(/([^\s,:()]+)\(([^()]*[가-힣][^()]*)\)/g)];
+  const m = all.find((x) => sidoShort(x[1]) === i.regionLabel)?.slice(1) ?? (all.length === 1 ? all[0].slice(1) : null);
   if (!m) return null;
-  const parts = m[1].split(/\s*,\s*/).map((a) => a.replace(/(평지|산지|동부|서부|남부|북부|중부|내륙|해안)$/, "")).filter(Boolean);
+  const parts = m[1].split(/\s*[,.]\s*/).map((a) => a.replace(/(평지|산지|동부|서부|남부|북부|중부|내륙|해안)$/, "")).filter(Boolean);
   if (!parts.length) return null;
   return `${i.regionLabel} ${parts[0]}${parts.length > 1 ? " 등" : ""}`;
 }

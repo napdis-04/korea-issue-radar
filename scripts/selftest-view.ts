@@ -86,7 +86,13 @@ test("지역 좌표: 재난문자 지역명·새 행정구역·특보구역", ()
   const w = locateWarningAreas("강원도(동해평지, 삼척평지), 서해중부북쪽안쪽먼바다");
   assert.equal(w.points.length, 2, "바다 구역은 제외");
   assert.deepEqual(w.names, ["강원"]);
-  assert.equal(locateWarningAreas("서해남부북쪽안쪽먼바다").points.length, 0);
+  // 바다만 있으면 바다 위 대략 위치에 찍음 (2026-12-10)
+  const sea = locateWarningAreas("서해남부북쪽안쪽먼바다");
+  assert.equal(sea.points.length, 1);
+  assert.equal(sea.sea, true);
+  near(sea.points[0], 35.4, 125.6);
+  near(locateWarningAreas("남해동부앞바다(부산앞바다, 거제시동부앞바다)").points[0], 34.95, 128.95);
+  assert.equal(locateWarningAreas("모르는먼바다").points.length, 0);
   assert.equal(representativePoint([{ lat: 37.5, lng: 127 }, { lat: 35.1, lng: 129 }]), null, "서울~부산은 한 점으로 안 찍음");
 });
 
@@ -379,6 +385,15 @@ test("기상특보: 통보문 하나의 서로 다른 특보·동작 줄은 따�
   // 같은 특보·동작 줄 여러 개는 한 카드
   const one = { ...row, id: "w2", external_id: "x", raw_payload: { t1: "풍랑주의보 해제", t2: "(1) 풍랑주의보 해제 : 제주도앞바다\n(2) 풍랑주의보 해제 : 남해서부동쪽먼바다", t3: "" } };
   assert.equal(buildBriefing("2026-12-10", [one], NOW).issues.filter((i) => i.provider === "kma_warning").length, 1);
+  // 바다 특보도 핀이 생기고, 이름표는 "첫 구역 외 n곳"
+  const seaOne = buildBriefing("2026-12-10", [one], NOW).issues.find((i) => i.provider === "kma_warning")!;
+  assert.ok(seaOne.location, "바다 특보 핀");
+  assert.equal(seaOne.regionLabel, "제주도앞바다 외 1곳");
+  // 멀리 떨어진 두 지역(강원 화천·인제 + 경북 봉화) → 가까운 것끼리 카드 2장, 둘 다 핀
+  const snow = { ...row, id: "w3", external_id: "s", raw_payload: { t1: "대설주의보 발표", t2: "(1) 대설주의보 발표 : 강원도(화천, 인제평지), 경상북도(봉화산지)", t3: "" } };
+  const snows = buildBriefing("2026-12-10", [snow], NOW).issues.filter((i) => i.provider === "kma_warning");
+  assert.deepEqual(snows.map((i) => i.regionLabel).sort(), ["강원", "경북"]);
+  assert.ok(snows.every((i) => i.location), "나눈 카드 모두 핀");
 });
 
 test("홍수예보: 관측소별 묶음, 최근 발표로 단계, 홍수 분류", () => {
