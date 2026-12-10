@@ -276,7 +276,7 @@ export default function Sidebar(p: Props) {
             <div className="flex items-center justify-between">
               <span className="text-mute">해제된 특보·끝난 사고</span>
               <Check checked={p.showEnded} onChange={p.onShowEnded}>
-                끝난 상황 보기 <span className="text-mute tabular-nums">({p.counts.ended})</span>
+                끝난 상황만 보기 <span className="text-mute tabular-nums">({p.counts.ended})</span>
               </Check>
             </div>
           )}

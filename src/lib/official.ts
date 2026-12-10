@@ -238,6 +238,28 @@ function makeLocation(label: string, points: (Point | null)[]): IssueLocation | 
   return rep ? { name: label, ...rep } : null;
 }
 
+/** 문자 본문의 장소 이름: "5호선", "광나루역", "서해안고속도로", "OO터널", "OOIC" 등 */
+const PLACE_RE = /[가-힣A-Za-z0-9]+(?:호선|역|고속도로|터널|대교|교차로|나들목|IC|JC|톨게이트)(?![가-힣])/g;
+function placeTokens(text: string): Set<string> {
+  return new Set((text.match(PLACE_RE) ?? []).filter((t) => t.length >= 3 && !/(지역|구역|영역|전역)$/.test(t)));
+}
+
+/** 해제·조치 완료 문자가 붙을 앞선 사건: 같은 시군구·분류, 아직 안 끝났고, 같은 장소 이름이 들어 있는 가장 최근 묶음 */
+function findResolvedTarget(groups: SmsItem[][], it: SmsItem): SmsItem[] | undefined {
+  const mine = placeTokens(it.text);
+  if (mine.size === 0) return undefined;
+  const region = it.regions[0] ? sggKey(it.regions[0]) : "";
+  for (let k = groups.length - 1; k >= 0; k--) {
+    const g = groups[k];
+    const head = g[0];
+    if (g.at(-1)!.cls.resolved || head.cls.preventive || head.cls.test) continue;
+    if (head.cls.category !== it.cls.category) continue;
+    if ((head.regions[0] ? sggKey(head.regions[0]) : "") !== region) continue;
+    if (g.some((x) => [...placeTokens(x.text)].some((t) => mine.has(t)))) return g;
+  }
+  return undefined;
+}
+
 function smsIssues(rows: RawEventRow[], date: string): Issue[] {
   const items: SmsItem[] = rows
     .filter((r) => r.published_at)
@@ -258,7 +280,9 @@ function smsIssues(rows: RawEventRow[], date: string): Issue[] {
   const open = new Map<string, SmsItem[]>();
   for (const it of items) {
     const key = [it.regions[0] ? sggKey(it.regions[0]) : "", it.cls.kind, it.cls.category, it.cls.preventive, it.cls.test].join("|");
-    const g = open.get(key);
+    // 해제·복구 문자는 종류가 달라도 같은 지역·분류에서 같은 장소(역·노선·IC·터널…)를 말하는 앞선 사건에 붙인다
+    // (2026-12-10 5호선 광나루역 연기: 발생 문자는 '기타', 조치 완료 문자는 '교통사고'로 와서 따로 떴음)
+    const g = open.get(key) ?? (it.cls.resolved ? findResolvedTarget(groups, it) : undefined);
     // 해제·복구 문자는 몇 시간 뒤에 와도 같은 날 같은 지역·종류의 앞선 사건에 붙인다 (따로 떠서 '진행 중'처럼 보이지 않게)
     if (g && (it.cls.resolved || new Date(it.sentAt).getTime() - new Date(g.at(-1)!.sentAt).getTime() <= GROUP_WINDOW_MS)) g.push(it);
     else {
@@ -283,6 +307,8 @@ function smsIssues(rows: RawEventRow[], date: string): Issue[] {
     const base = mags.length ? classifyEarthquake(Math.max(...mags), true).score : top.cls.score;
     let score = base + (topTier ? 0 : Math.min(0.6, 0.2 * (distinct - 1)));
     if (top.cls.level === "안전안내") score = Math.min(score, 8.4); // 안전안내는 핫이슈(8.5+)로 올리지 않는다
+    // 마지막 문자가 해제·조치 완료면 끝난 사건 → 다른 끝난 사건(특보 해제·도로 종료)처럼 3.0 이하 (2026-12-10 사용자 요청)
+    if (latest.cls.resolved) score = Math.min(score, 3.0);
     const messages: OfficialMessage[] = g
       .map((i) => ({
         id: i.row.id,

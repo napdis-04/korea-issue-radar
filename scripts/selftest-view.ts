@@ -339,6 +339,17 @@ test("재난문자 묶음: 수습·해제처럼 나아지는 문자는 +0.2점 �
     ]).score,
     4.5,
   );
+  // 2026-12-10 5호선 광나루역: 발생은 '기타'(→교통 장애), 조치 완료는 '교통사고'로 와도 한 사건으로 묶고 끝난 것으로 3.0
+  const seoul = (id: string, at: string, kind: string, text: string) => sms(id, at, text, "서울특별시", kind);
+  const smoke = seoul("g1", "2026-12-09T23:45:00Z", "기타", "현재 5호선 광나루역 선로 연기 발생으로 군자역~강동역 구간 양방향 열차 운행이 중단되었습니다.");
+  const done = seoul("g2", "2026-12-10T00:10:00Z", "교통사고", "오늘 08:03경 발생한 5호선 광나루역 하선(강동 방면) 선로 연기 발생은 현재 조치 완료되어 5호선 전 구간 열차 정상 운행합니다.");
+  const g = one([smoke, done]);
+  assert.ok(g, "발생·조치 완료 문자가 한 묶음이어야 함");
+  assert.equal(g.resolved, true);
+  assert.equal(g.score, 3.0);
+  // 장소가 다른 해제 문자는 붙이지 않음
+  const other = seoul("g3", "2026-12-10T00:20:00Z", "교통사고", "올림픽대로 잠실대교 부근 사고 처리 완료되어 정상 소통 중입니다.");
+  assert.equal(buildBriefing("2026-12-10", [smoke, other], NOW).issues.find((i) => i.id === "sms-g1")!.resolved, false);
 });
 
 test("홍수예보: 관측소별 묶음, 최근 발표로 단계, 홍수 분류", () => {

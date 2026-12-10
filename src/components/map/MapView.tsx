@@ -21,6 +21,8 @@ export interface MapViewProps {
   bottomInset?: number;
   /** 관제 피드·이름표 글자 배율 (MapView 의 글자 크기 설정) */
   fontScale?: number;
+  /** 관제 피드(LIVE)가 셀 이슈 — 지도 핀이 끝난 상황만 보일 때도 진행 중을 센다. 없으면 issues */
+  hudIssues?: Issue[];
 }
 
 export type Basemap = "normal" | "satellite" | "dark";

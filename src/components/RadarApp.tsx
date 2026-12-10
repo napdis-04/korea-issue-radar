@@ -196,12 +196,15 @@ export default function RadarApp({
 
   const hideEnded = briefing.date === dates[0];
   // 필터(예방문자·핫이슈·카테고리)가 적용된 이슈 — 지도 핀은 지역을 골라도 전국을 그대로 보여 준다
+  const baseIssues = useMemo(
+    () => briefing.issues.filter((i) => (showPreventive || !i.preventive) && activeCats.has(i.category) && (!hotOnly || isHot(i))),
+    [briefing.issues, activeCats, hotOnly, showPreventive],
+  );
+  // 오늘: 기본은 진행 중만, '끝난 상황만 보기'를 켜면 끝난 것만 (2026-12-10 사용자 요청). 지난 날짜는 모두.
+  const endedOnly = hideEnded && showEnded;
   const mapIssues = useMemo(
-    () =>
-      briefing.issues.filter(
-        (i) => (showPreventive || !i.preventive) && (showEnded || !hideEnded || !i.resolved) && activeCats.has(i.category) && (!hotOnly || isHot(i)),
-      ),
-    [briefing.issues, activeCats, hotOnly, showPreventive, showEnded, hideEnded],
+    () => (hideEnded ? baseIssues.filter((i) => i.resolved === endedOnly) : baseIssues),
+    [baseIssues, hideEnded, endedOnly],
   );
   // 지역까지 적용 — 목록
   const visibleIssues = useMemo(() => (region ? mapIssues.filter((i) => issueInRegion(i, region)) : mapIssues), [mapIssues, region]);
@@ -223,11 +226,11 @@ export default function RadarApp({
   // 해제·복구 안내와 시험 문자는 빼고, 분류·예방 문자 필터는 지도와 같이 따른다
   const hotNews = useMemo(
     () =>
-      mapIssues
+      baseIssues
         .filter((i) => i.score >= TICKER_MIN_SCORE && !i.resolved && !i.test)
         .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
         .slice(0, TICKER_MAX),
-    [mapIssues],
+    [baseIssues],
   );
 
   const counts = useMemo(() => {
@@ -268,6 +271,7 @@ export default function RadarApp({
           {view === "map" ? (
             <MapView
               issues={mapIssues}
+              hudIssues={baseIssues}
               selectedId={selectedId}
               onSelect={select}
               onBounds={setBounds}
