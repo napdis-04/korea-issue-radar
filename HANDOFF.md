@@ -741,3 +741,9 @@ npm run dev      # http://localhost:3000
 - 멀리 떨어진 지역: 한 점으로 못 찍고(100km 넘게 흩어짐) 경보 줄 대안도 없으면 `clusterTagged` 로 가까운 지점끼리 묶어 카드를 나눔(id `…-a`, `-b`). 예: 강원(화천·인제)+경북(봉화) 대설주의보 → 강원 카드 + 경북 카드.
 - 이름표(callouts `warningPlace`): 여러 도가 든 통보문이면 그 카드의 도 괄호를 씀("경북 화천 등" → "경북 봉화"), 세부 지역은 쉼표·점 모두로 나눔("거문도.초도" → "거문도 등"), 바다 이름표엔 안 붙임.
 - 저장된 특보 190통 전체: 카드 357장, 핀 없음 0장(전엔 바다·흩어진 지역 다수), 바다 핀 177장. selftest 갱신(바다 1곳·세부구역 평균·모르는 바다·나눈 카드 핀).
+
+## 86. 보안 헤더·Dependabot·Vercel 예약 수집 (2026-12-12 사용자 요청 "사이트 보안하자", "컴퓨터를 꺼도 서버가 잘 유지되게")
+- 보안 헤더(`next.config.ts`): HSTS(2년), CSP 막는 모드 — 바깥은 글꼴(jsdelivr), 지도 타일(OSM·ArcGIS)만 허용. 새 바깥 출처(타일·글꼴·스크립트)를 넣으면 CSP 에도 추가할 것. 주의: 이 PC 의 AdGuard 가 모든 응답(localhost 포함)에서 CSP 헤더를 지움 → 시험은 headless Edge + CDP `Fetch.fulfillRequest` 로 헤더를 다시 붙여서 함. 막는 모드로 랜딩·지도(일반·위성)·상태 페이지 위반 0건.
+- GitHub: secret scanning·push protection 은 원래 켜져 있었음. Dependabot 알림·자동 수정 PR 켬. PR #1(cross-spawn)·#2(minimatch) 합침 → 알림 0건.
+- Vercel 예약 수집: `src/app/api/cron/collect/route.ts`(`@vercel/schedules` `handleSchedule` → `refreshIfStale()`), `vercel.json` 의 `schedule/v1beta` 트리거 + `schedules.collect-official`(`*/15 * * * *`, Hobby 라 지터 15분 → 실제 15~30분 간격). 공개 주소 없음(바깥 POST 404). 확인: `vercel schedules inspect collect-official`, `vercel schedules executions list collect-official --since 1d`, 한 번 돌리기 `vercel schedules invoke collect-official`(PowerShell 에서 실행; Git Bash 는 vercel 경로가 깨짐). collection_logs 의 trigger 는 방문 수집과 같은 `api`.
+- PC 를 꺼도: 재난문자·특보·지진·고속도로·홍수·미세먼지·대기질 계속 수집. 도로 돌발(ITS)·도시 교통(UTIC)만 PC 작업이 필요(클라우드에서 막힘). 오라클 무료 서버는 2026-12-12 가입 화면에 한국 지역이 없어서(일본·인도·싱가포르·호주만) 중단.
