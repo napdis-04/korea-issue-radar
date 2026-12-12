@@ -60,6 +60,8 @@ export interface Placed {
   right: boolean;
   /** 실제로 쓴 글자 (자리가 없어 짧은 글자로 바꿨을 수 있음) */
   text: string;
+  /** 휴대폰 대체 자리: 점 바로 위·아래 줄 → 지시선을 상자 위·아래 변으로 */
+  vertical?: boolean;
 }
 
 export interface PlaceOptions {
@@ -73,6 +75,8 @@ export interface PlaceOptions {
   /** 글자 수 → 이름표 폭(px) */
   width0: (text: string) => number;
   h: number;
+  /** 좁은 화면(휴대폰): 자리가 없으면 긴급이 아니어도 다른 점 위에 겹쳐서라도 놓는다 */
+  loose?: boolean;
 }
 
 /**
@@ -92,7 +96,8 @@ export function placeCallouts(items: { issue: Issue; x: number; y: number; text:
     // (휴대폰에서 "강원 고성 등 · 풍랑·대설 특보" 8.5 이름표가 통째로 빠졌음, 2026-12-08)
     const tries: { text: string; steps: number[]; dots: boolean }[] = [{ text: it.text, steps: NEAR, dots: true }];
     if (short) tries.push({ text: short, steps: NEAR, dots: true });
-    if (isHotIssue(it.issue)) tries.push({ text: short ?? it.text, steps: FAR, dots: false });
+    // 휴대폰은 이름표 넷이 서울 근처에 몰리면 서로의 점을 피하다 하나도 못 놓아 지도에 이름표가 0개였음 (2026-12-12)
+    if (isHotIssue(it.issue) || o.loose) tries.push({ text: short ?? it.text, steps: FAR, dots: false });
     let best: Placed | null = null;
     outer: for (const t of tries) {
       const w = o.width0(t.text);
@@ -113,6 +118,24 @@ export function placeCallouts(items: { issue: Issue; x: number; y: number; text:
             break outer;
           }
         }
+      }
+    }
+    // 휴대폰(loose): 이름표가 점 왼쪽·오른쪽 어디에도 안 들어가면(화면 390px 에 긴 이름) 점 위·아래 줄에 두고
+    // 화면 안으로 옆으로 밀어 넣는다. 너무 길면 화면 폭만큼 줄이고 글자는 … 로 (2026-12-12: 이름표가 0개였음)
+    if (!best && o.loose) {
+      const text = short ?? it.text;
+      const room = o.width - o.inset.left - o.inset.right;
+      const w = Math.min(o.width0(text), room);
+      for (const dyStep of FAR.filter((d) => d !== 0)) {
+        const x0 = Math.min(Math.max(it.x - w / 2, o.inset.left), o.width - o.inset.right - w);
+        const dy = -o.h / 2 + dyStep * (o.h + GAP);
+        const y0 = it.y + dy;
+        const y1 = y0 + o.h;
+        const x1 = x0 + w;
+        if (y0 < o.inset.top || y1 > o.height - o.inset.bottom) continue;
+        if (boxes().some((b) => x0 < b.x1 + GAP && x1 + GAP > b.x0 && y0 < b.y1 + GAP && y1 + GAP > b.y0)) continue;
+        best = { issue: it.issue, x: it.x, y: it.y, dx: x0 - it.x, dy, w, h: o.h, right: x0 + w / 2 >= it.x, text, vertical: true };
+        break;
       }
     }
     if (best) placed.push(best);

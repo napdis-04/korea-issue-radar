@@ -20,11 +20,14 @@ export default function RadarHud({
   selectedId,
   onPick,
   compact = false,
+  side = "left",
 }: {
   issues: Issue[];
   selectedId: string | null;
   onPick: (i: Issue) => void;
   compact?: boolean;
+  /** 접힌 알약·펼친 패널 자리: 휴대폰은 왼쪽 위, 좁은 PC 는 오른쪽 위(왼쪽 위엔 +/- 버튼) */
+  side?: "left" | "right";
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(!compact);
@@ -53,7 +56,7 @@ export default function RadarHud({
 
   if (compact && !open)
     return (
-      <div ref={ref} className="absolute left-3 top-3 z-[500]">
+      <div ref={ref} className={`absolute z-[500] ${side === "right" ? "right-3 top-[3.6rem]" : "left-3 top-3"}`}>
         <button onClick={() => setOpen(true)} className="kir-hud flex items-center gap-2 rounded-[5px]! py-2 pl-3 pr-3.5" aria-expanded={false} aria-label="실시간 관제 피드 펼치기">
           <LiveDot />
           <span className="text-[length:calc(11px*var(--mfs,1))] font-bold tracking-[0.16em] text-[#9fd8ff]">LIVE</span>
@@ -68,7 +71,7 @@ export default function RadarHud({
   return (
     <div
       ref={ref}
-      className={`kir-hud absolute z-[500] ${compact ? "left-3 top-[5.6rem] max-h-[calc(100%-8.7rem)] w-[min(calc(320px*var(--mfs,1)),calc(100%-1.5rem))] overflow-y-auto" : "right-3 top-[3.6rem] w-[calc(300px*var(--mfs,1))]"}`}
+      className={`kir-hud absolute z-[500] ${compact && side === "right" ? "right-3 top-[3.6rem] max-h-[calc(100%-5.5rem)] w-[min(calc(300px*var(--mfs,1)),calc(100%-1.5rem))] overflow-y-auto" : compact ? "left-3 top-[5.6rem] max-h-[calc(100%-8.7rem)] w-[min(calc(320px*var(--mfs,1)),calc(100%-1.5rem))] overflow-y-auto" : "right-3 top-[3.6rem] w-[calc(300px*var(--mfs,1))]"}`}
       aria-label="실시간 관제 피드"
     >
       <div className="flex items-center gap-2 px-3.5 pb-2 pt-3">

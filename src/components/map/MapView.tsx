@@ -221,7 +221,8 @@ function Legend() {
           </span>
         </div>
         {/* 처음 보는 사람이 8.5·6.5 같은 숫자가 뭔지 몰라서 한 줄 (2026-12-08) */}
-        <p className="mt-1 text-[12px] text-mute">숫자는 중요도 점수 (10점 만점, 높을수록 먼저 확인)</p>
+        {/* 좁은 화면에선 범례가 지도를 많이 가려서 설명 줄은 넓은 PC 에서만 */}
+        <p className="mt-1 hidden text-[12px] text-mute xl:block">숫자는 중요도 점수 (10점 만점, 높을수록 먼저 확인)</p>
       </div>
       {/* 모바일: 지역 색 단계만 짧게 (네온 색칠을 끄면 숨김) */}
       {NEON_FILL && (

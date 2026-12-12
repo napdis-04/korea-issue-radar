@@ -34,18 +34,17 @@ export default function StatusPage() {
   return (
     <main className="thin-scroll h-full overflow-y-auto bg-canvas">
       <div className="mx-auto max-w-[1080px] px-4 pb-12 pt-6 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <Link href="/radar" className="text-[13.5px] font-semibold text-focus hover:underline">
-              ← 지도로 돌아가기
-            </Link>
-            <h1 className="mt-1.5 text-[24px] font-bold text-ink">데이터 수집 현황</h1>
-            <p className="mt-1 text-[14px] leading-relaxed text-mute">
-              공식 기관 7곳의 데이터 9종을 사람 손 없이 자동으로 모으고 있어요. AI 없이 원문 그대로 저장하고 규칙으로 분류합니다.
-            </p>
-          </div>
+        {/* 휴대폰에서 테마 버튼이 설명 아래 홀로 한 줄을 차지했음 → "돌아가기"와 같은 줄 오른쪽 (2026-12-12) */}
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/radar" className="text-[13.5px] font-semibold text-focus hover:underline">
+            ← 지도로 돌아가기
+          </Link>
           <ThemeToggle />
         </div>
+        <h1 className="mt-1.5 text-[24px] font-bold text-ink">데이터 수집 현황</h1>
+        <p className="mt-1 text-[14px] leading-relaxed text-mute">
+          공식 기관 7곳의 데이터 9종을 사람 손 없이 자동으로 모으고 있어요. AI 없이 원문 그대로 저장하고 규칙으로 분류합니다.
+        </p>
         <Suspense fallback={<p className="mt-8 text-[14px] text-mute">불러오는 중…</p>}>
           <StatusBody />
         </Suspense>

@@ -86,10 +86,10 @@ function TilePrefetch({ urls }: { urls: string[] }) {
   return null;
 }
 
-function CenterHome({ phone }: { phone: boolean }) {
+function CenterHome({ phone, narrow }: { phone: boolean; narrow: boolean }) {
   const map = useMap();
   useEffect(() => {
-    if (phone) return;
+    if (phone || narrow) return;
     map.whenReady(() => {
       // 가운데 맞춤은 본토(서해안~포항) 기준 — 울릉도·바다까지 넣으면 피드에 막혀 왼쪽에 머묾
       const b = L.latLngBounds([[34.3, 126.1], [38.3, 129.6]]);
@@ -101,20 +101,20 @@ function CenterHome({ phone }: { phone: boolean }) {
       const now = (west + east) / 2;
       if (Math.abs(want - now) > 2) map.panBy([now - want, 0], { animate: false });
     });
-  }, [map, phone]);
+  }, [map, phone, narrow]);
   return null;
 }
-const homePadding = (phone: boolean) => ({ paddingTopLeft: [8, phone ? 8 : 16] as L.PointTuple, paddingBottomRight: [phone ? 8 : HOME_RIGHT, phone ? 52 : 72] as L.PointTuple });
+const homePadding = (phone: boolean, narrow = false) => ({ paddingTopLeft: [8, phone ? 8 : 16] as L.PointTuple, paddingBottomRight: [phone ? 8 : narrow ? 16 : HOME_RIGHT, phone ? 52 : 72] as L.PointTuple });
 
 /**
  * 지도 영역 크기가 바뀌면(목록 칸 너비 등) 타일을 다시 맞추고,
  * 축소 한계를 "대한민국 전체가 꽉 차는 크기"로 다시 정한다 → 그보다 더 멀리 줄어들지 않음.
  */
-function AutoResize({ phone }: { phone: boolean }) {
+function AutoResize({ phone, narrow }: { phone: boolean; narrow: boolean }) {
   const map = useMap();
   useEffect(() => {
     const fitMin = () => {
-      const { paddingTopLeft: a, paddingBottomRight: b } = homePadding(phone);
+      const { paddingTopLeft: a, paddingBottomRight: b } = homePadding(phone, narrow);
       const z = map.getBoundsZoom(L.latLngBounds(homeBounds(phone) as L.LatLngBoundsLiteral), false, L.point(a[0] + b[0], a[1] + b[1]));
       if (Number.isFinite(z)) map.setMinZoom(z);
     };
@@ -130,7 +130,7 @@ function AutoResize({ phone }: { phone: boolean }) {
     });
     ro.observe(map.getContainer());
     return () => ro.disconnect();
-  }, [map, phone]);
+  }, [map, phone, narrow]);
   return null;
 }
 
@@ -164,6 +164,10 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
   const selected = issues.find((i) => i.id === selectedId);
   // 휴대폰: 처음에 남한 전체가 화면에 꽉 차게, 확대·축소는 두 손가락으로 (+/- 버튼 숨김)
   const [phone] = useState(() => window.innerWidth < 768);
+  // 태블릿·좁은 PC(1280px 미만): 지도 칸이 좁아 300px 관제 피드가 지도 절반을 가렸음 → 오른쪽 위 접힌 알약으로 시작하고
+  // 남한을 피드 옆으로 밀지 않음 (2026-12-12)
+  const [narrow] = useState(() => !phone && window.innerWidth < 1280);
+  const hudInset = phone || narrow ? 0 : hudSpace;
   // 휴대폰: 지역을 누르면 목록 서랍이 절반(52dvh)까지 올라오므로, 그 지역으로 확대할 때 그만큼 아래를 비운다
   const [halfSheet] = useState(() => Math.round(window.innerHeight * 0.52) - 40);
   const flyRef = useRef(false);
@@ -174,7 +178,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
   return (
     <MapContainer
       bounds={homeBounds(phone)}
-      boundsOptions={homePadding(phone)}
+      boundsOptions={homePadding(phone, narrow)}
       zoomSnap={0.25}
       minZoom={5}
       // 대한민국 주변에서 너무 멀리 끌려가지 않게
@@ -201,10 +205,10 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
         }}
       />
       <PanToSelected issue={selected} bottomInset={bottomInset} flyRef={flyRef} />
-      <AutoResize phone={phone} />
-      <CenterHome phone={phone} />
+      <AutoResize phone={phone} narrow={narrow} />
+      <CenterHome phone={phone} narrow={narrow} />
       {/* 네온 지역 색칠: 지역별 이슈 단계로 경계를 채움. 누르면 그 지역 고르기 */}
-      {onRegion && <ChoroplethLayer issues={issues} region={region} onRegion={onRegion} rightInset={phone ? 0 : hudSpace} bottomInset={phone ? halfSheet : 60} />}
+      {onRegion && <ChoroplethLayer issues={issues} region={region} onRegion={onRegion} rightInset={hudInset} bottomInset={phone ? halfSheet : 60} />}
       {/* 대표 마커 압축: 화면에서 가까운 이슈는 대표 1개 + "+N" (겹침 0). 긴급(8.5+)은 항상 대표 */}
       {/* 같은 표시를 한 번 더 누르면 선택·묶음 목록이 취소된다 (2026-12-08 사용자 요청) */}
       <SpotLayer
@@ -216,7 +220,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
         onGroup={(s) => setGroup((g) => (s && g?.rep.id === s.rep.id ? null : s))}
       />
       {/* 주요 이슈 TOP 6 이름표 (전국 화면) */}
-      <CalloutLayer issues={issues} selectedId={selectedId} onSelect={toggleSelect} phone={phone} rightInset={phone ? 0 : hudSpace} region={region} fontScale={fontScale} />
+      <CalloutLayer issues={issues} selectedId={selectedId} onSelect={toggleSelect} phone={phone} rightInset={hudInset} region={region} fontScale={fontScale} />
       {group && (
         <GroupPanel
           spot={group}
@@ -231,7 +235,8 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       )}
       {/* 관제 피드: PC 는 오른쪽 위 펼침, 휴대폰은 왼쪽 위 접힌 알약 */}
       <RadarHud
-        compact={phone}
+        compact={phone || narrow}
+        side={phone ? "left" : "right"}
         issues={hudIssues ?? issues}
         selectedId={selectedId}
         onPick={(i) => {

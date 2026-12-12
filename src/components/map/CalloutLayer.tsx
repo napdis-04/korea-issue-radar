@@ -37,9 +37,10 @@ function html(p: Placed, text: string, selected: boolean): string {
   const hot = isHotIssue(p.issue);
   const color = hot ? "#ff4d3d" : markOf(p.issue).color;
   // 지시선: 점(0,0) → 이름표 가까운 쪽 가운데
-  const ex = p.right ? p.dx : p.dx + p.w;
-  const ey = p.dy + p.h / 2;
-  const elbow = p.right ? ex - 10 : ex + 10;
+  // 옆 자리: 상자 가까운 변 가운데로 꺾인 선. 위·아래 자리(휴대폰): 점 바로 위·아래 상자 변으로 곧은 선
+  const ex = p.vertical ? Math.min(Math.max(0, p.dx + 12), p.dx + p.w - 12) : p.right ? p.dx : p.dx + p.w;
+  const ey = p.vertical ? (p.dy > 0 ? p.dy : p.dy + p.h) : p.dy + p.h / 2;
+  const elbow = p.vertical ? ex : p.right ? ex - 10 : ex + 10;
   return `<div class="kir-callout" data-hot="${hot}" data-selected="${selected}" style="--c:${color}">
     <svg class="kir-callout-line" width="1" height="1"><path d="M0 0 L${elbow} ${ey} L${ex} ${ey}"/></svg>
     <span class="kir-callout-pulse"></span><span class="kir-callout-dot"></span>
@@ -111,6 +112,7 @@ export default function CalloutLayer({
       splitX: split,
       width0: (t) => labelWidth(t, fontScale),
       h: Math.round(H * fontScale),
+      loose: phone,
     }).map((p) => ({ p, text: p.text }));
   }, [top, tick, map, phone, rightInset, region, fontScale]);
 

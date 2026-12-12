@@ -43,7 +43,8 @@ const MAX_W = 760;
 const STORAGE_KEY = "kir.sidebarWidth";
 
 function clampWidth(w: number): number {
-  const viewportMax = typeof window === "undefined" ? MAX_W : Math.max(MIN_W, window.innerWidth - 420);
+  // 태블릿(768px 근처)에서 목록이 지도보다 넓었음 → 화면의 42% 까지만 (2026-12-12)
+  const viewportMax = typeof window === "undefined" ? MAX_W : Math.max(MIN_W, Math.min(window.innerWidth - 420, window.innerWidth * 0.42));
   return Math.round(Math.min(Math.max(w, MIN_W), MAX_W, viewportMax));
 }
 
@@ -58,7 +59,8 @@ function useSidebarWidth() {
   useEffect(() => {
     const saved = Number(window.localStorage.getItem(STORAGE_KEY));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장값은 마운트 후에만 읽을 수 있다
-    if (saved) setWidth(clampWidth(saved));
+    // 저장값이 없어도 화면 폭에 맞춰 줄인다 (태블릿에서 기본 420px 이 그대로 쓰였음)
+    setWidth(clampWidth(saved || BASE_W));
   }, []);
 
   const startDrag = useCallback((e: React.PointerEvent) => {
@@ -197,7 +199,7 @@ export default function Sidebar(p: Props) {
       className={`fixed inset-x-0 bottom-0 z-[1000] flex h-(--sheet-h) flex-col overflow-hidden rounded-t-[10px] border border-b-0 border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-6px_rgba(20,30,50,0.28)] [--fs:1] ${
         dragH === null ? "transition-[height] duration-300 ease-out" : ""
       } md:relative md:inset-auto md:z-auto md:h-auto md:w-(--sbw) md:shrink-0 md:rounded-[6px] md:border-b md:pb-0 md:shadow-none md:transition-none md:[--fs:var(--fsd)]`}
-      style={{ "--sbw": `${width}px`, "--fsd": (width / BASE_W).toFixed(3), "--sheet-h": sheetH } as React.CSSProperties}
+      style={{ "--sbw": `${width}px`, "--fsd": Math.max(0.9, width / BASE_W).toFixed(3), "--sheet-h": sheetH } as React.CSSProperties}
       aria-label="이슈 목록"
     >
       {/* 너비 조절 손잡이 (PC) — 끌어서 넓히면 글자도 커진다, 더블클릭하면 원래대로 */}
@@ -256,8 +258,8 @@ export default function Sidebar(p: Props) {
         )}
         <div className={`mt-2.5 space-y-1 rounded-[4px] bg-panel-2 ${p.selected ? "max-md:hidden" : ""} px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft`}>
           {p.view === "map" && (
-            <div className="flex items-center justify-between">
-              <span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate">
                 지도 영역 내 <b className="tabular-nums">{p.counts.inArea}</b>
                 <span className="text-mute">/{p.counts.located}</span>건
               </span>
@@ -266,15 +268,16 @@ export default function Sidebar(p: Props) {
               </Check>
             </div>
           )}
-          <div className="flex items-center justify-between">
-            <span className="text-mute">산불 예방 캠페인 같은 홍보 문자</span>
+          {/* 좁은 목록 칸(태블릿)에서 설명 글자가 두 줄로 쪼개졌음 → 설명은 한 줄로 줄이고(…), 체크 칸은 줄바꿈 안 함 (2026-12-12) */}
+          <div className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-mute">산불 예방 캠페인 같은 홍보 문자</span>
             <Check checked={p.showPreventive} onChange={p.onShowPreventive}>
               예방·홍보 문자 보기 <span className="text-mute tabular-nums">({p.counts.preventive})</span>
             </Check>
           </div>
           {p.counts.ended !== null && (
-            <div className="flex items-center justify-between">
-              <span className="text-mute">해제된 특보·끝난 사고</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate text-mute">해제된 특보·끝난 사고</span>
               <Check checked={p.showEnded} onChange={p.onShowEnded}>
                 끝난 상황만 보기 <span className="text-mute tabular-nums">({p.counts.ended})</span>
               </Check>
@@ -307,7 +310,7 @@ export default function Sidebar(p: Props) {
 
 function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
   return (
-    <label className="flex cursor-pointer items-center gap-1.5">
+    <label className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-3.5 w-3.5 accent-navy" />
       {children}
     </label>
