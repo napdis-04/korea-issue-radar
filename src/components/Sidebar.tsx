@@ -5,7 +5,7 @@ import { markOf } from "@/lib/categories";
 import { isHot, issueTime } from "@/lib/format";
 import { BOUNDARY_CREDIT, SOURCES } from "@/lib/sources";
 import type { DailyBriefing, Issue } from "@/lib/types";
-import { IssueIcon, LevelBadge, ScoreBadge } from "./CategoryIcon";
+import { IssueIcon, LevelBadge, ScoreBadge, ScoreBox } from "./CategoryIcon";
 import type { SheetState, SortMode, ViewMode } from "./RadarApp";
 import { openScoreGuide } from "./ScoreGuide";
 import type { SelectedRegion } from "@/lib/regionSelect";
@@ -334,19 +334,28 @@ function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolea
       data-issue={i.id}
       onClick={onClick}
       // 둥근 카드 + 왼쪽 색 띠(AI 티) 대신 가는 줄로 나뉜 기록표 한 줄 (2026-12-03). 고르면 옅은 바탕 + 제목 강조
-      className={`group relative block w-full px-4 py-3 text-left transition-colors ${
+      // 2026-12-12 사용자 요청 "다 같은 색이라 구분이 안 가": 왼쪽에 분류색 아이콘 칸(각진 네모) + 점수 상자를 점수 구간 색으로.
+      // 왼쪽 색 띠·알약 모양은 여전히 쓰지 않음
+      className={`group relative flex w-full gap-3 py-3 pl-3.5 pr-4 text-left transition-colors ${
         active ? "bg-focus/[0.07]" : "hover:bg-panel-2/70"
       } ${i.preventive || i.test ? "opacity-75" : ""}`}
     >
+      <span
+        className="mt-0.5 flex h-[calc(30px*var(--fs,1))] w-[calc(30px*var(--fs,1))] shrink-0 items-center justify-center rounded-[3px]"
+        style={{ background: `color-mix(in srgb, ${meta.color} 14%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${meta.color} 30%, transparent)` }}
+        aria-hidden
+      >
+        <IssueIcon issue={i} size={16} />
+      </span>
+      <span className="block min-w-0 flex-1">
       <div className="flex items-center gap-2 text-[length:calc(12.5px*var(--fs,1))]">
         <span className="shrink-0 font-semibold tabular-nums text-ink-2">{issueTime(i)}</span>
-        <span className="flex min-w-0 items-center gap-1 truncate whitespace-nowrap font-semibold" style={{ color: meta.color }}>
-          <IssueIcon issue={i} size={12} />
+        <span className="min-w-0 truncate whitespace-nowrap font-semibold" style={{ color: meta.color }}>
           {meta.label}
         </span>
-        <span className="ml-auto flex shrink-0 items-center gap-1">
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
           <LevelBadge issue={i} />
-          <ScoreBadge score={i.score} hot={isHot(i)} />
+          <ScoreBox score={i.score} />
         </span>
       </div>
       <div className={`mt-1 line-clamp-2 text-[length:calc(15px*var(--fs,1))] font-semibold leading-snug ${active ? "text-focus" : "text-ink"}`}>{i.title}</div>
@@ -363,6 +372,7 @@ function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolea
           {i.messages.length > 1 ? ` ${i.messages.length}건` : ""}
         </span>
       </div>
+      </span>
     </button>
   );
 }

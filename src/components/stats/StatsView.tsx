@@ -2,8 +2,10 @@
 
 // 재난 통계 분석 (2026-12-03, 마인드맵 대신). 지도·타임라인과 같은 이슈(예방·홍보·시험 문자 제외)를 기간별로 센다.
 // 그래프는 라이브러리 없이 div/SVG — 막대마다 실제 숫자를 붙이고, 마우스를 올리면 자세한 값(title).
+// 들어올 때 막대는 0에서 자라고 도넛은 12시 방향부터 시계 방향으로 채워짐 (2026-12-12 사용자 요청, globals.css .kir-grow-*).
+// 자료를 새로 받을 때마다(기간 바꿈) 다시 재생. 막대 사이 시간차는 짧게, 움직임 줄이기 설정이면 안 움직임.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
 import { HOT_THRESHOLD, type Category, type Provider } from "@/lib/types";
 import type { StatsData, StatsRow } from "@/lib/stats";
@@ -75,6 +77,8 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
   const [days, setDays] = useState<number>(7);
   const [data, setData] = useState<StatsData | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "fail">("loading");
+  // 새 자료를 받을 때마다 +1 → 그래프 묶음을 새로 그려 자라는 애니메이션을 다시 재생
+  const [loadId, setLoadId] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -85,6 +89,7 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
       .then((d) => {
         if (!alive) return;
         setData(d);
+        setLoadId((n) => n + 1);
         setState("ok");
       })
       .catch(() => alive && setState("fail"));
@@ -135,7 +140,7 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
         ) : !data ? (
           <Panel className="py-16 text-center text-[14px] text-mute">통계를 계산하는 중…</Panel>
         ) : (
-          <div className={`grid gap-3 transition-opacity lg:grid-cols-12 ${state === "loading" ? "opacity-50" : ""}`}>
+          <div key={loadId} className={`grid gap-3 transition-opacity lg:grid-cols-12 ${state === "loading" ? "opacity-50" : ""}`}>
             <div className="flex flex-col gap-3 lg:col-span-7">
               <Overview rows={counted} days={data.dates.length} lightAir={lightAir} minorTraffic={minorTraffic} />
               <div className="grid gap-3 sm:grid-cols-2">
@@ -159,6 +164,9 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
     </div>
   );
 }
+
+/** 애니메이션 시작을 늦출 시간 (globals.css 의 --d) */
+const delay = (ms: number) => ({ "--d": `${Math.round(ms)}ms` }) as React.CSSProperties;
 
 function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <section className={`rounded-[4px] border border-line bg-panel ${className}`}>{children}</section>;
@@ -196,12 +204,12 @@ function Overview({ rows, days, lightAir, minorTraffic }: { rows: StatsRow[]; da
       <div className="min-w-0">
         <Title>분류별 이슈</Title>
         <div className="flex flex-col gap-1.5">
-          {cats.map(([c, n]) => (
+          {cats.map(([c, n], i) => (
             <div key={c} className="grid grid-cols-[4.8rem_1fr] items-center gap-2 text-[13px]" title={`${CATEGORIES[c].label} ${fmt(n)}건 (${total ? Math.round((n / total) * 100) : 0}%)`}>
               <span className="truncate font-medium text-ink-2">{CATEGORIES[c].short}</span>
               <div className="flex items-center gap-2">
-                <div className="h-[18px] rounded-[2px]" style={{ width: `${(n / catMax) * 100}%`, minWidth: n ? 3 : 0, background: CATEGORIES[c].color }} />
-                <span className="shrink-0 font-semibold tabular-nums text-ink">{fmt(n)}</span>
+                <div className="kir-grow-x h-[18px] rounded-[2px]" style={{ width: `${(n / catMax) * 100}%`, minWidth: n ? 3 : 0, background: CATEGORIES[c].color, ...delay(i * 60) }} />
+                <span className="kir-fade-in shrink-0 font-semibold tabular-nums text-ink" style={delay(i * 60 + 450)}>{fmt(n)}</span>
               </div>
             </div>
           ))}
@@ -250,9 +258,28 @@ function Donut({ parts, total }: { parts: { n: number; color: string; label: str
   const C = 2 * Math.PI * R;
   // 조각마다 시작 위치(누적 길이)를 미리 계산 — 조각 사이 1px 틈
   const starts = parts.map((_, i) => parts.slice(0, i).reduce((s, q) => s + (q.n / Math.max(1, total)) * C, 0));
+  // 조각 전체를 가리는 고리(mask)를 12시부터 시계 방향으로 걷어 내며 채움
+  const maskId = `kir-donut-${useId().replace(/[^\w-]/g, "")}`;
   return (
     <svg width="104" height="104" viewBox="0 0 104 104" className="shrink-0" role="img" aria-label="기관별 비율">
+      <defs>
+        <mask id={maskId}>
+          <circle
+            cx="52"
+            cy="52"
+            r={R}
+            fill="none"
+            stroke="#fff"
+            strokeWidth="18"
+            strokeDasharray={C}
+            transform="rotate(-90 52 52)"
+            className="kir-donut-sweep"
+            style={{ "--len": C } as React.CSSProperties}
+          />
+        </mask>
+      </defs>
       <circle cx="52" cy="52" r={R} fill="none" stroke="var(--color-line-soft)" strokeWidth="16" />
+      <g mask={`url(#${maskId})`}>
       {parts.map((p, i) => {
         const len = (p.n / Math.max(1, total)) * C;
         return (
@@ -272,6 +299,7 @@ function Donut({ parts, total }: { parts: { n: number; color: string; label: str
           </circle>
         );
       })}
+      </g>
       <text x="52" y="50" textAnchor="middle" className="fill-ink text-[15px] font-bold">{fmt(total)}</text>
       <text x="52" y="65" textAnchor="middle" className="fill-mute text-[10.5px]">건</text>
     </svg>
@@ -312,8 +340,8 @@ function Ranking({ title, note, items, color, footnote }: { title: string; note:
                   <span className={`shrink-0 tabular-nums text-ink ${hi ? "text-[14px] font-extrabold" : "font-semibold"}`}>{fmt(n)}</span>
                 </div>
                 <div
-                  className={`ml-7 mt-1 rounded-[1px] ${hi ? "h-[7px]" : "h-[5px]"}`}
-                  style={{ width: `calc((100% - 1.75rem) * ${n / max})`, minWidth: 3, background: color, opacity: hi ? 1 : 0.55 }}
+                  className={`kir-grow-x ml-7 mt-1 rounded-[1px] ${hi ? "h-[7px]" : "h-[5px]"}`}
+                  style={{ width: `calc((100% - 1.75rem) * ${n / max})`, minWidth: 3, background: color, opacity: hi ? 1 : 0.55, ...delay(i * 45) }}
                 />
               </li>
             );
@@ -341,13 +369,15 @@ function Columns({
 }) {
   const max = Math.max(1, ...cols.map((c) => c.total));
   const dense = cols.length > 16;
+  // 막대 사이 시간차: 막대가 많아도 전체가 0.65초 안에 다 출발하게
+  const step = Math.min(60, 650 / Math.max(1, cols.length));
   return (
     <div className="flex items-end gap-[3px]" style={{ height: height + 34 }}>
       {cols.map((c, i) => (
         <div key={c.key} className="relative flex min-w-0 flex-1 flex-col items-center justify-end" title={c.tip}>
           {markers[c.key] && <span className="text-[10px] font-bold leading-none text-warn-ink" aria-hidden>▼</span>}
-          {(!dense || c.total === max) && c.total > 0 && <span className="relative mb-0.5 text-[11px] font-semibold tabular-nums text-ink-2">{c.total}</span>}
-          <div className="relative flex w-full flex-col-reverse overflow-hidden rounded-t-[2px]" style={{ height: (c.total / max) * height, minHeight: c.total ? 2 : 0 }}>
+          {(!dense || c.total === max) && c.total > 0 && <span className="kir-fade-in relative mb-0.5 text-[11px] font-semibold tabular-nums text-ink-2" style={delay(i * step + 500)}>{c.total}</span>}
+          <div className="kir-grow-y relative flex w-full flex-col-reverse overflow-hidden rounded-t-[2px]" style={{ height: (c.total / max) * height, minHeight: c.total ? 2 : 0, ...delay(i * step) }}>
             {c.parts ? c.parts.map((p) => <div key={p.name} style={{ height: `${(p.n / c.total) * 100}%`, background: p.color }} />) : <div className="h-full" style={{ background: c.color }} />}
           </div>
           <span className={`mt-1 h-[14px] text-[11px] tabular-nums text-mute ${i % labelEvery === 0 ? "" : "invisible"}`}>{c.label}</span>

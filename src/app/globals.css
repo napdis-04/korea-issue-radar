@@ -19,6 +19,8 @@
   --color-ok-ink: #256d45;
   --color-map-bg: #d6eaf1;
   --color-scroll: #c5cedb;
+  /* 넓은 PC(1840px+, 그보다 좁으면 다 안 들어감): 상단 바를 한 줄로. min-[1760px] 로 쓰면 md: 보다 앞에 놓여 져서 안 먹었음 (2026-12-12) */
+  --breakpoint-3xl: 115rem;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
 }
 
@@ -382,6 +384,29 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
   .landing-sweep {
     animation: none;
   }
+}
+
+/* 재난 통계(stats/StatsView.tsx): 들어올 때 막대가 0에서 자라고, 도넛은 12시부터 시계 방향으로 채워짐 (2026-12-12 사용자 요청).
+   transform(scale)만 움직여 가볍게. 시작 시각은 막대마다 --d 로 조금씩 늦춤. 필터를 바꿔 길이가 바뀔 때는 부드럽게 이어짐 */
+.kir-grow-x,
+.kir-grow-y,
+.kir-donut-sweep,
+.kir-fade-in {
+  animation-duration: 1000ms;
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+  animation-delay: var(--d, 0ms);
+}
+.kir-grow-x { transform-origin: left center; animation-name: kir-grow-x; transition: width 450ms var(--ease-out); }
+.kir-grow-y { transform-origin: center bottom; animation-name: kir-grow-y; transition: height 450ms var(--ease-out); }
+.kir-donut-sweep { animation-name: kir-donut-sweep; animation-duration: 1300ms; }
+.kir-fade-in { animation-name: kir-fade-in; animation-duration: 400ms; animation-timing-function: ease; }
+@keyframes kir-grow-x { from { transform: scaleX(0); } }
+@keyframes kir-grow-y { from { transform: scaleY(0); } }
+@keyframes kir-donut-sweep { from { stroke-dashoffset: var(--len); } }
+@keyframes kir-fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .kir-grow-x, .kir-grow-y, .kir-donut-sweep { animation: none; transition: none; }
 }
 
 /* 지도 위 긴급 속보 띠 (map/HotTicker.tsx) — 글 한 벌이 띠를 가로질러 지나가기를 반복 */
