@@ -28,6 +28,11 @@ interface Props {
   refreshError: boolean;
   /** 휴대폰: 날짜를 짧게 (12/2) */
   compact?: boolean;
+  /** 하루 재생 중인가 / 켜기·끄기 */
+  replaying?: boolean;
+  onReplay?: () => void;
+  /** 리포트 카드 열기 */
+  onReport?: () => void;
 }
 
 /** "2026-12-02" → "12/2 (수)" */
@@ -164,7 +169,7 @@ export default function TopBar(p: Props) {
       </div>
 
       {/* 카테고리 필터 — 알약 모양 대신 하나로 이어진 계기판식 필터 줄 (2026-12-03 사용자 요청: 둥근 알약은 'AI 티') */}
-      {/* PC(1840px 미만)도 한 줄에 다 안 들어가 오른쪽 버튼만 둘째 줄로 떨어져 어수선했음 → 분류 줄을 둘째 줄에 따로 (2026-12-12) */}
+      {/* PC(1920px 미만)도 한 줄에 다 안 들어가 오른쪽 버튼만 둘째 줄로 떨어져 어수선했음 → 분류 줄을 둘째 줄에 따로 (2026-12-12) */}
       {/* 휴대폰은 오른쪽이 잘려 교통·안보군사가 안 보이는데 밀면 나온다는 표시가 없었음 → 끝까지 밀기 전엔 오른쪽을 흐리게 (2026-12-08) */}
       <div className="relative order-last -mx-3 w-[calc(100%+1.5rem)] md:-mx-1 md:w-full 3xl:order-none 3xl:mx-0 3xl:w-auto">
       <div
@@ -238,7 +243,7 @@ export default function TopBar(p: Props) {
         </button>
 
         {/* 날짜 아카이브 (통계 화면은 자기 기간 버튼을 쓰므로 숨김) */}
-        <div className={`order-2 ml-auto shrink-0 items-center rounded-[4px] border border-line bg-panel md:order-none md:ml-0 ${p.view === "stats" ? "hidden" : "flex"}`}>
+        <div className={`order-2 ml-auto shrink-0 items-center overflow-hidden rounded-[4px] border border-line bg-panel md:order-none md:ml-0 ${p.view === "stats" ? "hidden" : "flex"}`}>
           <button disabled={!older} onClick={() => older && p.onDate(older)} className="px-2 py-1.5 text-ink-2 disabled:opacity-30" aria-label="이전 날짜">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m15 5-7 7 7 7" /></svg>
           </button>
@@ -256,7 +261,34 @@ export default function TopBar(p: Props) {
           <button disabled={!newer} onClick={() => newer && p.onDate(newer)} className="px-2 py-1.5 text-ink-2 disabled:opacity-30" aria-label="다음 날짜">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m9 5 7 7-7 7" /></svg>
           </button>
+          {/* 하루 재생: 고른 날짜를 0시부터 지도에서 재생 (2026-12-12) */}
+          {/* 휴대폰은 머리줄이 한 줄 더 늘어서 지도 설정 메뉴로 (MapView) */}
+          {p.onReplay && (
+            <button
+              onClick={p.onReplay}
+              aria-pressed={!!p.replaying}
+              title="하루 재생: 이 날짜를 0시부터 지도에서 재생"
+              aria-label="하루 재생"
+              className={`hidden items-center gap-1 self-stretch border-l border-line px-2.5 text-[13px] md:flex font-semibold transition ${p.replaying ? "bg-navy text-white" : "text-ink-2 hover:bg-panel-2"}`}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 4.5v15l12.5-7.5z" /></svg>
+              {/* 머리줄이 한 줄을 넘지 않게 글자는 아주 넓은 화면에서만 (나머지는 그림 + 마우스 올리면 설명) */}
+              <span className="hidden min-[2000px]:inline">하루 재생</span>
+            </button>
+          )}
         </div>
+        {/* 오늘의 재난 리포트 카드 (2026-12-12) */}
+        {p.onReport && p.view === "map" && (
+          <button
+            onClick={p.onReport}
+            title="리포트 카드: 이 날짜 상황을 그림 한 장으로 (저장·공유)"
+            aria-label="리포트 카드"
+            className="order-3 hidden items-center gap-1.5 self-stretch whitespace-nowrap md:flex rounded-[4px] border border-line bg-panel px-2.5 py-1.5 text-[13.5px] font-semibold text-ink-2 transition hover:bg-panel-2 md:order-none md:text-[14.5px]"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v14H4Z M4 15l4.5-4 3.5 3 3-2.5L20 15" /></svg>
+            <span className="hidden min-[2000px]:inline">리포트</span>
+          </button>
+        )}
         {p.loadingDate ? (
           <span className="order-8 text-[13.5px] text-mute md:order-none">불러오는 중…</span>
         ) : (

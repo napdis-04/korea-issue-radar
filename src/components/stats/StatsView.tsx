@@ -9,6 +9,8 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
 import { HOT_THRESHOLD, type Category, type Provider } from "@/lib/types";
 import type { StatsData, StatsRow } from "@/lib/stats";
+import { isLightAir, isMinorTraffic } from "@/lib/statsFilters";
+import { ratioText, type AnomalyResult } from "@/lib/anomaly";
 
 const RANGES = [
   { days: 1, label: "오늘" },
@@ -56,13 +58,6 @@ const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 const wd = (d: string) => WD[new Date(`${d}T12:00:00Z`).getUTCDay()];
 const fmt = (n: number) => n.toLocaleString("ko-KR");
 
-/** 대기질 '나쁨'(가벼운 단계) — 통계 숫자에서는 빼고 '매우나쁨'만 센다 */
-const isLightAir = (r: StatsRow) => r.p === "airkorea_air" && r.k === "대기질 나쁨";
-/**
- * 교통은 실제 사고만 센다 (2026-12-08 사용자 요청: 교통이 너무 많음) — 고속도로 노면 날씨 안내(강우·안개·노면습기…, 기상과 겹침)와
- * 차 고장·장애물(가벼운 돌발)은 뺀다. "교통사고(고장차)"처럼 사고인 것은 센다. 지도는 그대로
- */
-const isMinorTraffic = (r: StatsRow) => r.c === "traffic" && !/사고/.test(r.k) && /강우|안개|노면|강설|결빙|적설|강풍|고장|장애물|낙하물|포트홀/.test(r.k);
 
 function countBy<K extends string>(rows: StatsRow[], key: (r: StatsRow) => K | null): [K, number][] {
   const m = new Map<K, number>();
@@ -141,6 +136,7 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
           <Panel className="py-16 text-center text-[14px] text-mute">통계를 계산하는 중…</Panel>
         ) : (
           <div key={loadId} className={`grid gap-3 transition-opacity lg:grid-cols-12 ${state === "loading" ? "opacity-50" : ""}`}>
+            <Anomaly activeCats={activeCats} />
             <div className="flex flex-col gap-3 lg:col-span-7">
               <Overview rows={counted} days={data.dates.length} lightAir={lightAir} minorTraffic={minorTraffic} />
               <div className="grid gap-3 sm:grid-cols-2">
@@ -442,6 +438,111 @@ function Scores({ rows }: { rows: StatsRow[] }) {
     <Panel className="p-4">
       <Title note="규칙 기반 점수 (점수 기준 참고)">위험 점수 분포</Title>
       <Columns cols={cols} height={80} />
+    </Panel>
+  );
+}
+
+/**
+ * 평소 대비 (2026-12-12 사용자 요청 "추가 아이디어 1번"): 오늘 시·도 × 분류별 이슈 수를 지난 30일 같은 시각까지 평균과 비교.
+ * 기간 버튼과 상관없이 항상 오늘 기준 (계산은 서버 /api/anomaly, lib/anomaly.ts).
+ */
+function Anomaly({ activeCats }: { activeCats: Set<Category> }) {
+  const [a, setA] = useState<AnomalyResult | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/anomaly", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<AnomalyResult>) : null))
+      .then((d) => alive && d && setA(d))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!a || a.windowDays < 7) return null;
+  const spikes = a.spikes.filter((x) => activeCats.has(x.c));
+  const national = a.national.filter((x) => activeCats.has(x.c) && (x.today > 0 || x.avg >= 0.5));
+  const diff = a.total.avg > 0 ? Math.round(((a.total.today - a.total.avg) / a.total.avg) * 100) : null;
+  // 2026-12-12 사용자 요청: 평소와 비슷하면 맨 아래에, 늘어난 지역이 있을 때만 맨 위에 눈에 띄게
+  const alert = spikes.length > 0;
+  return (
+    <Panel className={`p-4 lg:col-span-12 ${alert ? "border-[#fbbf24]! ring-1 ring-[#fbbf24]/50" : "order-last"}`}>
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <h3 className="text-[14.5px] font-bold text-ink">
+          {alert ? (
+            <>
+              <span className="mr-1.5 rounded-[3px] bg-[#fbbf24] px-1.5 py-0.5 text-[12px] text-[#1a1203]">주의</span>
+              오늘 평소보다 늘어난 곳이 있어요
+            </>
+          ) : (
+            "오늘, 평소와 비교하면"
+          )}
+        </h3>
+        <span className="text-[12px] text-mute">
+          {a.untilHour !== null ? `오늘 ${a.untilHour}시대까지를 지난 ${a.windowDays}일의 같은 시각까지 평균과 비교` : `이날 하루를 그 전 ${a.windowDays}일 평균과 비교`} · 위쪽 분류 필터 적용
+        </span>
+      </div>
+      <div className="grid gap-4 md:grid-cols-[minmax(180px,auto)_1fr]">
+        <div className="flex flex-col gap-3 md:border-r md:border-line-soft md:pr-5">
+          <div>
+            <div className="text-[12.5px] font-medium text-mute">오늘 전체</div>
+            <div className="text-[28px] font-bold leading-tight tabular-nums tracking-tight text-ink">
+              {fmt(a.total.today)}
+              <span className="ml-0.5 text-[14px] font-semibold text-mute">건</span>
+            </div>
+            <div className="text-[13px] tabular-nums text-mute">
+              평소 {a.total.avg.toFixed(1)}건
+              {diff !== null && (
+                <b className={`ml-1.5 ${diff >= 20 ? "text-warn-ink" : diff <= -20 ? "text-ok-ink" : "text-ink-2"}`}>
+                  {diff > 0 ? "▲" : diff < 0 ? "▼" : ""}
+                  {Math.abs(diff)}%
+                </b>
+              )}
+            </div>
+          </div>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-[12.5px] md:grid-cols-1">
+            {national.map((x) => {
+              const up = x.today - x.avg;
+              return (
+                <li key={x.c} className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 shrink-0 rounded-[1px]" style={{ background: CATEGORIES[x.c].color }} />
+                  <span className="text-ink-2">{CATEGORIES[x.c].short}</span>
+                  <span className="ml-auto tabular-nums text-ink">{x.today}</span>
+                  <span className="w-[4.2rem] text-right tabular-nums text-mute">
+                    {up >= 1 ? <b className="text-warn-ink">▲{up.toFixed(0)}</b> : up <= -1 ? <span>▼{(-up).toFixed(0)}</span> : "평소"}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="min-w-0">
+          <div className="mb-1.5 text-[13px] font-bold text-ink-2">평소보다 많은 곳</div>
+          {spikes.length === 0 ? (
+            <p className="py-6 text-center text-[13.5px] text-mute">크게 늘어난 지역이 없어요. 오늘은 평소와 비슷해요.</p>
+          ) : (
+            <ol className="divide-y divide-line-soft">
+              {spikes.map((x, k) => (
+                <li key={`${x.s}-${x.c}`} className="kir-fade-in flex items-center gap-3 py-2" style={delay(k * 60)}>
+                  <span className="w-4 shrink-0 text-[12px] font-bold tabular-nums text-mute">{k + 1}</span>
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ background: CATEGORIES[x.c].color }} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-semibold text-ink">
+                      {x.s} · {CATEGORIES[x.c].short}
+                    </span>
+                    {x.kind && <span className="block truncate text-[12px] text-mute">주로 {x.kind}</span>}
+                  </span>
+                  <span className="shrink-0 text-right text-[12.5px] tabular-nums text-mute">
+                    오늘 <b className="text-ink">{x.today}</b> · 평소 {x.avg.toFixed(1)}
+                  </span>
+                  <span className="w-[5.6rem] shrink-0 rounded-[3px] bg-warn-ink/12 px-1.5 py-1 text-center text-[12.5px] font-bold tabular-nums text-warn-ink">
+                    {x.avg < 0.3 ? "평소 거의 없음" : `▲ ${ratioText(x)}`}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
     </Panel>
   );
 }

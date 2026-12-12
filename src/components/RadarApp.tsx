@@ -7,9 +7,13 @@ import { inBounds, isHot } from "@/lib/format";
 import { issueInRegion, type SelectedRegion } from "@/lib/regionSelect";
 import { useIsMobile } from "@/lib/useIsMobile";
 import type { Category, DailyBriefing, MapBounds } from "@/lib/types";
+import type { AnomalyResult } from "@/lib/anomaly";
 import TopBar from "./TopBar";
 import Sidebar from "./Sidebar";
 import HotTicker from "./map/HotTicker";
+import ReplayBar from "./map/ReplayBar";
+import ReportDialog from "./ReportDialog";
+import { liveAt } from "@/lib/replay";
 
 // 지도 코드(Leaflet)는 화면이 다 준비될 때까지 기다리지 않고 이 파일이 읽히자마자 받기 시작 → 지도가 더 빨리 뜸
 const loadMap = () => import("./map/MapView");
@@ -164,6 +168,20 @@ export default function RadarApp({
     return () => clearInterval(timer);
   }, [load]);
 
+  // 평소 대비 (관제 피드 한 줄). 날짜를 바꾸면 그날 기준으로 다시, 오늘이면 새로고침 때마다 (서버가 1분 저장)
+  const [anomaly, setAnomaly] = useState<AnomalyResult | null>(null);
+  const isLatest = briefing.date === dates[0];
+  useEffect(() => {
+    let alive = true;
+    fetch(isLatest ? "/api/anomaly" : `/api/anomaly?date=${briefing.date}`)
+      .then((r) => (r.ok ? (r.json() as Promise<AnomalyResult>) : null))
+      .then((d) => alive && setAnomaly(d && d.windowDays >= 7 ? d : null))
+      .catch(() => alive && setAnomaly(null));
+    return () => {
+      alive = false;
+    };
+  }, [briefing.date, briefing.generatedAt, isLatest]);
+
   const toggleCat = useCallback((c: Category) => {
     setActiveCats((prev) => {
       const next = new Set(prev);
@@ -194,6 +212,43 @@ export default function RadarApp({
     [mobile],
   );
 
+  // ── 하루 재생 (2026-12-12): 그날 0시부터 이슈가 생기고 끝나는 모습을 지도에서 재생. 1배 = 1초에 30분
+  const [replay, setReplay] = useState<{ t: number; playing: boolean; speed: number } | null>(null);
+  const replayEnd = isLatest ? kstMinuteNow() : 1440;
+  const tRef = useRef(0);
+  const startReplay = useCallback(() => {
+    tRef.current = 0;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setReplay({ t: 0, playing: !still, speed: 1 });
+    setSelectedId(null);
+    setRegion(null);
+  }, []);
+  const playing = !!replay?.playing;
+  const speed = replay?.speed ?? 1;
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      tRef.current = Math.min(replayEnd, tRef.current + ((now - last) / 1000) * 30 * speed);
+      last = now;
+      const done = tRef.current >= replayEnd;
+      // 화면은 5분 단위로만 바꾼다 (지도 다시 그리기를 줄임)
+      const step = done ? replayEnd : Math.floor(tRef.current / 5) * 5;
+      setReplay((r) => (r ? (r.t === step && !done ? r : { ...r, t: step, playing: !done }) : r));
+      if (!done) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, speed, replayEnd]);
+  // 날짜를 바꾸거나 통계로 가면 재생 끝
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReplay(null);
+  }, [briefing.date, view]);
+  const replayAt = replay ? replay.t : null;
+  const [reportOpen, setReportOpen] = useState(false);
+
   const hideEnded = briefing.date === dates[0];
   // 필터(예방문자·핫이슈·카테고리)가 적용된 이슈 — 지도 핀은 지역을 골라도 전국을 그대로 보여 준다
   const baseIssues = useMemo(
@@ -202,15 +257,58 @@ export default function RadarApp({
   );
   // 오늘: 기본은 진행 중만, '끝난 상황만 보기'를 켜면 끝난 것만 (2026-12-10 사용자 요청). 지난 날짜는 모두.
   const endedOnly = hideEnded && showEnded;
+  // 재생 중에는 그 시각에 진행 중이던 이슈만 (끝남 필터 대신 끝난 시각으로)
   const mapIssues = useMemo(
-    () => (hideEnded ? baseIssues.filter((i) => i.resolved === endedOnly) : baseIssues),
-    [baseIssues, hideEnded, endedOnly],
+    () =>
+      replayAt !== null
+        ? baseIssues.filter((i) => liveAt(i, replayAt))
+        : hideEnded
+          ? baseIssues.filter((i) => i.resolved === endedOnly)
+          : baseIssues,
+    [baseIssues, hideEnded, endedOnly, replayAt],
   );
+  // ── 재난 연쇄 (2026-12-12 사용자 요청 "연쇄를 누르면 타임라인에 연쇄가 되는 것들만"):
+  // 지도에 그릴 수 있는 연결(양쪽 다 지금 지도에 있고 위치가 있음)만. 켜면 목록도 그 이슈들만, 원인 → 영향 순서로 붙여서
+  const [chainsOnly, setChainsOnly] = useState(false);
+  const chains = useMemo(() => {
+    const byId = new Map(mapIssues.filter((i) => i.location).map((i) => [i.id, i]));
+    const seen = new Set<string>();
+    const rels = (briefing.relations ?? []).filter((r) => {
+      const k = `${r.from}>${r.to}`;
+      if (seen.has(k) || !byId.has(r.from) || !byId.has(r.to)) return false;
+      seen.add(k);
+      return true;
+    });
+    // 이슈마다 "원인 · 대설특보 → 고속도로 사고" 같은 설명 (목록 카드에 한 줄)
+    const notes = new Map<string, string[]>();
+    for (const r of rels) {
+      notes.set(r.from, [...(notes.get(r.from) ?? []), `원인 · ${r.label}`]);
+      notes.set(r.to, [...(notes.get(r.to) ?? []), `영향 · ${r.label}`]);
+    }
+    // 목록 순서: 최근 원인부터, 원인 바로 뒤에 그 영향
+    const order: string[] = [];
+    rels
+      .slice()
+      .sort((a, b) => byId.get(b.from)!.publishedAt.localeCompare(byId.get(a.from)!.publishedAt))
+      .forEach((r) => [r.from, r.to].forEach((id) => !order.includes(id) && order.push(id)));
+    return { count: rels.length, order, notes };
+  }, [mapIssues, briefing.relations]);
+  // 날짜를 바꾸면 끔 (그날 연쇄가 없을 수 있음)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setChainsOnly(false);
+  }, [briefing.date]);
+
   // 지역까지 적용 — 목록
   const visibleIssues = useMemo(() => (region ? mapIssues.filter((i) => issueInRegion(i, region)) : mapIssues), [mapIssues, region]);
 
   // 피드: 지도 뷰에서는 현재 지도 영역 내 이슈(+위치 없는 이슈)만
   const feedIssues = useMemo(() => {
+    // 연쇄만 보기: 지도 영역·지역과 상관없이 그날 연쇄 이슈 전부 (연결된 짝이 화면 밖이어도 같이 보이게)
+    if (chainsOnly && view === "map") {
+      const byId = new Map(mapIssues.map((i) => [i.id, i]));
+      return chains.order.map((id) => byId.get(id)!).filter(Boolean);
+    }
     const list =
       view === "map"
         ? visibleIssues.filter((i) => (i.location ? inBounds(i, bounds) : includeNational))
@@ -218,7 +316,7 @@ export default function RadarApp({
     return list.sort((a, b) =>
       sort === "score" ? b.score - a.score || b.publishedAt.localeCompare(a.publishedAt) : b.publishedAt.localeCompare(a.publishedAt),
     );
-  }, [visibleIssues, view, bounds, includeNational, sort]);
+  }, [visibleIssues, view, bounds, includeNational, sort, chainsOnly, chains, mapIssues]);
 
   const selected = useMemo(() => briefing.issues.find((i) => i.id === selectedId) ?? null, [briefing.issues, selectedId]);
 
@@ -261,17 +359,29 @@ export default function RadarApp({
         lastCollected={briefing.lastCollected}
         refreshError={refreshError}
         compact={mobile}
+        replaying={replay !== null}
+        onReplay={() => (replay ? setReplay(null) : startReplay())}
+        onReport={() => setReportOpen(true)}
       />
+      {reportOpen && <ReportDialog date={briefing.date} isToday={isLatest} onClose={() => setReportOpen(false)} />}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row md:gap-3 md:p-3 md:pt-0">
         {/* 휴대폰: 지도가 화면을 가득 채우고, 목록은 아래 서랍(Sidebar)으로 */}
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-t border-line bg-panel-2 md:rounded-[4px] md:border">
           {/* 실을 이슈가 없으면 띠를 아예 숨김 (2026-12-03 사용자 요청) */}
-          {view === "map" && hotNews.length > 0 && <HotTicker issues={hotNews} today={briefing.date === dates[0]} onSelect={select} />}
+          {view === "map" && replayAt === null && hotNews.length > 0 && <HotTicker issues={hotNews} today={briefing.date === dates[0]} onSelect={select} />}
           <div className="relative min-h-0 flex-1">
           {view === "map" ? (
             <MapView
               issues={mapIssues}
-              hudIssues={baseIssues}
+              hudIssues={replayAt !== null ? mapIssues : baseIssues}
+              relations={briefing.relations}
+              showChains={chainsOnly}
+              chainCount={chains.count}
+              onToggleChains={() => setChainsOnly((v) => !v)}
+              anomaly={replayAt !== null ? null : anomaly}
+              replayAt={replayAt}
+              onReplay={() => (replay ? setReplay(null) : startReplay())}
+              onReport={() => setReportOpen(true)}
               selectedId={selectedId}
               onSelect={select}
               onBounds={setBounds}
@@ -283,6 +393,26 @@ export default function RadarApp({
             <StatsView activeCats={activeCats} hotOnly={hotOnly} />
           )}
           {freshState !== "idle" && <FreshToast state={freshState} added={freshAdded} />}
+          {view === "map" && replay && (
+            <ReplayBar
+              t={replay.t}
+              end={replayEnd}
+              playing={replay.playing}
+              speed={replay.speed}
+              count={mapIssues.length}
+              onPlay={(v) => {
+                // 끝에서 다시 누르면 처음부터
+                if (v && tRef.current >= replayEnd) tRef.current = 0;
+                setReplay((r) => r && { ...r, playing: v, t: v && r.t >= replayEnd ? 0 : r.t });
+              }}
+              onSeek={(t) => {
+                tRef.current = t;
+                setReplay((r) => r && { ...r, t });
+              }}
+              onSpeed={(s) => setReplay((r) => r && { ...r, speed: s })}
+              onClose={() => setReplay(null)}
+            />
+          )}
           </div>
         </main>
         {/* 휴대폰: 접힌 서랍 높이만큼 비워 둬서 지도 아래쪽(범례)이 가려지지 않게 */}
@@ -309,11 +439,18 @@ export default function RadarApp({
           onShowEnded={setShowEnded}
           region={region}
           onClearRegion={() => setRegion(null)}
+          chains={chainsOnly && view === "map" ? { count: chains.count, notes: chains.notes, onClear: () => setChainsOnly(false) } : null}
         />
         )}
       </div>
     </div>
   );
+}
+
+/** 지금 한국 시각 (0시부터 몇 분) */
+function kstMinuteNow(): number {
+  const k = new Date(Date.now() + 9 * 3600_000);
+  return k.getUTCHours() * 60 + k.getUTCMinutes();
 }
 
 /** 휴대폰에서 서랍을 절반 올렸을 때 지도를 가리는 높이(px) — 서랍 높이 52dvh 에서 접힌 높이를 뺀 값 */

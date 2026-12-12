@@ -5,7 +5,8 @@ import { CATEGORIES, CATEGORY_ORDER, QUAKE_MARK } from "@/lib/categories";
 import { onThemeChange } from "@/lib/theme";
 import type { SelectedRegion } from "@/lib/regionSelect";
 import { NEON_FILL } from "@/lib/regionStats";
-import type { Issue, MapBounds } from "@/lib/types";
+import type { Issue, IssueRelation, MapBounds } from "@/lib/types";
+import type { AnomalyResult } from "@/lib/anomaly";
 import LeafletMapView from "./LeafletMapView";
 
 export interface MapViewProps {
@@ -23,6 +24,20 @@ export interface MapViewProps {
   fontScale?: number;
   /** 관제 피드(LIVE)가 셀 이슈 — 지도 핀이 끝난 상황만 보일 때도 진행 중을 센다. 없으면 issues */
   hudIssues?: Issue[];
+  /** 재난 연쇄 (원인 → 영향). 이슈를 고르면 그 연결선, "연쇄 보기"를 켜면 전부 */
+  relations?: IssueRelation[];
+  /** 평소 대비 (관제 피드에 한 줄) */
+  anomaly?: AnomalyResult | null;
+  /** 하루 재생 중이면 지금 재생 시각(분), 아니면 null */
+  replayAt?: number | null;
+  /** 휴대폰: 머리줄 대신 지도 설정 메뉴에 두는 하루 재생·리포트 */
+  onReplay?: () => void;
+  onReport?: () => void;
+  /** 연쇄만 보기 (RadarApp 이 가짐 — 켜면 목록도 연쇄 이슈만) */
+  showChains?: boolean;
+  /** 지도에 그릴 수 있는 연결 수 */
+  chainCount?: number;
+  onToggleChains?: () => void;
 }
 
 export type Basemap = "normal" | "satellite" | "dark";
@@ -129,12 +144,54 @@ export default function MapView(props: MapViewProps) {
           지도 설정
         </button>
         <div className={`${toolsOpen ? "flex" : "hidden"} flex-col items-end gap-1.5 sm:flex sm:flex-row sm:items-center`}>
+          {/* 휴대폰 전용: 머리줄에 자리가 없어 여기로 */}
+          {(props.onReplay || props.onReport) && (
+            <div className="flex gap-1.5 sm:hidden">
+              {props.onReplay && (
+                <button onClick={() => { setToolsOpen(false); props.onReplay!(); }} className="flex h-[34px] items-center gap-1.5 rounded-[4px] border border-line bg-panel/95 px-2.5 text-[13px] font-semibold text-ink-2 shadow-sm">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 4.5v15l12.5-7.5z" /></svg>
+                  하루 재생
+                </button>
+              )}
+              {props.onReport && (
+                <button onClick={() => { setToolsOpen(false); props.onReport!(); }} className="flex h-[34px] items-center gap-1.5 rounded-[4px] border border-line bg-panel/95 px-2.5 text-[13px] font-semibold text-ink-2 shadow-sm">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v14H4Z M4 15l4.5-4 3.5 3 3-2.5L20 15" /></svg>
+                  리포트
+                </button>
+              )}
+            </div>
+          )}
+          {props.onToggleChains && <ChainToggle on={!!props.showChains} count={props.chainCount ?? 0} onToggle={props.onToggleChains} />}
           <FontSizeControl step={fsStep} onChange={changeFs} />
           <BasemapSwitch value={basemap} onChange={choose} />
         </div>
       </div>
-      <Legend />
+      {/* 재생 중엔 아래 재생 막대가 그 자리를 씀 */}
+      {props.replayAt == null && <Legend />}
     </div>
+  );
+}
+
+/** 재난 연쇄 전부 보기 켜기·끄기. 숫자 = 오늘 지도에 그릴 수 있는 연결 수 */
+function ChainToggle({ on, count, onToggle }: { on: boolean; count: number; onToggle: () => void }) {
+  const none = count === 0 && !on;
+  return (
+    <button
+      onClick={onToggle}
+      aria-pressed={on}
+      disabled={none}
+      title={none ? "지금 지도에는 서로 이어진 이슈가 없어요" : "연쇄만 보기: 원인 → 영향으로 이어진 이슈만 지도에 화살표로, 목록에도 그 이슈만 (예: 대설특보 → 고속도로 사고)"}
+      className={`flex h-[34px] items-center gap-1.5 rounded-[4px] border px-2.5 text-[13px] font-semibold shadow-sm transition ${
+        on ? "border-[#fbbf24] bg-[#fbbf24] text-[#1a1203]" : "border-line bg-panel/95 text-ink-2 hover:bg-panel-2"
+      } disabled:cursor-not-allowed disabled:opacity-50`}
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M4 18c4-1 6-5 8-8s4-5 8-6" strokeDasharray="3 3" />
+        <path d="m16 3 4 1-1 4" />
+      </svg>
+      연쇄
+      <span className="tabular-nums opacity-80">{count}</span>
+    </button>
   );
 }
 

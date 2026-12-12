@@ -19,8 +19,8 @@
   --color-ok-ink: #256d45;
   --color-map-bg: #d6eaf1;
   --color-scroll: #c5cedb;
-  /* 넓은 PC(1840px+, 그보다 좁으면 다 안 들어감): 상단 바를 한 줄로. min-[1760px] 로 쓰면 md: 보다 앞에 놓여 져서 안 먹었음 (2026-12-12) */
-  --breakpoint-3xl: 115rem;
+  /* 넓은 PC(1920px+, 하루 재생·리포트 버튼이 생겨 1840px 은 이제 안 들어감): 상단 바를 한 줄로. min-[1760px] 로 쓰면 md: 보다 앞에 놓여 져서 안 먹었음 (2026-12-12) */
+  --breakpoint-3xl: 120rem;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
 }
 
@@ -426,3 +426,26 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
   .live-dot { animation: none; }
   .animate-ping { animation: none; opacity: 0.4; }
 }
+
+/* ── 재난 연쇄 연결선 (components/map/RelationLayer.tsx, 2026-12-12) ── */
+.kir-chain { filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.75)); }
+.kir-chain-end { filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.9)); }
+/* 점선이 원인 → 영향 쪽으로 천천히 흐름 (dash 7+6 = 13 의 배수만큼 이동) */
+.kir-chain-on { animation: kir-chain-flow 1.4s linear infinite; }
+@keyframes kir-chain-flow { to { stroke-dashoffset: -26; } }
+.kir-chain-hit { cursor: pointer; }
+.kir-chain-arrow { position: absolute; left: -9px; top: -8px; width: 0; height: 0; border-left: 18px solid #fbbf24; border-top: 8px solid transparent; border-bottom: 8px solid transparent; transform-origin: 9px 8px; opacity: 0.6; filter: drop-shadow(0 0 1.5px #0b1220) drop-shadow(0 0 4px rgba(251, 191, 36, 0.7)); }
+.kir-chain-arrow[data-active="true"] { opacity: 1; }
+.kir-chain-label { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; padding: 3px 7px; border-radius: 3px; background: rgba(12, 18, 30, 0.92); border: 1px solid rgba(251, 191, 36, 0.7); color: #fde68a; font: 700 calc(12px * var(--mfs, 1))/1.1 var(--font-sans); box-shadow: 0 3px 10px rgba(5, 10, 20, 0.45); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .kir-chain-on { animation: none; } }
+
+/* ── 하루 재생 (components/map/ReplayBar.tsx · ReplayLayer.tsx, 2026-12-12) ── */
+.kir-replay-ring { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c); box-shadow: 0 0 10px var(--c); animation: kir-replay-ring 1.2s var(--ease-out) infinite; pointer-events: none; }
+@keyframes kir-replay-ring { from { transform: scale(0.6); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+.kir-replay-range { appearance: none; background: transparent; cursor: pointer; height: 100%; }
+.kir-replay-range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.7); }
+.kir-replay-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #38bdf8; }
+.kir-replay-range::-webkit-slider-runnable-track { background: transparent; }
+@media (prefers-reduced-motion: reduce) { .kir-replay-ring { animation: none; opacity: 0.6; transform: scale(1.6); } }
+/* 어두운 지도 위에서도 보이게: 흰 테두리 + 자기 색으로 번짐 */
+.kir-replay-dot { stroke: rgba(255, 255, 255, 0.85); filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.35)); }

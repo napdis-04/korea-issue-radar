@@ -12,6 +12,7 @@ import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES, markOf } from "@/lib/categories";
 import { HOT_THRESHOLD, type Issue } from "@/lib/types";
+import { ratioText, type AnomalyResult } from "@/lib/anomaly";
 
 const active = (i: Issue) => !i.resolved && !i.preventive && !i.test;
 
@@ -21,6 +22,8 @@ export default function RadarHud({
   onPick,
   compact = false,
   side = "left",
+  anomaly = null,
+  replaying = false,
 }: {
   issues: Issue[];
   selectedId: string | null;
@@ -28,6 +31,10 @@ export default function RadarHud({
   compact?: boolean;
   /** 접힌 알약·펼친 패널 자리: 휴대폰은 왼쪽 위, 좁은 PC 는 오른쪽 위(왼쪽 위엔 +/- 버튼) */
   side?: "left" | "right";
+  /** 평소 대비 — 평소보다 많은 곳 한 줄 (2026-12-12) */
+  anomaly?: AnomalyResult | null;
+  /** 하루 재생 중: 받은 이슈가 이미 "그 시각에 진행 중"인 것들이라 해제 여부(지금 기준)로 거르지 않음 */
+  replaying?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(!compact);
@@ -38,7 +45,7 @@ export default function RadarHud({
   }, []);
 
   const { total, hot, top } = useMemo(() => {
-    const live = issues.filter(active);
+    const live = replaying ? issues.filter((i) => !i.preventive && !i.test) : issues.filter(active);
     return {
       total: live.length,
       hot: live.filter((i) => i.score >= HOT_THRESHOLD).length,
@@ -47,7 +54,7 @@ export default function RadarHud({
         .sort((a, b) => b.score - a.score || b.publishedAt.localeCompare(a.publishedAt))
         .slice(0, 5),
     };
-  }, [issues]);
+  }, [issues, replaying]);
 
   const pick = (i: Issue) => {
     if (compact) setOpen(false);
@@ -101,6 +108,18 @@ export default function RadarHud({
           </div>
         </div>
       </div>
+      {anomaly && anomaly.spikes.length > 0 && (
+        <div className="mx-3.5 mb-3 flex items-start gap-2 rounded-[3px] border border-[#fbbf24]/35 bg-[#fbbf24]/10 px-2.5 py-1.5" title={`지난 ${anomaly.windowDays}일 같은 시각까지 평균과 비교 · 자세한 건 재난 통계`}>
+          <span className="mt-px shrink-0 text-[length:calc(10.5px*var(--mfs,1))] font-bold tracking-[0.08em] text-[#fbbf24]">평소보다↑</span>
+          <span className="min-w-0 text-[length:calc(12px*var(--mfs,1))] font-semibold leading-snug text-white/85">
+            {anomaly.spikes.slice(0, 2).map((x, k) => (
+              <span key={k} className="block truncate">
+                {x.s} {CATEGORIES[x.c].short} <b className="tabular-nums text-[#fde68a]">{x.avg < 0.3 ? `${x.today}건 (평소 거의 없음)` : ratioText(x)}</b>
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
       {open && (
         <div className="border-t border-white/10 pb-1.5">
           <div className="px-3.5 pb-1 pt-2.5 text-[length:calc(11px*var(--mfs,1))] font-bold tracking-[0.12em] text-white/45">주요 이슈 TOP 5</div>

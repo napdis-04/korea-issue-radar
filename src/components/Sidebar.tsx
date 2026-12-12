@@ -34,6 +34,8 @@ interface Props {
   onShowEnded: (v: boolean) => void;
   region: SelectedRegion | null;
   onClearRegion: () => void;
+  /** 연쇄만 보기 중이면: 연결 수, 이슈별 "원인/영향 · …" 설명, 끄기 */
+  chains?: { count: number; notes: Map<string, string[]>; onClear: () => void } | null;
 }
 
 /** 목록 칸 너비 (PC). 기본 너비일 때 글자 배율 1, 넓히면 커지고 줄이면 작아진다 */
@@ -58,8 +60,8 @@ function useSidebarWidth() {
   // 저장해 둔 너비 불러오기 (서버 렌더링과 어긋나지 않게 화면에 붙은 뒤 적용)
   useEffect(() => {
     const saved = Number(window.localStorage.getItem(STORAGE_KEY));
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장값은 마운트 후에만 읽을 수 있다
     // 저장값이 없어도 화면 폭에 맞춰 줄인다 (태블릿에서 기본 420px 이 그대로 쓰였음)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장값은 마운트 후에만 읽을 수 있다
     setWidth(clampWidth(saved || BASE_W));
   }, []);
 
@@ -241,7 +243,20 @@ export default function Sidebar(p: Props) {
             ))}
           </div>
         </div>
-        {p.region ? (
+        {p.chains ? (
+          <div className="mt-2 flex items-center gap-2 rounded-[4px] bg-[#fbbf24]/12 px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] ring-1 ring-[#fbbf24]/45">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-warn-ink" aria-hidden>
+              <path d="M4 18c4-1 6-5 8-8s4-5 8-6" strokeDasharray="3 3" />
+              <path d="m16 3 4 1-1 4" />
+            </svg>
+            <span className="min-w-0 flex-1 truncate">
+              <b className="text-ink">재난 연쇄 {p.chains.count}개</b> <span className="text-mute">원인 → 영향으로 이어진 이슈만</span>
+            </span>
+            <button onClick={p.chains.onClear} className="shrink-0 rounded px-1.5 py-0.5 font-semibold text-warn-ink hover:bg-[#fbbf24]/20" title="모든 이슈 다시 보기">
+              ✕ 전체 보기
+            </button>
+          </div>
+        ) : p.region ? (
           <div className="mt-2 flex items-center gap-2 rounded-[4px] bg-accent/10 px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] ring-1 ring-accent/30">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="shrink-0 text-accent" aria-hidden>
               <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
@@ -292,7 +307,7 @@ export default function Sidebar(p: Props) {
           <div className="py-12 text-center text-[length:calc(14.5px*var(--fs,1))] text-mute">조건에 맞는 이슈가 없습니다.</div>
         )}
         {visible.map((i) => (
-          <IssueCard key={i.id} issue={i} active={p.selected?.id === i.id} onClick={() => p.onSelect(p.selected?.id === i.id ? null : i.id)} />
+          <IssueCard key={i.id} issue={i} chainNotes={p.chains?.notes.get(i.id)} active={p.selected?.id === i.id} onClick={() => p.onSelect(p.selected?.id === i.id ? null : i.id)} />
         ))}
         {more > 0 && (
           <div key={visible.length} ref={sentinel} className="py-3 text-center text-[length:calc(13px*var(--fs,1))] text-mute">
@@ -329,7 +344,7 @@ function PinIcon({ located }: { located: boolean }) {
   );
 }
 
-function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolean; onClick: () => void }) {
+function IssueCard({ issue: i, active, onClick, chainNotes }: { issue: Issue; active: boolean; onClick: () => void; chainNotes?: string[] }) {
   const meta = markOf(i);
   const src = SOURCES[i.provider];
   return (
@@ -362,6 +377,12 @@ function IssueCard({ issue: i, active, onClick }: { issue: Issue; active: boolea
         </span>
       </div>
       <div className={`mt-1 line-clamp-2 text-[length:calc(15px*var(--fs,1))] font-semibold leading-snug ${active ? "text-focus" : "text-ink"}`}>{i.title}</div>
+      {chainNotes?.map((n) => (
+        <div key={n} className="mt-1 flex items-center gap-1.5 text-[length:calc(12.5px*var(--fs,1))] font-semibold text-warn-ink">
+          <span className="rounded-[2px] bg-[#fbbf24]/20 px-1 py-px text-[length:calc(11.5px*var(--fs,1))]">{n.startsWith("원인") ? "원인" : "영향"}</span>
+          <span className="truncate">{n.slice(5)}</span>
+        </div>
+      ))}
       {i.provider === "safetydata_sms" && (
         <p className="mt-1 line-clamp-2 text-[length:calc(13.5px*var(--fs,1))] leading-snug text-ink-2/85">{i.messages[0]?.text}</p>
       )}

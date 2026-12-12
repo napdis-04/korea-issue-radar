@@ -1,9 +1,26 @@
+import type { Metadata } from "next";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { preload } from "react-dom";
 import RadarApp from "@/components/RadarApp";
 import { DataUnavailableError, getAvailableDates, getBriefing } from "@/lib/briefing";
 import { refreshIfStale } from "@/lib/refresh";
+
+const DESCRIPTION = "오늘 대한민국 재난·안전 이슈를 지도와 통계로 — 재난문자·기상특보·홍수·미세먼지·도로 사고 (공식 기관 7곳, AI 없음)";
+// 카톡·SNS 에 지도 주소를 보내면 미리보기로 오늘의 리포트 카드(/api/report, 5분마다 새로 그림)가 뜬다 (2026-12-12)
+export const metadata: Metadata = {
+  description: DESCRIPTION,
+  openGraph: {
+    title: "KOREA ISSUE RADAR — 오늘의 재난·안전 이슈",
+    description: DESCRIPTION,
+    type: "website",
+    locale: "ko_KR",
+    url: "/radar",
+    siteName: "KOREA ISSUE RADAR",
+    images: [{ url: "/api/report", width: 1200, height: 630, alt: "오늘의 재난 리포트 카드" }],
+  },
+  twitter: { card: "summary_large_image", images: ["/api/report"] },
+};
 
 export default function RadarPage({ searchParams }: PageProps<"/radar">) {
   // 지도가 그리기 전에 꼭 받는 경계 파일을 HTML 과 함께 미리 받기 시작 (휴대폰 느린 회선에서 지도 첫 화면 약 1초 단축, 2026-12-03)
