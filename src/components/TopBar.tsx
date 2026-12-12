@@ -164,12 +164,13 @@ export default function TopBar(p: Props) {
       </div>
 
       {/* 카테고리 필터 — 알약 모양 대신 하나로 이어진 계기판식 필터 줄 (2026-12-03 사용자 요청: 둥근 알약은 'AI 티') */}
+      {/* PC(1760px 미만)도 한 줄에 다 안 들어가 오른쪽 버튼만 둘째 줄로 떨어져 어수선했음 → 분류 줄을 둘째 줄에 따로 (2026-12-12) */}
       {/* 휴대폰은 오른쪽이 잘려 교통·안보군사가 안 보이는데 밀면 나온다는 표시가 없었음 → 끝까지 밀기 전엔 오른쪽을 흐리게 (2026-12-08) */}
-      <div className="relative order-last -mx-3 w-[calc(100%+1.5rem)] md:-mx-1 md:w-full lg:order-none lg:mx-0 lg:w-auto">
+      <div className="relative order-last -mx-3 w-[calc(100%+1.5rem)] md:-mx-1 md:w-full min-[1760px]:order-none min-[1760px]:mx-0 min-[1760px]:w-auto">
       <div
         ref={catRef}
         onScroll={updateMore}
-        className="no-scrollbar overflow-x-auto px-3 md:px-1 lg:overflow-visible lg:px-0"
+        className="no-scrollbar overflow-x-auto px-3 md:px-1 min-[1760px]:overflow-visible min-[1760px]:px-0"
       >
         <div className="flex w-max items-stretch divide-x divide-line rounded-[4px] border border-line bg-panel">
           {/* 한 번에 끄기·켜기 → 다 끈 다음 보고 싶은 분류만 켠다 (2026-12-08) */}
@@ -212,7 +213,7 @@ export default function TopBar(p: Props) {
         </div>
       </div>
       {catMore && (
-        <div className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-canvas via-canvas/80 to-transparent pr-1 text-mute lg:hidden" aria-hidden>
+        <div className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-canvas via-canvas/80 to-transparent pr-1 text-mute min-[1760px]:hidden" aria-hidden>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
         </div>
       )}
@@ -244,7 +245,7 @@ export default function TopBar(p: Props) {
           <select
             value={p.date}
             onChange={(e) => p.onDate(e.target.value)}
-            className="cursor-pointer appearance-none bg-transparent px-0.5 py-1.5 text-center text-[13.5px] font-semibold text-ink outline-none md:px-1 md:text-[14.5px]"
+            className="cursor-pointer appearance-none bg-transparent px-0.5 py-1.5 text-center text-[13.5px] font-semibold text-ink md:px-1 md:text-[14.5px]"
           >
             {p.dates.map((d, i) => (
               <option key={d} value={d}>

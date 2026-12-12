@@ -747,3 +747,9 @@ npm run dev      # http://localhost:3000
 - GitHub: secret scanning·push protection 은 원래 켜져 있었음. Dependabot 알림·자동 수정 PR 켬. PR #1(cross-spawn)·#2(minimatch) 합침 → 알림 0건.
 - Vercel 예약 수집: `src/app/api/cron/collect/route.ts`(`@vercel/schedules` `handleSchedule` → `refreshIfStale()`), `vercel.json` 의 `schedule/v1beta` 트리거 + `schedules.collect-official`(`*/15 * * * *`, Hobby 라 지터 15분 → 실제 15~30분 간격). 공개 주소 없음(바깥 POST 404). 확인: `vercel schedules inspect collect-official`, `vercel schedules executions list collect-official --since 1d`, 한 번 돌리기 `vercel schedules invoke collect-official`(PowerShell 에서 실행; Git Bash 는 vercel 경로가 깨짐). collection_logs 의 trigger 는 방문 수집과 같은 `api`.
 - PC 를 꺼도: 재난문자·특보·지진·고속도로·홍수·미세먼지·대기질 계속 수집. 도로 돌발(ITS)·도시 교통(UTIC)만 PC 작업이 필요(클라우드에서 막힘). 오라클 무료 서버는 2026-12-12 가입 화면에 한국 지역이 없어서(일본·인도·싱가포르·호주만) 중단.
+
+## 87. 디자인 스킬로 화면 손질 (2026-12-12 사용자 요청 "설치한 스킬들로 사이트 확인해서 보기 좋게")
+- 상단 바(TopBar): PC 1760px 미만에서 오른쪽 버튼들만 둘째 줄로 떨어져 어수선했음 → 분류 필터를 둘째 줄에 따로 두고, 첫 줄은 로고·화면 전환 / 테마·점수·HOT ISSUE·날짜·마지막 수집. 1760px 이상은 예전처럼 한 줄. 휴대폰은 그대로.
+- 첫 화면: 핫이슈 0건이면 숫자를 주황 대신 흰색. 레이더 이름표 폭을 글자 종류별로 어림해 오른쪽 빈칸 없앰 (Landing.tsx textWidth).
+- 공통(globals.css @layer base): 버튼 누를 때 scale 0.97 (목록 한 줄 버튼 .w-full·.kir-group-item 제외, 움직임 줄이기 설정이면 끔), 키보드 이동 때만 보이는 포커스 테두리(:focus-visible, accent 색). 날짜 select 의 outline-none 제거.
+- 지역 툴팁 모서리 10px → 4px (계기판 스타일), 핀 hover 확대는 마우스일 때만.

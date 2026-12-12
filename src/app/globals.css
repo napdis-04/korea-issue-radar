@@ -27,6 +27,32 @@ body {
   height: 100%;
 }
 
+/* 손질 (2026-12-12, 설치한 디자인 스킬 점검):
+   - 버튼을 누르는 순간 살짝 눌리는 느낌 (scale 0.97). Tailwind 의 translate 와 따로 노는 scale 속성이라 위치를 안 건드림
+   - 키보드로 옮겨 다닐 때만 보이는 포커스 테두리 (마우스 클릭엔 안 보임)
+   @layer base 에 둬야 각 버튼의 Tailwind 클래스(transition-colors 등)가 이긴다 */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@layer base {
+  button:not(:disabled) {
+    transition: scale 140ms var(--ease-out);
+  }
+  /* 목록 한 줄처럼 넓은 버튼은 눌림이 크게 보여서 뺀다 */
+  button:not(:disabled):not(.w-full):not(.kir-group-item):active {
+    scale: 0.97;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button:not(:disabled):not(.w-full):not(.kir-group-item):active {
+      scale: none;
+    }
+  }
+}
+
 /* 휴대폰 목록 서랍이 접혔을 때 높이 (손잡이 + "실시간 타임라인" 제목 줄만 — 나머지는 지도) */
 :root {
   --sheet-peek: 68px;
@@ -125,9 +151,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.16s var(--ease-out), box-shadow 0.16s ease;
 }
-.kir-pin:hover .kir-dot { transform: scale(1.14); }
+/* 손가락으로 누를 때 hover 가 남아 핀이 커진 채로 있지 않게, 마우스일 때만 (2026-12-12) */
+@media (hover: hover) and (pointer: fine) { .kir-pin:hover .kir-dot { transform: scale(1.14); } }
 .kir-pin[data-selected="true"] .kir-dot {
   transform: scale(1.25);
   border-width: 2.2px;
@@ -268,7 +295,7 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 .kir-callout[data-hot="true"] .kir-callout-score { color: #fff; }
 .kir-callout[data-selected="true"] .kir-callout-card { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6), 0 4px 14px rgba(5, 10, 20, 0.45); }
 /* 지역 툴팁: 다크 글래스 [지역명 / 총 N건 / 최고 점수] */
-.leaflet-tooltip.kir-region-tip { background: rgba(12, 18, 30, 0.93); color: #fff; border: 1px solid rgba(140, 190, 255, 0.25); border-radius: 10px; font-family: var(--font-sans); box-shadow: 0 8px 22px rgba(5, 10, 20, 0.45); padding: 7px 11px; }
+.leaflet-tooltip.kir-region-tip { background: rgba(12, 18, 30, 0.93); color: #fff; border: 1px solid rgba(140, 190, 255, 0.25); border-radius: 4px; font-family: var(--font-sans); box-shadow: 0 8px 22px rgba(5, 10, 20, 0.45); padding: 7px 11px; }
 .kir-tip-name { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; }
 .kir-tip-row { margin-top: 2px; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.7); }
 .kir-tip-row b { color: #fff; font-weight: 800; }

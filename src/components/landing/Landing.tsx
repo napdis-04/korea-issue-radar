@@ -182,7 +182,7 @@ export default function Landing() {
               label="핫이슈"
               value={briefing ? `${real.filter(isHot).length}` : "—"}
               unit="건"
-              hot
+              hot={!!briefing && real.some(isHot)}
             />
             <Stat
               label="마지막 수집"
@@ -397,6 +397,13 @@ interface Placed {
 const LABEL_H = 28;
 
 /** 이름표 자리 잡기: 점 오른쪽(또는 왼쪽) → 겹치면 반대쪽 → 위아래로 한 칸씩 옮겨 겹치지 않는 자리 */
+/** 13px 굵은 Pretendard 대략 폭: 한글 12.7, 띄어쓰기 3.4, 가운뎃점 4.2, 그 밖(숫자·영문) 7.4 */
+function textWidth(t: string): number {
+  let w = 0;
+  for (const ch of t) w += /[\uac00-\ud7a3]/.test(ch) ? 12.7 : ch === " " ? 3.4 : ch === "·" ? 4.2 : 7.4;
+  return Math.ceil(w);
+}
+
 function placeCallouts(issues: Issue[]): Placed[] {
   const placed: Placed[] = [];
   const hit = (lx: number, ly: number, w: number) =>
@@ -411,7 +418,8 @@ function placeCallouts(issues: Issue[]): Placed[] {
     const [x, y] = px(issue.location!.lng, issue.location!.lat);
     const text =
       issue.title.length > 16 ? `${issue.title.slice(0, 15)}…` : issue.title;
-    const w = 26 + text.length * 13 + 34;
+    // 글자 수 × 13px 로 어림하면 띄어쓰기·숫자 자리까지 한글 폭으로 잡혀 이름표 오른쪽이 비었음 → 글자 종류별 폭 (2026-12-12)
+    const w = 24 + textWidth(text) + 6 + 21 + 11;
     const prefer = x < 360;
     let best: Placed | null = null;
     outer: for (const dy of [0, -34, 34, -68, 68, -102, 102]) {
