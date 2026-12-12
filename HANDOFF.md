@@ -753,3 +753,4 @@ npm run dev      # http://localhost:3000
 - 첫 화면: 핫이슈 0건이면 숫자를 주황 대신 흰색. 레이더 이름표 폭을 글자 종류별로 어림해 오른쪽 빈칸 없앰 (Landing.tsx textWidth).
 - 공통(globals.css @layer base): 버튼 누를 때 scale 0.97 (목록 한 줄 버튼 .w-full·.kir-group-item 제외, 움직임 줄이기 설정이면 끔), 키보드 이동 때만 보이는 포커스 테두리(:focus-visible, accent 색). 날짜 select 의 outline-none 제거.
 - 지역 툴팁 모서리 10px → 4px (계기판 스타일), 핀 hover 확대는 마우스일 때만.
+- (같은 날 추가) 수집 현황 페이지·상단 "마지막 수집" 설명 문구를 Vercel 예약 수집 기준으로 고침 (src/lib/status.ts, status/page.tsx, TopBar.tsx). 재난문자·특보·지진의 '지연' 기준 30 → 45분 (예약이 실제 15~30분 간격).

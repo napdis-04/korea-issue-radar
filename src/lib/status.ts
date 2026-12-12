@@ -5,17 +5,18 @@ import { SOURCES } from "./sources";
 import { getSupabase } from "./store";
 import type { Provider } from "./types";
 
-/** 출처별 수집 경로와, 이보다 오래 성공이 없으면 "지연"으로 볼 시간(분) */
+/** 출처별 수집 경로와, 이보다 오래 성공이 없으면 "지연"으로 볼 시간(분)
+ *  (2026-12-12 Vercel 예약 수집 반영: 무료 요금제라 15분 예약이 실제 15~30분 간격 → 재난문자·특보·지진 지연 기준 30→45분) */
 const ROUTE: Record<Provider, { how: string; staleMin: number }> = {
-  safetydata_sms: { how: "사이트 서버 5분 (방문 시) · 운영 PC 1시간 · GitHub 예약", staleMin: 30 },
-  kma_warning: { how: "사이트 서버 5분 (방문 시) · 운영 PC 1시간 · GitHub 예약", staleMin: 30 },
-  kma_earthquake: { how: "사이트 서버 5분 (방문 시) · 운영 PC 1시간 · GitHub 예약", staleMin: 30 },
-  hrfco_flood: { how: "사이트 서버 10분 (방문 시)", staleMin: 60 },
-  airkorea_dust: { how: "사이트 서버 10분 (방문 시)", staleMin: 60 },
-  airkorea_air: { how: "사이트 서버 15분 (방문 시)", staleMin: 60 },
-  ex_incident: { how: "사이트 서버 10분 (방문 시)", staleMin: 60 },
-  its_incident: { how: "운영 PC 1시간 (작업 스케줄러)", staleMin: 150 },
-  utic_incident: { how: "운영 PC 1시간 (작업 스케줄러)", staleMin: 150 },
+  safetydata_sms: { how: "서버 예약 15~30분 · 방문 시 5분 · 운영 PC 10분 (켜져 있을 때)", staleMin: 45 },
+  kma_warning: { how: "서버 예약 15~30분 · 방문 시 5분 · 운영 PC 10분 (켜져 있을 때)", staleMin: 45 },
+  kma_earthquake: { how: "서버 예약 15~30분 · 방문 시 5분 · 운영 PC 10분 (켜져 있을 때)", staleMin: 45 },
+  hrfco_flood: { how: "서버 예약 15~30분 · 방문 시 10분", staleMin: 60 },
+  airkorea_dust: { how: "서버 예약 15~30분 · 방문 시 10분", staleMin: 60 },
+  airkorea_air: { how: "서버 예약 15~30분 · 방문 시 15분", staleMin: 60 },
+  ex_incident: { how: "서버 예약 15~30분 · 방문 시 10분", staleMin: 60 },
+  its_incident: { how: "운영 PC 1시간 (PC 가 켜져 있을 때만)", staleMin: 150 },
+  utic_incident: { how: "운영 PC 1시간 (PC 가 켜져 있을 때만)", staleMin: 150 },
 };
 
 export type HealthState = "ok" | "stale" | "failed" | "none";

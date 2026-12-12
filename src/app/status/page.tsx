@@ -90,7 +90,7 @@ async function StatusBody() {
       </section>
 
       <p className="mt-3 text-[12.5px] leading-relaxed text-mute">
-        확인 시각 {kst(status.checkedAt)} · &lsquo;사이트 서버&rsquo; 출처는 누군가 사이트를 열 때 오래된 데이터를 다시 모으므로, 방문이 없는 시간에는 &lsquo;지연&rsquo;으로 보일 수 있어요. 재난문자·기상특보·지진은 방문이 없어도 운영 PC 가 1시간마다, GitHub 예약 실행이 가끔(GitHub 사정상 5분 예약이 하루 몇 번만 돌아요) 모아요.
+        확인 시각 {kst(status.checkedAt)} · &lsquo;서버 예약&rsquo;은 사이트를 보는 사람이 없어도 서버가 15~30분마다 오래된 데이터를 다시 모아요 (무료 요금제라 실행 시각이 조금씩 밀려요). 누군가 사이트를 열면 그보다 자주 모아요. 국도·시내 도로 돌발과 경찰청 도시 교통(UTIC)은 공공 서버가 클라우드 접속을 막아서, 운영 PC 가 켜져 있을 때만 1시간마다 모아요.
       </p>
     </>
   );
