@@ -12,7 +12,6 @@ import TopBar from "./TopBar";
 import Sidebar from "./Sidebar";
 import HotTicker from "./map/HotTicker";
 import ReplayBar from "./map/ReplayBar";
-import ReportDialog from "./ReportDialog";
 import { liveAt } from "@/lib/replay";
 
 // 지도 코드(Leaflet)는 화면이 다 준비될 때까지 기다리지 않고 이 파일이 읽히자마자 받기 시작 → 지도가 더 빨리 뜸
@@ -20,6 +19,8 @@ const loadMap = () => import("./map/MapView");
 if (typeof window !== "undefined") void loadMap();
 const MapView = dynamic(loadMap, { ssr: false, loading: () => <CanvasLoading /> });
 const StatsView = dynamic(() => import("./stats/StatsView"), { ssr: false, loading: () => <CanvasLoading /> });
+// 리포트 카드 창은 누를 때만 받는다 (첫 화면 코드에서 뺌, 2026-12-12 최적화)
+const ReportDialog = dynamic(() => import("./ReportDialog"), { ssr: false });
 
 function CanvasLoading() {
   return <div className="flex h-full items-center justify-center text-sm text-mute">불러오는 중…</div>;

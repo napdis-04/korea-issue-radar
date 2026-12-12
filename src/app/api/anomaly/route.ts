@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     const stats = await getStats(0);
     if (!stats.dates.includes(date)) return Response.json({ error: "해당 날짜의 데이터가 없습니다." }, { status: 404 });
     const hour = date === today ? new Date(now.getTime() + 9 * 3600_000).getUTCHours() : null;
-    return Response.json(computeAnomaly(stats.rows, stats.dates, date, hour, stats.firstSeen), { headers: { "Cache-Control": "private, max-age=60" } });
+    return Response.json(computeAnomaly(stats.rows, stats.dates, date, hour, stats.firstSeen), { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } });
   } catch (e) {
     if (e instanceof DataUnavailableError) return Response.json({ error: e.message }, { status: 503 });
     throw e;

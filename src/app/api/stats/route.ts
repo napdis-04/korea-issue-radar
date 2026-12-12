@@ -9,7 +9,8 @@ export async function GET(request: Request) {
     return Response.json({ error: "days 는 0~60 사이 정수여야 합니다." }, { status: 400 });
   }
   try {
-    return Response.json(await getStats(days), { headers: { "Cache-Control": "no-store" } });
+    // CDN 에 1분 저장 (방문자마다 서버가 전체 기간을 다시 읽지 않게, 2026-12-12). 수집은 10~15분마다라 1분 묵어도 차이 없음
+    return Response.json(await getStats(days), { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } });
   } catch (e) {
     if (e instanceof DataUnavailableError) return Response.json({ error: e.message }, { status: 503 });
     throw e;
