@@ -1,5 +1,20 @@
 import type { NextConfig } from "next";
 
+// 바깥에서 불러오는 곳: 글꼴(jsdelivr), 지도 타일(OpenStreetMap), 위성 타일(ArcGIS)
+// Next.js 가 페이지에 넣는 인라인 스크립트, Leaflet 의 인라인 스타일 때문에 'unsafe-inline' 이 필요하다.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+  "font-src 'self' data: https://cdn.jsdelivr.net",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com",
+  "connect-src 'self'",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -15,6 +30,11 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // 항상 https 로만 접속 (2년). 하위 도메인은 Vercel 것이라 넣지 않는다
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
+          // 허락한 곳만 불러오기 (2026-12-12). 막는 모드로 랜딩·지도(일반·위성)·상태 페이지 위반 0건 확인.
+          // 주의: 이 PC 의 AdGuard 가 CSP 헤더를 지워서, 이 PC 의 브라우저·curl 로는 헤더가 안 보인다.
+          { key: "Content-Security-Policy", value: CSP },
         ],
       },
       {
