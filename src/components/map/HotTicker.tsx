@@ -9,7 +9,8 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/categories";
-import { issueTime } from "@/lib/format";
+import { issueTime, timeUnknown } from "@/lib/format";
+import { kindGroup } from "@/lib/statsFilters";
 import { HOT_THRESHOLD, type Issue } from "@/lib/types";
 
 interface Props {
@@ -18,6 +19,34 @@ interface Props {
   /** 오늘 자료를 보고 있는지 (문구만 다름) */
   today: boolean;
   onSelect: (id: string) => void;
+}
+
+/**
+ * 교통 이슈는 같은 종류(교통사고 등)가 3건 이상이면 한 줄로 묶음 (2026-12-18 처음 쓰는 사람 점검 4번:
+ * 띠가 고속도로 교통사고로 가득 차 "교통사고 사이트인가?" 싶었음). 묶음은 그 종류 가장 최근 것 자리에, 누르면 점수 높은 것을 고름.
+ */
+type Entry = { kind: "one"; i: Issue } | { kind: "group"; label: string; list: Issue[] };
+const GROUP_MIN = 3;
+function toEntries(issues: Issue[]): Entry[] {
+  const groups = new Map<string, Issue[]>();
+  for (const i of issues) {
+    if (i.category !== "traffic") continue;
+    const k = kindGroup(i.kind);
+    groups.set(k, [...(groups.get(k) ?? []), i]);
+  }
+  const out: Entry[] = [];
+  const done = new Set<string>();
+  for (const i of issues) {
+    const k = i.category === "traffic" ? kindGroup(i.kind) : null;
+    const g = k ? groups.get(k) : undefined;
+    if (!k || !g || g.length < GROUP_MIN) {
+      out.push({ kind: "one", i });
+    } else if (!done.has(k)) {
+      done.add(k);
+      out.push({ kind: "group", label: k, list: [...g].sort((a, b) => b.score - a.score) });
+    }
+  }
+  return out;
 }
 
 /** 글자 1px 이 지나가는 데 걸리는 시간 — 속도를 글 길이와 상관없이 일정하게 */
@@ -45,8 +74,36 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
     return () => ro.disconnect();
   }, [issues]);
 
+  const entries = toEntries(issues);
   const items = () =>
-    issues.map((i) => (
+    entries.map((e) => {
+      if (e.kind === "group") {
+        const top = e.list[0];
+        const roads = [...new Set(e.list.map((x) => x.regionLabel.split(" ")[0]))];
+        return (
+          <button
+            key={`g-${e.label}`}
+            onClick={() => onSelect(top.id)}
+            className="group flex shrink-0 items-center gap-2 px-4 text-[13.5px] hover:bg-hot/[0.06]"
+            title={`${e.label} ${e.list.length}건 — 누르면 점수가 가장 높은 것(${top.title})을 지도에서 보기`}
+          >
+            <span className="rounded-[2px] px-1.5 py-px text-[12px] font-bold tabular-nums text-white" style={{ background: top.score >= HOT_THRESHOLD ? "var(--color-hot)" : CATEGORIES.traffic.color }}>
+              {top.score.toFixed(1)}
+            </span>
+            <span className="h-2 w-2 shrink-0 rounded-[1px]" style={{ background: CATEGORIES.traffic.color }} />
+            <span className="font-semibold text-mute">{CATEGORIES.traffic.short}</span>
+            <span className="font-bold text-ink group-hover:underline">
+              {e.label} <span className="tabular-nums">{e.list.length}</span>건
+            </span>
+            <span className="text-ink-2">{roads.length > 1 ? `${roads[0]} 외` : roads[0]}</span>
+            <span className="pl-2 text-line" aria-hidden>
+              ■
+            </span>
+          </button>
+        );
+      }
+      const i = e.i;
+      return (
       <button
         key={i.id}
         onClick={() => onSelect(i.id)}
@@ -63,12 +120,13 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
         <span className="font-semibold text-mute">{CATEGORIES[i.category].short}</span>
         <span className="font-bold text-ink group-hover:underline">{i.title}</span>
         <span className="text-ink-2">{i.regionLabel}</span>
-        <span className="tabular-nums text-mute">{issueTime(i)}</span>
+        {!timeUnknown(i.publishedAt, i.provider) && <span className="tabular-nums text-mute">{issueTime(i)}</span>}
         <span className="pl-2 text-line" aria-hidden>
           ■
         </span>
       </button>
-    ));
+      );
+    });
 
   return (
     <div className="flex h-9 shrink-0 items-stretch border-b border-line bg-panel" role="region" aria-label="속보 (5.5점 이상)">

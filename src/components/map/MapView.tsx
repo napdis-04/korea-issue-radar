@@ -7,6 +7,7 @@ import type { SelectedRegion } from "@/lib/regionSelect";
 import { NEON_FILL } from "@/lib/regionStats";
 import type { Issue, IssueRelation, MapBounds } from "@/lib/types";
 import type { AnomalyResult } from "@/lib/anomaly";
+import RegionSearch from "./RegionSearch";
 import LeafletMapView from "./LeafletMapView";
 import type { RouteDraw } from "./RouteLayer";
 
@@ -142,7 +143,11 @@ export default function MapView(props: MapViewProps) {
       {/* 오른쪽 위: 글자 크기 · 지도 바탕. 휴대폰은 지도를 많이 가려서 "지도 설정" 버튼 하나로 접어 둠 (2026-12-08) */}
       <div className="absolute right-3 top-3 z-[500] flex flex-col items-end gap-1.5 sm:flex-row sm:items-center">
         {/* 경로 확인은 휴대폰에서도 바로 보이게 지도 설정 밖에 둠 */}
-        {props.onToggleRoute && <RouteToggle on={!!props.routeOpen} onToggle={props.onToggleRoute} />}
+        {/* 지역 찾기 + 경로 확인 (휴대폰에서도 바로 보이게 한 줄로) */}
+        <div className="flex items-center gap-1.5">
+          {props.onRegion && <RegionSearch onRegion={props.onRegion} onOpen={() => props.routeOpen && props.onToggleRoute?.()} />}
+          {props.onToggleRoute && <RouteToggle on={!!props.routeOpen} onToggle={props.onToggleRoute} />}
+        </div>
         <button
           onClick={() => setToolsOpen((o) => !o)}
           aria-expanded={toolsOpen}

@@ -15,6 +15,7 @@ import ReplayBar from "./map/ReplayBar";
 import { liveAt } from "@/lib/replay";
 import { formatKm, matchRoute } from "@/lib/routeMatch";
 import type { RouteState } from "./RoutePanel";
+import Welcome from "./Welcome";
 
 // 지도 코드(Leaflet)는 화면이 다 준비될 때까지 기다리지 않고 이 파일이 읽히자마자 받기 시작 → 지도가 더 빨리 뜸
 const loadMap = () => import("./map/MapView");
@@ -397,6 +398,7 @@ export default function RadarApp({
 
   return (
     <div className="flex h-full flex-col">
+      <Welcome />
       <TopBar
         view={view}
         onView={setView}

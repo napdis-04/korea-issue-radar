@@ -46,11 +46,11 @@ const SOURCE_NAME: Partial<Record<Provider, string>> = {
 };
 
 const SCORE_BANDS = [
-  { label: "4 미만", min: 0, max: 4 },
-  { label: "4~5.4", min: 4, max: 5.5 },
-  { label: "5.5~6.9", min: 5.5, max: 7 },
-  { label: "7~8.4", min: 7, max: HOT_THRESHOLD },
-  { label: "8.5 이상", min: HOT_THRESHOLD, max: 99 },
+  { label: "낮음 · 4 미만", min: 0, max: 4 },
+  { label: "보통 · 4~5.4", min: 4, max: 5.5 },
+  { label: "관심 · 5.5~6.9", min: 5.5, max: 7 },
+  { label: "높음 · 7~8.4", min: 7, max: HOT_THRESHOLD },
+  { label: "위험 · 8.5 이상", min: HOT_THRESHOLD, max: 99 },
 ];
 
 const WD = ["일", "월", "화", "수", "목", "금", "토"];

@@ -1,22 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GUIDE_HOT_THRESHOLD, SCORE_GUIDE, SCORE_TIERS, tierOf } from "@/lib/scoreGuide";
-import { FlameIcon } from "./CategoryIcon";
+import { GUIDE_HOT_THRESHOLD, SCORE_GUIDE } from "@/lib/scoreGuide";
+import { BAND_WORD, FlameIcon, ScoreBox } from "./CategoryIcon";
+import { OPEN_WELCOME } from "./Welcome";
 
-/** 점수 구간별 색 배지 (설명 창 전용) */
+/** 점수 상자 (설명 창 전용) — 목록의 점수 상자와 같은 5단계 색·말 (2026-12-18 맞춤) */
 function TierBadge({ score }: { score: number }) {
-  const t = tierOf(score);
   return (
-    <span
-      className="inline-flex min-w-[52px] shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-[2px] px-2 py-0.5 text-[13px] font-bold tabular-nums ring-1"
-      style={{ background: t.bg, color: t.fg, boxShadow: `inset 0 0 0 1px ${t.ring}` }}
-    >
-      {score >= GUIDE_HOT_THRESHOLD && <FlameIcon size={11} />}
-      {score.toFixed(1)}
+    <span className="inline-flex shrink-0 items-center gap-0.5">
+      {score >= GUIDE_HOT_THRESHOLD && <FlameIcon size={11} className="text-hot" />}
+      <ScoreBox score={score} />
     </span>
   );
 }
+
+const BAND_RANGES = ["4점 미만", "4~5.4점", "5.5~6.9점", "7~8.4점", "8.5점 이상"];
 
 /** 다른 곳(상세 패널 등)에서 열 때 쓰는 이벤트 이름 */
 export const OPEN_SCORE_GUIDE = "kir:open-score-guide";
@@ -87,13 +86,11 @@ export default function ScoreGuide() {
               <div className="rounded-lg bg-card/70 px-3 py-2.5 ring-1 ring-line-soft">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-ink-2">
                   <span className="font-semibold text-ink">색 구분</span>
-                  {SCORE_TIERS.map((t, k) => (
-                    <span key={t.label} className="flex items-center gap-1.5">
-                      <span className="h-3.5 w-3.5 rounded" style={{ background: t.bg, boxShadow: `inset 0 0 0 1px ${t.ring}` }} />
-                      <b style={{ color: t.label === "핫이슈" ? "#D24A12" : t.fg }}>{t.label}</b>
-                      <span className="text-mute">
-                        {k === 0 ? `${t.min}점 이상` : `${t.min}~${(SCORE_TIERS[k - 1].min - 0.1).toFixed(1)}점`}
-                      </span>
+                  {BAND_WORD.map((w, k) => (
+                    <span key={w} className="flex items-center gap-1.5">
+                      <span className="h-3.5 w-3.5 rounded-[2px]" style={{ background: `var(--score-${k + 1})` }} />
+                      <b className="text-ink">{w}</b>
+                      <span className="text-mute">{BAND_RANGES[k]}</span>
                     </span>
                   ))}
                 </div>
@@ -101,6 +98,16 @@ export default function ScoreGuide() {
                   <b className="text-hot">핫이슈({GUIDE_HOT_THRESHOLD}점 이상)</b>는 지도 핀이 파동으로 깜빡이고, 위쪽 &lsquo;핫이슈만&rsquo; 버튼으로 모아 볼 수 있어요.
                 </p>
               </div>
+
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  window.dispatchEvent(new Event(OPEN_WELCOME));
+                }}
+                className="text-[13px] font-semibold text-accent underline-offset-2 hover:underline"
+              >
+                처음 사용법 다시 보기 →
+              </button>
 
               {SCORE_GUIDE.map((sec) => (
                 <section key={sec.title} className="overflow-hidden rounded-[3px] ring-1 ring-line-soft">

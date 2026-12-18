@@ -34,6 +34,12 @@ export function scoreBand(score: number): 1 | 2 | 3 | 4 | 5 {
   return score >= 8.5 ? 5 : score >= 7 ? 4 : score >= 5.5 ? 3 : score >= 4 ? 2 : 1;
 }
 
+/** 점수 구간을 말로 (2026-12-18 처음 쓰는 사람 점검: 숫자만으론 높은지 낮은지 몰랐음) */
+export const BAND_WORD = ["낮음", "보통", "관심", "높음", "위험"] as const;
+export function scoreWord(score: number) {
+  return BAND_WORD[scoreBand(score) - 1];
+}
+
 /** 타임라인용 점수 상자: 점수가 높을수록 진한 색 (노랑 → 진홍). 낮은 점수는 옅게 깔아 눈에 덜 띄게 (2026-12-12) */
 export function ScoreBox({ score }: { score: number }) {
   const b = scoreBand(score);
@@ -42,8 +48,9 @@ export function ScoreBox({ score }: { score: number }) {
     <span
       className={`inline-flex min-w-[2.7em] shrink-0 items-center justify-center rounded-[2px] px-1 py-px text-[length:calc(13px*var(--fs,1))] font-extrabold tabular-nums ${b >= 4 ? "text-white" : "text-ink"}`}
       style={{ background: `color-mix(in srgb, var(--score-${b}) ${fill}%, transparent)` }}
-      title={`중요도 점수 ${score.toFixed(1)} / 10`}
+      title={`중요도 ${BAND_WORD[b - 1]} · ${score.toFixed(1)}점 / 10점 (높을수록 먼저 확인)`}
     >
+      <span className={`mr-1 text-[0.85em] font-bold ${b >= 4 ? "text-white/90" : "text-ink-2"}`}>{BAND_WORD[b - 1]}</span>
       {score.toFixed(1)}
     </span>
   );

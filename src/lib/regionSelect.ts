@@ -14,6 +14,8 @@ export interface SelectedRegion {
   /** [경도, 위도] 링들 — 짝수·홀수 규칙으로 안팎 판정 (구멍 포함) */
   rings: [number, number][][];
   bbox: [number, number, number, number];
+  /** 지역 검색으로 고른 것: 지도가 그곳으로 날아가야 함 */
+  fly?: boolean;
 }
 
 export interface RegionFeature {

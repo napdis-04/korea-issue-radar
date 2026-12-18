@@ -18,7 +18,7 @@ import type { Issue } from "@/lib/types";
 
 type Collection = { type: "FeatureCollection"; features: RegionFeature[] };
 const geoCache: Partial<Record<RegionLevel, Promise<Collection>>> = {};
-const loadGeo = (level: RegionLevel) => (geoCache[level] ??= fetch(`/geo/${level}.json`).then((r) => r.json() as Promise<Collection>));
+export const loadGeo = (level: RegionLevel) => (geoCache[level] ??= fetch(`/geo/${level}.json`).then((r) => r.json() as Promise<Collection>));
 
 const NONE: RegionStat ={ count: 0, active: 0, max: 0, avg: 0, tier: "none" };
 
@@ -144,9 +144,15 @@ export default function ChoroplethLayer({
       region.rings.map((ring) => ring.map(([x, y]) => [y, x] as [number, number])),
       { className: "kir-region-selected", interactive: false, weight: 2.4, fill: false },
     ).addTo(map);
+    // 지역 검색으로 고른 지역은 그곳으로 날아감 (지도에서 누른 지역은 누를 때 이미 날아감)
+    if (region.fly) {
+      const [minX, minY, maxX, maxY] = region.bbox;
+      map.flyToBounds([[minY, minX], [maxY, maxX]], { paddingTopLeft: [36, 36], paddingBottomRight: [36 + rightInset, bottomInset], maxZoom: 11, duration: 0.8 });
+    }
     return () => {
       outline.remove();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [region, map]);
 
   return null;

@@ -13,9 +13,9 @@ export function formatTime(iso: string): string {
  */
 export const timeUnknown = (iso: string, provider: string) => provider === "its_incident" && iso.slice(11, 19) === "00:00:00";
 
-/** 화면에 쓰는 이슈 시각 (HH:MM, 모르면 "시각 미상") */
+/** 화면에 쓰는 이슈 시각 (HH:MM, 모르면 "시각 정보 없음" — "미상"은 데이터가 덜 된 것처럼 보여서 2026-12-18 바꿈) */
 export function issueTime(i: Pick<Issue, "publishedAt" | "provider">, iso = i.publishedAt): string {
-  return timeUnknown(iso, i.provider) ? "시각 미상" : formatTime(iso);
+  return timeUnknown(iso, i.provider) ? "시각 정보 없음" : formatTime(iso);
 }
 
 export function formatDateLabel(date: string): string {

@@ -10,6 +10,7 @@
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { Circle, Marker, useMap } from "react-leaflet";
+import type { Issue } from "@/lib/types";
 
 type Fix = { lat: number; lng: number; acc: number };
 type State = "idle" | "asking" | "on" | "denied" | "unavailable";
@@ -21,9 +22,18 @@ const icon = L.divIcon({
   iconAnchor: [11, 11],
 });
 
+/** 내 주변 요약 반경 (2026-12-18 처음 쓰는 사람 점검 1번: "우리 동네는?") */
+const NEAR_KM = 10;
+function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = Math.PI / 180;
+  const x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r);
+  const y = (b.lat - a.lat) * r;
+  return Math.sqrt(x * x + y * y) * 6371;
+}
+
 const OPTS: PositionOptions = { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 };
 
-export default function MyLocationLayer({ phone, bottomInset = 0 }: { phone: boolean; bottomInset?: number }) {
+export default function MyLocationLayer({ phone, bottomInset = 0, issues = [], onSelect }: { phone: boolean; bottomInset?: number; issues?: Issue[]; onSelect?: (id: string) => void }) {
   const map = useMap();
   const [fix, setFix] = useState<Fix | null>(null);
   const [state, setState] = useState<State>("idle");
@@ -31,12 +41,15 @@ export default function MyLocationLayer({ phone, bottomInset = 0 }: { phone: boo
   const watchRef = useRef<number | null>(null);
   const flyNext = useRef(false);
   const btnRef = useRef<HTMLDivElement>(null);
+  // 내 위치로 갔을 때 잠깐 보여 주는 "내 주변 10km" 요약
+  const [near, setNear] = useState(false);
 
   const fly = (f: Fix) => {
     const z = Math.max(map.getZoom(), 13);
     // 휴대폰에서 서랍이 반쯤 올라와 있으면 그만큼 위로 올려 보이게
     const p = map.project([f.lat, f.lng], z).add([0, bottomInset / 2]);
     map.flyTo(map.unproject(p, z), z, { duration: 0.8 });
+    setNear(true);
   };
 
   const start = () => {
@@ -82,6 +95,12 @@ export default function MyLocationLayer({ phone, bottomInset = 0 }: { phone: boo
   }, [phone]);
 
   useEffect(() => {
+    if (!near) return;
+    const t = setTimeout(() => setNear(false), 9000);
+    return () => clearTimeout(t);
+  }, [near]);
+
+  useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), 5000);
     return () => clearTimeout(t);
@@ -103,6 +122,13 @@ export default function MyLocationLayer({ phone, bottomInset = 0 }: { phone: boo
     start();
   };
 
+  const nearby = fix
+    ? issues
+        .filter((i) => i.location && kmBetween(fix, i.location) <= NEAR_KM)
+        .sort((a, b) => b.score - a.score)
+    : [];
+  const top = nearby[0];
+
   const label = state === "on" ? "내 위치로 가기" : state === "denied" ? "위치 권한이 꺼져 있어요" : "내 위치 보기";
 
   return (
@@ -110,8 +136,24 @@ export default function MyLocationLayer({ phone, bottomInset = 0 }: { phone: boo
       {fix && fix.acc < 3000 && (
         <Circle center={[fix.lat, fix.lng]} radius={fix.acc} pathOptions={{ color: "#3b82f6", weight: 1, opacity: 0.5, fillColor: "#3b82f6", fillOpacity: 0.12, interactive: false }} />
       )}
+      {fix && near && (
+        <Circle center={[fix.lat, fix.lng]} radius={NEAR_KM * 1000} pathOptions={{ color: "#3b82f6", weight: 1.2, opacity: 0.55, dashArray: "4 6", fill: false, interactive: false }} />
+      )}
       {fix && <Marker position={[fix.lat, fix.lng]} icon={icon} interactive={false} keyboard={false} zIndexOffset={1000} />}
       <div ref={btnRef} className="absolute bottom-9 right-3 z-[1000] flex items-center gap-2">
+        {near && fix && !note && (
+          <div role="status" className="max-w-[250px] rounded-[4px] border border-line bg-panel px-2.5 py-2 text-ink shadow-sm">
+            <p className="text-[12.5px] text-mute">내 주변 {NEAR_KM}km</p>
+            <p className="text-[14px] font-bold">
+              {nearby.length > 0 ? <>진행 중 이슈 <span className="tabular-nums">{nearby.length}</span>건</> : "지금은 이슈가 없어요"}
+            </p>
+            {top && (
+              <button onClick={() => onSelect?.(top.id)} className="mt-1 block max-w-full truncate text-left text-[12.5px] text-ink-2 underline-offset-2 hover:underline">
+                가장 높은 점수 <b className="tabular-nums text-ink">{top.score.toFixed(1)}</b> · {top.title}
+              </button>
+            )}
+          </div>
+        )}
         {note && (
           <p role="status" className="max-w-[230px] rounded-[4px] border border-line bg-panel px-2.5 py-1.5 text-[12.5px] leading-snug text-ink shadow-sm">
             {note}

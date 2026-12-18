@@ -298,22 +298,22 @@ export default function Sidebar(p: Props) {
                 <span className="text-mute">/{p.counts.located}</span>건
               </span>
               <Check checked={p.includeNational} onChange={p.onIncludeNational}>
-                위치 없는 이슈 포함 <span className="text-mute tabular-nums">({p.counts.national})</span>
+                위치 없는 이슈도 보기 <span className="text-mute tabular-nums">({p.counts.national})</span>
               </Check>
             </div>
           )}
           {/* 좁은 목록 칸(태블릿)에서 설명 글자가 두 줄로 쪼개졌음 → 설명은 한 줄로 줄이고(…), 체크 칸은 줄바꿈 안 함 (2026-12-12) */}
           <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-mute">산불 예방 캠페인 같은 홍보 문자</span>
+            <span className="min-w-0 truncate text-mute">‘산불 조심’ 같은 홍보 문자</span>
             <Check checked={p.showPreventive} onChange={p.onShowPreventive}>
-              예방·홍보 문자 보기 <span className="text-mute tabular-nums">({p.counts.preventive})</span>
+              홍보 문자도 보기 <span className="text-mute tabular-nums">({p.counts.preventive})</span>
             </Check>
           </div>
           {p.counts.ended !== null && (
             <div className="flex items-center justify-between gap-2">
-              <span className="min-w-0 truncate text-mute">해제된 특보·끝난 사고</span>
+              <span className="min-w-0 truncate text-mute">지금은 진행 중인 것만 보여요</span>
               <Check checked={p.showEnded} onChange={p.onShowEnded}>
-                끝난 상황만 보기 <span className="text-mute tabular-nums">({p.counts.ended})</span>
+                이미 끝난 것 보기 <span className="text-mute tabular-nums">({p.counts.ended})</span>
               </Check>
             </div>
           )}
