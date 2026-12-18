@@ -283,7 +283,8 @@ export default function RadarApp({
     (r: RouteState | null) => {
       setRoute(r);
       setSelectedId(null);
-      if (r && mobile) setSheet((s) => (s === "peek" ? "half" : s));
+      // 휴대폰: 경로 전체가 보이게 서랍을 접는다 (반쯤 올리면 지도 남는 높이가 100px 남짓이라 길이 잘림). 목록은 서랍을 올려서 봄.
+      if (r && mobile) setSheet("peek");
     },
     [mobile],
   );

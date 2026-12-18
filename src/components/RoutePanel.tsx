@@ -107,8 +107,13 @@ export default function RoutePanel({
           <span className="text-mute">→</span>
           <EndMark kind="to" />
           <span className="min-w-0 truncate font-semibold">{route.to.name}</span>
-          <span className="ml-auto shrink-0 tabular-nums text-ink-2">
-            이슈 <b className={hits.length ? "text-hot" : ""}>{hits.length}</b>
+          <span className="ml-auto flex shrink-0 flex-col items-end leading-tight tabular-nums text-ink-2">
+            <span>
+              이슈 <b className={hits.length ? "text-hot" : ""}>{hits.length}</b>
+            </span>
+            <span className="text-[11.5px] text-mute">
+              {formatKm(route.result.distance / 1000)} · {formatDuration(route.result.duration)}
+            </span>
           </span>
         </button>
         <CloseButton onClick={onClose} />
@@ -355,7 +360,7 @@ function PlaceInput({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKey}
-          className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-mute"
+          className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none sm:text-[14px] placeholder:text-mute"
           autoComplete="off"
           enterKeyHint="search"
         />
@@ -376,7 +381,7 @@ function PlaceInput({
         )}
       </div>
       {showList && (
-        <ul id={listId} role="listbox" className="thin-scroll absolute inset-x-0 top-[calc(100%+2px)] z-10 max-h-64 overflow-y-auto rounded-[3px] border border-line bg-card py-0.5">
+        <ul id={listId} role="listbox" className="thin-scroll absolute inset-x-0 top-[calc(100%+2px)] z-10 max-h-[min(16rem,calc(100dvh-26.5rem))] overflow-y-auto overscroll-contain rounded-[3px] border border-line bg-card py-0.5">
           {status === "loading" && <li className="px-3 py-2 text-[13px] text-mute">찾는 중…</li>}
           {status === "error" && <li className="px-3 py-2 text-[13px] font-semibold text-warn-ink">{msg}</li>}
           {status === "idle" && options.length === 0 && <li className="px-3 py-2 text-[13px] text-mute">찾는 곳이 없어요. 다른 이름으로 검색해 보세요.</li>}

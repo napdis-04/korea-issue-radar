@@ -33,7 +33,7 @@ export default function RouteLayer({ route, phone, bottomInset = 0, rightInset =
   useEffect(() => {
     const b = L.latLngBounds(route.path);
     if (!b.isValid()) return;
-    map.flyToBounds(b, { paddingTopLeft: phone ? [24, 70] : [392, 60], paddingBottomRight: phone ? [24, 24 + bottomInset] : [40 + rightInset, 70], duration: 0.9, maxZoom: 15 });
+    map.flyToBounds(b, { paddingTopLeft: phone ? [28, 84] : [392, 60], paddingBottomRight: phone ? [28, 32 + bottomInset] : [40 + rightInset, 70], duration: 0.9, maxZoom: 15 });
     // 새 경로일 때만 (서랍 높이가 바뀔 때마다 다시 맞추지 않음)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.path, map]);
