@@ -470,3 +470,16 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
   .kir-route-panel { transition: opacity 150ms ease; }
   @starting-style { .kir-route-panel { transform: none; } }
 }
+
+/* 내 위치 (2026-12-18): 흰 테두리 파란 점 + 퍼지는 고리 */
+.kir-me { position: relative; }
+.kir-me-dot {
+  position: absolute; inset: 4px; border-radius: 50%; background: #2563eb; border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(11, 18, 32, 0.35), 0 1px 4px rgba(11, 18, 32, 0.4);
+}
+.kir-me-pulse {
+  position: absolute; inset: 0; border-radius: 50%; background: rgba(37, 99, 235, 0.35);
+  animation: kir-me-pulse 2s ease-out infinite;
+}
+@keyframes kir-me-pulse { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kir-me-pulse { animation: none; opacity: 0.4; } }
