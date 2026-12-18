@@ -180,8 +180,9 @@ export default function Landing() {
             />
             <Stat
               label="핫이슈"
-              value={briefing ? `${real.filter(isHot).length}` : "—"}
-              unit="건"
+              // 0건일 때 큰 "0"은 사이트가 비어 보여서 "없음"으로 (2026-12-18 점검)
+              value={briefing ? (real.some(isHot) ? `${real.filter(isHot).length}` : "없음") : "—"}
+              unit={briefing && real.some(isHot) ? "건" : undefined}
               hot={!!briefing && real.some(isHot)}
             />
             <Stat

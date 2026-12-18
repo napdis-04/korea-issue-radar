@@ -9,7 +9,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
 import { HOT_THRESHOLD, type Category, type Provider } from "@/lib/types";
 import type { StatsData, StatsRow } from "@/lib/stats";
-import { isLightAir, isMinorTraffic } from "@/lib/statsFilters";
+import { isLightAir, isMinorTraffic, kindGroup } from "@/lib/statsFilters";
 import { ratioText, type AnomalyResult } from "@/lib/anomaly";
 
 const RANGES = [
@@ -102,6 +102,19 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
   const lightAir = useMemo(() => rows.filter(isLightAir).length, [rows]);
   const minorTraffic = useMemo(() => rows.filter(isMinorTraffic).length, [rows]);
   const filtered = activeCats.size < CATEGORY_ORDER.length || hotOnly;
+  // 유형별 막대는 그 유형이 가장 많이 속한 분류의 색 (2026-12-18 점검: 지도·범례와 같은 색 체계로)
+  const kindColor = useMemo(() => {
+    const by = new Map<string, Map<Category, number>>();
+    for (const r of counted) {
+      const k = kindGroup(r.k);
+      const m = by.get(k) ?? new Map<Category, number>();
+      m.set(r.c, (m.get(r.c) ?? 0) + 1);
+      by.set(k, m);
+    }
+    const out = new Map<string, string>();
+    for (const [k, m] of by) out.set(k, CATEGORIES[[...m].sort((a, b) => b[1] - a[1])[0][0]].color);
+    return out;
+  }, [counted]);
 
   return (
     <div className="thin-scroll h-full overflow-y-auto overscroll-contain bg-panel-2">
@@ -144,8 +157,9 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
                 <Ranking
                   title="유형별 이슈"
                   note="재난 종류"
-                  items={countBy(counted, (r) => r.k)}
+                  items={countBy(counted, (r) => kindGroup(r.k))}
                   color="var(--chart-kind)"
+                  colorOf={(name) => kindColor.get(name)}
                 />
               </div>
             </div>
@@ -303,8 +317,10 @@ function Donut({ parts, total }: { parts: { n: number; color: string; label: str
 }
 
 /** 가로 막대 순위 (상위 15) */
-function Ranking({ title, note, items, color, footnote }: { title: string; note: string; items: [string, number][]; color: string; footnote?: string }) {
-  const top = items.slice(0, 15);
+/** 순위 목록. 10위까지 (2026-12-18 점검: 15위면 왼쪽 칸이 오른쪽보다 훨씬 길어 아래가 비었음) */
+const RANK_MAX = 10;
+function Ranking({ title, note, items, color, colorOf, footnote }: { title: string; note: string; items: [string, number][]; color: string; colorOf?: (name: string) => string | undefined; footnote?: string }) {
+  const top = items.slice(0, RANK_MAX);
   const max = Math.max(1, ...top.map(([, n]) => n));
   return (
     <Panel className="p-4">
@@ -317,16 +333,17 @@ function Ranking({ title, note, items, color, footnote }: { title: string; note:
               4위부터는 막대를 흐리게 해서 상위가 먼저 보이게. 색 줄무늬·알약 모양은 쓰지 않음 */}
           {top.map(([name, n], i) => {
             const hi = i < 3;
+            const c = colorOf?.(name) ?? color;
             return (
               <li
                 key={name}
                 title={`${name} ${fmt(n)}건`}
                 className={hi ? "-mx-1.5 rounded-[3px] px-1.5 py-1" : ""}
-                style={hi ? { background: `color-mix(in srgb, ${color} 9%, transparent)` } : undefined}
+                style={hi ? { background: `color-mix(in srgb, ${c} 9%, transparent)` } : undefined}
               >
                 <div className="flex items-center gap-2 text-[13px]">
                   {hi ? (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] text-[12px] font-bold tabular-nums text-panel" style={{ background: color }}>
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] text-[12px] font-bold tabular-nums text-panel" style={{ background: c }}>
                       {i + 1}
                     </span>
                   ) : (
@@ -337,14 +354,14 @@ function Ranking({ title, note, items, color, footnote }: { title: string; note:
                 </div>
                 <div
                   className={`kir-grow-x ml-7 mt-1 rounded-[1px] ${hi ? "h-[7px]" : "h-[5px]"}`}
-                  style={{ width: `calc((100% - 1.75rem) * ${n / max})`, minWidth: 3, background: color, opacity: hi ? 1 : 0.55, ...delay(i * 45) }}
+                  style={{ width: `calc((100% - 1.75rem) * ${n / max})`, minWidth: 3, background: c, opacity: hi ? 1 : 0.55, ...delay(i * 45) }}
                 />
               </li>
             );
           })}
         </ol>
       )}
-      {items.length > 15 && <p className="mt-3 text-right text-[12px] text-mute">외 {items.length - 15}곳·종류</p>}
+      {items.length > RANK_MAX && <p className="mt-3 text-right text-[12px] text-mute">외 {items.length - RANK_MAX}곳·종류</p>}
       {footnote && <p className="mt-2 text-[12px] text-mute">{footnote}</p>}
     </Panel>
   );
@@ -405,7 +422,7 @@ function Daily({ rows, dates, firstSeen }: { rows: StatsRow[]; dates: string[]; 
       {dates.length === 1 ? (
         <p className="py-6 text-center text-[13px] text-mute">하루만 고르면 일별 그래프 대신 아래 시간대별을 보세요</p>
       ) : (
-        <Columns cols={cols} labelEvery={Math.ceil(dates.length / 10)} markers={markers} />
+        <Columns cols={cols} height={170} labelEvery={Math.ceil(dates.length / 10)} markers={markers} />
       )}
       {added.length > 0 && dates.length > 1 && (
         <p className="mt-2 text-[12px] leading-relaxed text-warn-ink">
@@ -424,7 +441,7 @@ function Hourly({ rows }: { rows: StatsRow[] }) {
   return (
     <Panel className="p-4">
       <Title note={rows.length ? `처음 생긴 시각 기준 · 가장 많은 때 ${peak}시대` : "처음 생긴 시각 기준"}>시간대별 이슈 (0~23시)</Title>
-      <Columns cols={cols} height={96} labelEvery={3} />
+      <Columns cols={cols} height={150} labelEvery={3} />
     </Panel>
   );
 }
@@ -437,7 +454,7 @@ function Scores({ rows }: { rows: StatsRow[] }) {
   return (
     <Panel className="p-4">
       <Title note="규칙 기반 점수 (점수 기준 참고)">위험 점수 분포</Title>
-      <Columns cols={cols} height={80} />
+      <Columns cols={cols} height={130} />
     </Panel>
   );
 }

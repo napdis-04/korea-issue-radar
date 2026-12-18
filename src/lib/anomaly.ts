@@ -5,7 +5,7 @@
 // 수집을 중간에 시작했거나 PC 가 꺼져 빠진 날이 있는 출처는, 자료가 실제로 있는 날만으로 평균을 낸다 →
 // "자료가 없던 날 = 0건"으로 잡혀 오늘이 급증처럼 보이는 일을 막는다. 자료가 7일 미만인 출처는 비교에서 뺀다.
 
-import { isCounted } from "./statsFilters";
+import { isCounted, kindGroup } from "./statsFilters";
 import type { StatsRow } from "./stats";
 import type { Category, Provider } from "./types";
 
@@ -100,7 +100,7 @@ export function computeAnomaly(
       totalToday++;
       for (const a of [get(null, r.c), ...(r.s ? [get(r.s, r.c)] : [])]) {
         a.today++;
-        a.kinds.set(r.k, (a.kinds.get(r.k) ?? 0) + 1);
+        a.kinds.set(kindGroup(r.k), (a.kinds.get(kindGroup(r.k)) ?? 0) + 1);
       }
     } else if (inWindow.has(r.d)) {
       const w = 1 / daysOf(r.p);

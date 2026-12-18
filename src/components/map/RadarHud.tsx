@@ -4,7 +4,7 @@
  * 지도 위 관제 피드 (Leaflet 지도 안에 띄움). PC: 오른쪽 위, 펼친 채로.
  * 휴대폰(compact): 왼쪽 위에 접힌 알약("LIVE 129 · 긴급 0") → 누르면 펼쳐지고, 이슈를 고르면 다시 접힘.
  * - 요약: 진행 중 이슈 수 · 긴급(8.5점 이상) 수
- * - TOP 5: 진행 중 이슈를 점수순으로. 누르면 지도가 그 핀으로 부드럽게 확대해 날아가고(onFly) 상세가 열린다(onSelect).
+ * - TOP 5 (처음엔 접힘): 진행 중 이슈를 점수순으로. 누르면 지도가 그 핀으로 부드럽게 확대해 날아가고(onFly) 상세가 열린다(onSelect).
  * 지도 위에 떠 있으므로 누르기·휠이 지도로 새지 않게 막는다.
  */
 
@@ -37,7 +37,8 @@ export default function RadarHud({
   replaying?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(!compact);
+  // TOP 5 는 처음엔 접어 둔다 (2026-12-18 점검: 같은 이슈가 속보 띠·지도 이름표·TOP 5·목록에 네 번 나와 화면이 붐빔). "펼치기"로 볼 수 있음
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!ref.current) return;
     L.DomEvent.disableClickPropagation(ref.current);
