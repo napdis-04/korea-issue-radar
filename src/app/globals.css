@@ -81,6 +81,8 @@ body {
   .kir-pin { transform: scale(0.82); }
   html { -webkit-tap-highlight-color: transparent; }
 }
+/* 휴대폰에서 단추를 빠르게 두 번 눌러도 화면이 확대되지 않고 바로 반응 (2026-12-18 점검) */
+button, a, [role="button"], input, select, label { touch-action: manipulation; }
 
 /* OS 설정과 무관하게 사이트 안 버튼으로 고른 테마를 쓴다 */
 :root {
@@ -442,6 +444,7 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 /* ── 하루 재생 (components/map/ReplayBar.tsx · ReplayLayer.tsx, 2026-12-12) ── */
 .kir-replay-ring { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c); box-shadow: 0 0 10px var(--c); animation: kir-replay-ring 1.2s var(--ease-out) infinite; pointer-events: none; }
 @keyframes kir-replay-ring { from { transform: scale(0.6); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kir-replay-ring { animation: none; opacity: 0.6; transform: scale(1.4); } }
 .kir-replay-range { appearance: none; background: transparent; cursor: pointer; height: 100%; }
 .kir-replay-range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.7); }
 .kir-replay-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #38bdf8; }

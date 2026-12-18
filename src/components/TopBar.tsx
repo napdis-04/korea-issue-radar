@@ -133,7 +133,7 @@ export default function TopBar(p: Props) {
           </svg>
         </div>
         <div className="leading-tight">
-          <div className="truncate text-[15px] font-extrabold tracking-tight text-focus md:text-[16.5px]">KOREA ISSUE RADAR</div>
+          <h1 translate="no" className="truncate text-[15px] font-extrabold tracking-tight text-focus md:text-[16.5px]">KOREA ISSUE RADAR</h1>
           <div className="hidden items-center gap-1.5 text-[12.5px] text-mute sm:flex">
             <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-hot" />
             실시간 재난·안전 이슈 지도

@@ -799,3 +799,9 @@ npm run dev      # http://localhost:3000
 - 오른쪽 아래 40px 단추(조준 모양): 위치가 있으면 그곳으로 날아감(줌 13 이상, 서랍이 올라와 있으면 그만큼 위로). 거부됐으면 "위치 권한이 꺼져 있어요. 브라우저 설정에서…" 5초 안내. PC 는 처음에 묻지 않고 단추를 눌렀을 때만 물음.
 - 확인: scratchpad me.mjs (Edge 헤드리스 390x844). 헤드리스 Edge 는 권한을 줘도 위치를 거부하므로 navigator.geolocation 을 가짜로 바꿔 확인(서울시청). 거부 경우는 Browser.setPermission denied. 실제 휴대폰 허용 창은 https(실제 사이트)에서만 뜸.
 
+
+## 94. 사이트 전체 점검 (2026-12-18, web-design-guidelines 기준 + 실제 사이트 측정)
+- 실제 사이트: /, /radar, /status 콘솔 오류 없음. /radar LCP 0.76초, CLS 0.062, DOM 1,203개. JS+CSS 압축 219KB, /radar HTML br 49KB. /api/stats CDN HIT 0.07초.
+- 고침: 머리줄 "KOREA ISSUE RADAR" 를 h1 로(/radar 에 제목이 없었음, translate="no"), 단추·링크·입력에 touch-action: manipulation(휴대폰 두 번 눌러 확대 막기), 하루 재생 고리에 움직임 줄이기 설정 반영.
+- 그대로 둠: 목록 가상화(최대 수백 건이라 불필요), 본문 건너뛰기 링크, 날짜 형식 Intl 전환(한국어 전용 사이트).
+- UTIC 은 2026-12-15 무렵부터 실패: 이 PC 공인 IP 가 승인 대역 밖으로 바뀜(resultCode 03). 사용자가 새 IP 로 재신청해야 함 (IP 는 저장소에 적지 않음).
