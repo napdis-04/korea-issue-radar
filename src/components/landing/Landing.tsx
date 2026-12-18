@@ -122,10 +122,10 @@ export default function Landing() {
   return (
     <main className="landing relative h-full overflow-y-auto overflow-x-hidden text-white">
       <div className="landing-grid pointer-events-none absolute inset-0" />
-      <div className="relative mx-auto flex min-h-full max-w-[1240px] flex-col items-center justify-center gap-8 px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:px-6 sm:py-10 lg:flex-row lg:gap-6">
+      <div className="relative mx-auto flex min-h-full max-w-[1340px] flex-col items-center justify-center gap-8 px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:px-6 sm:py-10 lg:flex-row lg:gap-10">
         {/* 왼쪽: 제목과 버튼 */}
-        <section className="w-full max-w-[560px] text-center lg:text-left">
-          <div className="inline-flex items-center gap-2 rounded-[3px] border border-white/15 bg-white/[0.06] px-3 py-1 text-[12.5px] font-semibold tracking-wide text-white/80">
+        <section className="w-full max-w-[600px] text-center lg:text-left">
+          <div className="inline-flex items-center gap-2 rounded-[3px] border border-white/15 bg-white/[0.06] px-3 py-1 text-[13px] font-semibold tracking-wide text-white/85 lg:text-[14px]">
             <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-[#ff7a3d]" />
             LIVE · 공식 데이터 실시간 수집
           </div>
@@ -137,7 +137,7 @@ export default function Landing() {
           <p className="mt-5 break-keep text-[clamp(17px,1.8vw,21px)] font-semibold text-white/90">
             지금, 대한민국 어디서 무슨 일이 일어나고 있을까?
           </p>
-          <p className="mt-2.5 break-keep text-[15px] leading-relaxed text-white/60">
+          <p className="mt-2.5 break-keep text-[15.5px] leading-relaxed text-white/70 lg:text-[17px]">
             재난문자·기상특보·홍수·미세먼지·도로 사고까지 공식 기관 7곳의
             데이터 9종을 AI 없이 자동으로 모아, 지도와 재난 통계로 중요한 것부터
             한눈에 보여 드립니다.
@@ -188,11 +188,11 @@ export default function Landing() {
             />
           </dl>
 
-          <ul className="mt-4 flex flex-wrap justify-center gap-x-3.5 gap-y-1.5 text-[12.5px] text-white/55 lg:justify-start">
+          <ul className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[13px] text-white/70 lg:justify-start lg:text-[14.5px]">
             {CATEGORY_ORDER.map((c) => (
               <li key={c} className="flex items-center gap-1.5">
                 <span
-                  className="inline-block h-2 w-2 rounded-[1px]"
+                  className="inline-block h-2.5 w-2.5 rounded-[1px]"
                   style={{ background: CATEGORIES[c].color }}
                 />
                 {CATEGORIES[c].short}
@@ -205,20 +205,20 @@ export default function Landing() {
             {/* eslint-disable-next-line @next/next/no-img-element -- 작은 고정 SVG */}
             <img src="/qr.svg" alt="사이트 주소 QR 코드" width={92} height={92} className="rounded-[2px] bg-white p-1" />
             <div>
-              <div className="text-[15px] font-bold text-white">휴대폰으로 보기</div>
-              <p className="mt-1 text-[13px] leading-snug text-white/60">
+              <div className="text-[16.5px] font-bold text-white">휴대폰으로 보기</div>
+              <p className="mt-1 text-[14.5px] leading-snug text-white/70">
                 카메라로 QR 코드를 비추면 바로 열려요.
                 <br />
                 휴대폰 화면에 맞춘 지도와 목록으로 볼 수 있어요.
               </p>
-              <div className="mt-1.5 text-[12.5px] font-semibold tabular-nums text-white/45">korea-issue-radar.vercel.app</div>
+              <div className="mt-1.5 text-[13.5px] font-semibold tabular-nums text-white/55">korea-issue-radar.vercel.app</div>
             </div>
           </div>
         </section>
 
         {/* 오른쪽: 레이더 */}
         <section
-          className="relative aspect-square w-full max-w-[min(560px,78vh)] shrink-0"
+          className="relative aspect-square w-full max-w-[min(620px,80vh)] shrink-0"
           aria-label="오늘 이슈 위치 레이더"
         >
           <div className="landing-sweep absolute inset-[1.5%] rounded-full" />
@@ -321,13 +321,13 @@ function Stat({
 }) {
   return (
     <div>
-      <dt className="text-[12px] font-medium text-white/50">{label}</dt>
+      <dt className="text-[13px] font-medium text-white/65 lg:text-[14px]">{label}</dt>
       <dd
-        className={`mt-0.5 text-[22px] font-extrabold tabular-nums ${hot ? "text-[#ff8a52]" : "text-white"}`}
+        className={`mt-0.5 text-[24px] font-extrabold tabular-nums lg:text-[27px] ${hot ? "text-[#ff8a52]" : "text-white"}`}
       >
         {value}
         {unit && value !== "—" && (
-          <span className="ml-0.5 text-[13px] font-semibold text-white/50">
+          <span className="ml-0.5 text-[14px] font-semibold text-white/60">
             {unit}
           </span>
         )}
@@ -392,14 +392,16 @@ interface Placed {
   right: boolean;
 }
 
-const LABEL_H = 28;
+// 이름표 글자 13 → 15px (2026-12-18 사용자 요청: 작은 글씨 더 잘 보이게)
+const LABEL_FS = 15;
+const LABEL_H = 32;
 
 /** 이름표 자리 잡기: 점 오른쪽(또는 왼쪽) → 겹치면 반대쪽 → 위아래로 한 칸씩 옮겨 겹치지 않는 자리 */
 /** 13px 굵은 Pretendard 대략 폭: 한글 12.7, 띄어쓰기 3.4, 가운뎃점 4.2, 그 밖(숫자·영문) 7.4 */
 function textWidth(t: string): number {
   let w = 0;
   for (const ch of t) w += /[\uac00-\ud7a3]/.test(ch) ? 12.7 : ch === " " ? 3.4 : ch === "·" ? 4.2 : 7.4;
-  return Math.ceil(w);
+  return Math.ceil((w * LABEL_FS) / 13);
 }
 
 function placeCallouts(issues: Issue[]): Placed[] {
@@ -417,13 +419,13 @@ function placeCallouts(issues: Issue[]): Placed[] {
     const text =
       issue.title.length > 16 ? `${issue.title.slice(0, 15)}…` : issue.title;
     // 글자 수 × 13px 로 어림하면 띄어쓰기·숫자 자리까지 한글 폭으로 잡혀 이름표 오른쪽이 비었음 → 글자 종류별 폭 (2026-12-12)
-    const w = 24 + textWidth(text) + 6 + 21 + 11;
+    const w = 24 + textWidth(text) + 6 + 25 + 11;
     const prefer = x < 360;
     let best: Placed | null = null;
-    outer: for (const dy of [0, -34, 34, -68, 68, -102, 102]) {
+    outer: for (const dy of [0, -38, 38, -76, 76, -114, 114]) {
       for (const right of [prefer, !prefer]) {
         const lx = right ? x + 18 : x - 18 - w;
-        const ly = y - 14 + dy;
+        const ly = y - LABEL_H / 2 + dy;
         if (lx < 4 || lx + w > 596 || ly < 4 || ly + LABEL_H > 596) continue;
         if (!hit(lx, ly, w)) {
           best = { issue, x, y, text, w, lx, ly, right };
@@ -441,7 +443,7 @@ function Callout({ issue, x, y, text, w, lx, ly, right }: Placed) {
   return (
     <g style={{ pointerEvents: "none" }}>
       <path
-        d={`M${x} ${y}L${right ? lx : lx + w} ${ly + 14}`}
+        d={`M${x} ${y}L${right ? lx : lx + w} ${ly + LABEL_H / 2}`}
         stroke="rgba(255,255,255,0.45)"
         strokeWidth="1"
       />
@@ -449,17 +451,17 @@ function Callout({ issue, x, y, text, w, lx, ly, right }: Placed) {
         x={lx}
         y={ly}
         width={w}
-        height={28}
+        height={LABEL_H}
         rx={3}
         fill="rgba(11,18,34,0.88)"
         stroke="rgba(255,255,255,0.22)"
       />
-      <circle cx={lx + 13} cy={ly + 14} r={4} fill={markOf(issue).color} />
+      <circle cx={lx + 13} cy={ly + LABEL_H / 2} r={4.5} fill={markOf(issue).color} />
       <text
         x={lx + 24}
-        y={ly + 18.5}
+        y={ly + LABEL_H / 2 + 5.2}
         fill="#fff"
-        fontSize="13"
+        fontSize={LABEL_FS}
         fontWeight="700"
       >
         {text}
