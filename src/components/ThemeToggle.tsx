@@ -23,7 +23,8 @@ export default function ThemeToggle() {
           <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
         </svg>
       )}
-      <span className="hidden lg:inline">{dark ? "밝게" : "어둡게"}</span>
+      {/* 머리줄이 한 줄에 들어가게 글자는 아주 넓은 화면에서만 (휴대폰 단추 자리, 2026-12-18) */}
+      <span className="hidden min-[2000px]:inline">{dark ? "밝게" : "어둡게"}</span>
     </button>
   );
 }
