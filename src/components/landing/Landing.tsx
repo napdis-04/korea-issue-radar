@@ -174,7 +174,8 @@ export default function Landing() {
 
           {/* 오늘 숫자 */}
           {/* 핫이슈 칸은 핫이슈가 있을 때만 (2026-12-18 사용자 요청: "0건"·"없음" 모두 어색) — 없으면 두 칸 */}
-          <dl className={`mt-8 grid gap-2 rounded-[4px] border border-white/10 bg-white/[0.04] p-3 text-center ${hotCount > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
+          {/* 칸 수와 상관없이 숫자끼리 가깝게: 가운데 모아 얇은 구분선으로 나눔 (2026-12-18: 두 칸일 때 사이가 너무 벌어졌음) */}
+          <dl className="mt-8 flex justify-center divide-x divide-white/10 rounded-[4px] border border-white/10 bg-white/[0.04] py-3 text-center [&>div]:px-5 sm:[&>div]:px-10">
             <Stat
               label="진행 중 이슈"
               value={briefing ? `${real.length}` : "—"}
