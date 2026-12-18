@@ -97,6 +97,7 @@ export default function Landing() {
     () => (briefing?.issues ?? []).filter((i) => !i.preventive && !i.test && !i.resolved),
     [briefing],
   );
+  const hotCount = real.filter(isHot).length;
   const blips = useMemo(
     () => real.filter((i) => i.location).sort((a, b) => a.score - b.score),
     [real],
@@ -172,19 +173,14 @@ export default function Landing() {
           </div>
 
           {/* 오늘 숫자 */}
-          <dl className="mt-8 grid grid-cols-3 gap-2 rounded-[4px] border border-white/10 bg-white/[0.04] p-3 text-center">
+          {/* 핫이슈 칸은 핫이슈가 있을 때만 (2026-12-18 사용자 요청: "0건"·"없음" 모두 어색) — 없으면 두 칸 */}
+          <dl className={`mt-8 grid gap-2 rounded-[4px] border border-white/10 bg-white/[0.04] p-3 text-center ${hotCount > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
             <Stat
               label="진행 중 이슈"
               value={briefing ? `${real.length}` : "—"}
               unit="건"
             />
-            <Stat
-              label="핫이슈"
-              // 0건일 때 큰 "0"은 사이트가 비어 보여서 "없음"으로 (2026-12-18 점검)
-              value={briefing ? (real.some(isHot) ? `${real.filter(isHot).length}` : "없음") : "—"}
-              unit={briefing && real.some(isHot) ? "건" : undefined}
-              hot={!!briefing && real.some(isHot)}
-            />
+            {hotCount > 0 && <Stat label="핫이슈" value={`${hotCount}`} unit="건" hot />}
             <Stat
               label="마지막 수집"
               value={lastAt ? formatTime(lastAt) : "—"}
