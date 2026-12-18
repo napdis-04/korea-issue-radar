@@ -36,6 +36,8 @@ interface Props {
   onClearRegion: () => void;
   /** 연쇄만 보기 중이면: 연결 수, 이슈별 "원인/영향 · …" 설명, 끄기 */
   chains?: { count: number; notes: Map<string, string[]>; onClear: () => void } | null;
+  /** 경로 확인 중이면: 출발·도착 이름, 경로 위 이슈 수, 이슈별 "경로 · 출발 12km 지점", 끄기 */
+  route?: { from: string; to: string; count: number; notes: Map<string, string[]>; onClear: () => void } | null;
 }
 
 /** 목록 칸 너비 (PC). 기본 너비일 때 글자 배율 1, 넓히면 커지고 줄이면 작아진다 */
@@ -243,7 +245,24 @@ export default function Sidebar(p: Props) {
             ))}
           </div>
         </div>
-        {p.chains ? (
+        {p.route ? (
+          <div className="mt-2 flex items-center gap-2 rounded-[4px] bg-[#38bdf8]/12 px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] ring-1 ring-[#38bdf8]/45">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-accent" aria-hidden>
+              <circle cx="6" cy="18" r="2.2" />
+              <circle cx="18" cy="6" r="2.2" />
+              <path d="M8 18h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" />
+            </svg>
+            <span className="min-w-0 flex-1 truncate">
+              <b className="text-ink">
+                {p.route.from} → {p.route.to}
+              </b>{" "}
+              <span className="text-mute">가는 길 이슈 {p.route.count}건</span>
+            </span>
+            <button onClick={p.route.onClear} className="shrink-0 rounded px-1.5 py-0.5 font-semibold text-accent hover:bg-[#38bdf8]/20" title="경로 확인 끝내고 모든 이슈 다시 보기">
+              ✕ 전체 보기
+            </button>
+          </div>
+        ) : p.chains ? (
           <div className="mt-2 flex items-center gap-2 rounded-[4px] bg-[#fbbf24]/12 px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] ring-1 ring-[#fbbf24]/45">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-warn-ink" aria-hidden>
               <path d="M4 18c4-1 6-5 8-8s4-5 8-6" strokeDasharray="3 3" />
@@ -307,7 +326,7 @@ export default function Sidebar(p: Props) {
           <div className="py-12 text-center text-[length:calc(14.5px*var(--fs,1))] text-mute">조건에 맞는 이슈가 없습니다.</div>
         )}
         {visible.map((i) => (
-          <IssueCard key={i.id} issue={i} chainNotes={p.chains?.notes.get(i.id)} active={p.selected?.id === i.id} onClick={() => p.onSelect(p.selected?.id === i.id ? null : i.id)} />
+          <IssueCard key={i.id} issue={i} chainNotes={p.chains?.notes.get(i.id)} routeNote={p.route?.notes.get(i.id)?.[0]} active={p.selected?.id === i.id} onClick={() => p.onSelect(p.selected?.id === i.id ? null : i.id)} />
         ))}
         {more > 0 && (
           <div key={visible.length} ref={sentinel} className="py-3 text-center text-[length:calc(13px*var(--fs,1))] text-mute">
@@ -344,7 +363,7 @@ function PinIcon({ located }: { located: boolean }) {
   );
 }
 
-function IssueCard({ issue: i, active, onClick, chainNotes }: { issue: Issue; active: boolean; onClick: () => void; chainNotes?: string[] }) {
+function IssueCard({ issue: i, active, onClick, chainNotes, routeNote }: { issue: Issue; active: boolean; onClick: () => void; chainNotes?: string[]; routeNote?: string }) {
   const meta = markOf(i);
   const src = SOURCES[i.provider];
   return (
@@ -377,6 +396,12 @@ function IssueCard({ issue: i, active, onClick, chainNotes }: { issue: Issue; ac
         </span>
       </div>
       <div className={`mt-1 line-clamp-2 text-[length:calc(15px*var(--fs,1))] font-semibold leading-snug ${active ? "text-focus" : "text-ink"}`}>{i.title}</div>
+      {routeNote && (
+        <div className="mt-1 flex items-center gap-1.5 text-[length:calc(12.5px*var(--fs,1))] font-semibold text-accent">
+          <span className="rounded-[2px] bg-[#38bdf8]/20 px-1 py-px text-[length:calc(11.5px*var(--fs,1))]">경로</span>
+          <span className="truncate tabular-nums">{routeNote.slice(5)}</span>
+        </div>
+      )}
       {chainNotes?.map((n) => (
         <div key={n} className="mt-1 flex items-center gap-1.5 text-[length:calc(12.5px*var(--fs,1))] font-semibold text-warn-ink">
           <span className="rounded-[2px] bg-[#fbbf24]/20 px-1 py-px text-[length:calc(11.5px*var(--fs,1))]">{n.startsWith("원인") ? "원인" : "영향"}</span>

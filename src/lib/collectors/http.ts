@@ -11,6 +11,7 @@ const SECRET_ENV = [
   "HRFCO_API_KEY",
   "SUPABASE_SERVICE_ROLE_KEY",
   "ADMIN_STATUS_TOKEN",
+  "KAKAO_REST_KEY",
 ];
 
 export function maskSecrets(text: string): string {

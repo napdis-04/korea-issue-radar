@@ -13,6 +13,8 @@ import Sidebar from "./Sidebar";
 import HotTicker from "./map/HotTicker";
 import ReplayBar from "./map/ReplayBar";
 import { liveAt } from "@/lib/replay";
+import { formatKm, matchRoute } from "@/lib/routeMatch";
+import type { RouteState } from "./RoutePanel";
 
 // 지도 코드(Leaflet)는 화면이 다 준비될 때까지 기다리지 않고 이 파일이 읽히자마자 받기 시작 → 지도가 더 빨리 뜸
 const loadMap = () => import("./map/MapView");
@@ -21,6 +23,8 @@ const MapView = dynamic(loadMap, { ssr: false, loading: () => <CanvasLoading /> 
 const StatsView = dynamic(() => import("./stats/StatsView"), { ssr: false, loading: () => <CanvasLoading /> });
 // 리포트 카드 창은 누를 때만 받는다 (첫 화면 코드에서 뺌, 2026-12-12 최적화)
 const ReportDialog = dynamic(() => import("./ReportDialog"), { ssr: false });
+// 경로 확인 패널도 누를 때만 받는다 (2026-12-17)
+const RoutePanel = dynamic(() => import("./RoutePanel"), { ssr: false });
 
 function CanvasLoading() {
   return <div className="flex h-full items-center justify-center text-sm text-mute">불러오는 중…</div>;
@@ -70,6 +74,10 @@ export default function RadarApp({
   const [includeNational, setIncludeNational] = useState(true);
   const mobile = useIsMobile();
   const [sheet, setSheet] = useState<SheetState>("peek");
+  // 경로 확인 (아래 "경로 확인" 묶음) · 연쇄만 보기 — 하루 재생과 서로 끄므로 위에 둠
+  const [routeOpen, setRouteOpen] = useState(false);
+  const [route, setRoute] = useState<RouteState | null>(null);
+  const [chainsOnly, setChainsOnly] = useState(false);
 
   // 휴대폰: 지도에서 핀을 누르면 아래 서랍을 올려 상세 내용을 보여 준다
   const select = useCallback(
@@ -221,6 +229,8 @@ export default function RadarApp({
     tRef.current = 0;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setReplay({ t: 0, playing: !still, speed: 1 });
+    setRouteOpen(false);
+    setRoute(null);
     setSelectedId(null);
     setRegion(null);
   }, []);
@@ -250,6 +260,34 @@ export default function RadarApp({
   const replayAt = replay ? replay.t : null;
   const [reportOpen, setReportOpen] = useState(false);
 
+  // ── 경로 확인 (2026-12-17 사용자 요청 "출발지와 목적지 검색하면 가는 길 그 사이에 무슨 일이 있는지"):
+  // 경로를 찾으면 지도·목록을 그 길 근처의 이슈만으로 줄이고, 목록은 출발지에서 가까운 순서로
+  const openRoute = useCallback(() => {
+    if (routeOpen) {
+      setRouteOpen(false);
+      setRoute(null);
+      return;
+    }
+    // 하루 재생·연쇄·지역 고르기와 함께 쓰지 않음 (지도가 한 가지만 보여 주게)
+    setReplay(null);
+    setChainsOnly(false);
+    setRegion(null);
+    setSelectedId(null);
+    setRouteOpen(true);
+  }, [routeOpen]);
+  const closeRoute = useCallback(() => {
+    setRouteOpen(false);
+    setRoute(null);
+  }, []);
+  const changeRoute = useCallback(
+    (r: RouteState | null) => {
+      setRoute(r);
+      setSelectedId(null);
+      if (r && mobile) setSheet((s) => (s === "peek" ? "half" : s));
+    },
+    [mobile],
+  );
+
   const hideEnded = briefing.date === dates[0];
   // 필터(예방문자·핫이슈·카테고리)가 적용된 이슈 — 지도 핀은 지역을 골라도 전국을 그대로 보여 준다
   const baseIssues = useMemo(
@@ -259,18 +297,30 @@ export default function RadarApp({
   // 오늘: 기본은 진행 중만, '끝난 상황만 보기'를 켜면 끝난 것만 (2026-12-10 사용자 요청). 지난 날짜는 모두.
   const endedOnly = hideEnded && showEnded;
   // 재생 중에는 그 시각에 진행 중이던 이슈만 (끝남 필터 대신 끝난 시각으로)
+  const routeHits = useMemo(() => (route ? matchRoute(route.result.path, baseIssues) : null), [route, baseIssues]);
   const mapIssues = useMemo(
     () =>
-      replayAt !== null
+      routeHits
+        ? baseIssues.filter((i) => routeHits.has(i.id))
+        : replayAt !== null
         ? baseIssues.filter((i) => liveAt(i, replayAt))
         : hideEnded
           ? baseIssues.filter((i) => i.resolved === endedOnly)
           : baseIssues,
-    [baseIssues, hideEnded, endedOnly, replayAt],
+    [baseIssues, hideEnded, endedOnly, replayAt, routeHits],
   );
+  // 경로 위 이슈: 출발지에서 가까운 순 + 카드에 "출발 12km · 길에서 300m"
+  const routeIssues = useMemo(
+    () => (routeHits ? mapIssues.slice().sort((a, b) => routeHits.get(a.id)!.alongKm - routeHits.get(b.id)!.alongKm) : []),
+    [mapIssues, routeHits],
+  );
+  const routeNotes = useMemo(() => {
+    const m = new Map<string, string[]>();
+    routeHits?.forEach((h, id) => m.set(id, [`경로 · 출발 ${formatKm(h.alongKm)} 지점${h.offKm >= 0.1 ? ` · 길에서 ${formatKm(h.offKm)}` : ""}`]));
+    return m;
+  }, [routeHits]);
   // ── 재난 연쇄 (2026-12-12 사용자 요청 "연쇄를 누르면 타임라인에 연쇄가 되는 것들만"):
   // 지도에 그릴 수 있는 연결(양쪽 다 지금 지도에 있고 위치가 있음)만. 켜면 목록도 그 이슈들만, 원인 → 영향 순서로 붙여서
-  const [chainsOnly, setChainsOnly] = useState(false);
   const chains = useMemo(() => {
     const byId = new Map(mapIssues.filter((i) => i.location).map((i) => [i.id, i]));
     const seen = new Set<string>();
@@ -305,6 +355,7 @@ export default function RadarApp({
 
   // 피드: 지도 뷰에서는 현재 지도 영역 내 이슈(+위치 없는 이슈)만
   const feedIssues = useMemo(() => {
+    if (routeHits && view === "map") return routeIssues;
     // 연쇄만 보기: 지도 영역·지역과 상관없이 그날 연쇄 이슈 전부 (연결된 짝이 화면 밖이어도 같이 보이게)
     if (chainsOnly && view === "map") {
       const byId = new Map(mapIssues.map((i) => [i.id, i]));
@@ -317,7 +368,7 @@ export default function RadarApp({
     return list.sort((a, b) =>
       sort === "score" ? b.score - a.score || b.publishedAt.localeCompare(a.publishedAt) : b.publishedAt.localeCompare(a.publishedAt),
     );
-  }, [visibleIssues, view, bounds, includeNational, sort, chainsOnly, chains, mapIssues]);
+  }, [visibleIssues, view, bounds, includeNational, sort, chainsOnly, chains, mapIssues, routeHits, routeIssues]);
 
   const selected = useMemo(() => briefing.issues.find((i) => i.id === selectedId) ?? null, [briefing.issues, selectedId]);
 
@@ -378,7 +429,11 @@ export default function RadarApp({
               relations={briefing.relations}
               showChains={chainsOnly}
               chainCount={chains.count}
-              onToggleChains={() => setChainsOnly((v) => !v)}
+              onToggleChains={() => {
+                setChainsOnly((v) => !v);
+                setRouteOpen(false);
+                setRoute(null);
+              }}
               anomaly={replayAt !== null ? null : anomaly}
               replayAt={replayAt}
               onReplay={() => (replay ? setReplay(null) : startReplay())}
@@ -389,10 +444,14 @@ export default function RadarApp({
               region={region}
               onRegion={chooseRegion}
               bottomInset={mobile && sheet === "half" ? sheetCover() : 0}
+              routeOpen={routeOpen}
+              onToggleRoute={openRoute}
+              route={route ? { path: route.result.path, from: route.from, to: route.to } : null}
             />
           ) : (
             <StatsView activeCats={activeCats} hotOnly={hotOnly} />
           )}
+          {view === "map" && routeOpen && <RoutePanel route={route} onRoute={changeRoute} hits={routeIssues} compact={mobile} onClose={closeRoute} />}
           {freshState !== "idle" && <FreshToast state={freshState} added={freshAdded} />}
           {view === "map" && replay && (
             <ReplayBar
@@ -440,7 +499,8 @@ export default function RadarApp({
           onShowEnded={setShowEnded}
           region={region}
           onClearRegion={() => setRegion(null)}
-          chains={chainsOnly && view === "map" ? { count: chains.count, notes: chains.notes, onClear: () => setChainsOnly(false) } : null}
+          chains={chainsOnly && view === "map" && !route ? { count: chains.count, notes: chains.notes, onClear: () => setChainsOnly(false) } : null}
+          route={route && view === "map" ? { from: route.from.name, to: route.to.name, count: routeIssues.length, notes: routeNotes, onClear: closeRoute } : null}
         />
         )}
       </div>

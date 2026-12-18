@@ -29,7 +29,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // 위치는 이 사이트만 (경로 확인의 "내 위치", 2026-12-17)
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
           // 항상 https 로만 접속 (2년). 하위 도메인은 Vercel 것이라 넣지 않는다
           { key: "Strict-Transport-Security", value: "max-age=63072000" },
           // 허락한 곳만 불러오기 (2026-12-12). 막는 모드로 랜딩·지도(일반·위성)·상태 페이지 위반 0건 확인.

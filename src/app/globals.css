@@ -449,3 +449,24 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 @media (prefers-reduced-motion: reduce) { .kir-replay-ring { animation: none; opacity: 0.6; transform: scale(1.6); } }
 /* 어두운 지도 위에서도 보이게: 흰 테두리 + 자기 색으로 번짐 */
 .kir-replay-dot { stroke: rgba(255, 255, 255, 0.85); filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.35)); }
+
+/* ── 경로 확인 (components/map/RouteLayer.tsx · RoutePanel.tsx, 2026-12-17) ── */
+.kir-route-end { background: none; border: 0; }
+.kir-route-dot {
+  display: flex; width: 26px; height: 26px; align-items: center; justify-content: center;
+  border-radius: 3px; border: 2px solid #0b1220; font: 700 12px/1 var(--font-sans, sans-serif); color: #0b1220;
+}
+.kir-route-dot-from { background: #38bdf8; }
+.kir-route-dot-to { background: #fbbf24; }
+.kir-route-name {
+  position: absolute; left: 32px; top: 3px; white-space: nowrap; padding: 2px 6px; border-radius: 2px;
+  background: #0b1220; color: #e7ebf2; font: 600 12px/1.4 var(--font-sans, sans-serif);
+}
+.kir-route-press { transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.kir-route-press:active { transform: scale(0.97); }
+.kir-route-panel { transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+@starting-style { .kir-route-panel { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .kir-route-panel { transition: opacity 150ms ease; }
+  @starting-style { .kir-route-panel { transform: none; } }
+}

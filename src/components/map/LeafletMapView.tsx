@@ -13,6 +13,7 @@ import ChoroplethLayer from "./ChoroplethLayer";
 import GroupPanel from "./GroupPanel";
 import RadarHud from "./RadarHud";
 import RelationLayer from "./RelationLayer";
+import RouteLayer from "./RouteLayer";
 import ReplayLayer from "./ReplayLayer";
 import SpotLayer from "./SpotLayer";
 
@@ -161,7 +162,7 @@ function PanToSelected({ issue, bottomInset = 0, flyRef }: { issue: Issue | unde
   return null;
 }
 
-export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal", region = null, onRegion, bottomInset, fontScale = 1, hudIssues, relations = [], showChains = false, anomaly = null, replayAt = null }: MapViewProps) {
+export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal", region = null, onRegion, bottomInset, fontScale = 1, hudIssues, relations = [], showChains = false, anomaly = null, replayAt = null, route = null }: MapViewProps) {
   // 관제 피드 폭은 글자 크기를 따라 커지므로 오른쪽 비움도 같이
   const hudSpace = Math.round(20 + 300 * fontScale);
   const selected = issues.find((i) => i.id === selectedId);
@@ -214,6 +215,8 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       {onRegion && <ChoroplethLayer issues={issues} region={region} onRegion={onRegion} rightInset={hudInset} bottomInset={phone ? halfSheet : 60} />}
       {/* 하루 재생: 그 시각까지 생긴 이슈를 점으로 + 막 생긴 것은 퍼지는 고리 */}
       {replayAt !== null && <ReplayLayer issues={issues} t={replayAt} onSelect={(id) => onSelect(id)} />}
+      {/* 경로 확인: 경로 선 + 출발·도착 (핀 아래에 깔림) */}
+      {route && <RouteLayer route={route} phone={phone} bottomInset={phone ? halfSheet : 0} rightInset={hudInset} />}
       {/* 재난 연쇄 연결선 (원인 → 영향 점선 화살표). 핀·이름표 아래에 깔림 */}
       <RelationLayer issues={issues} relations={relations} selectedId={selectedId} showAll={showChains} onSelect={(id) => onSelect(id)} bottomInset={bottomInset} rightInset={hudInset} />
       {/* 대표 마커 압축: 화면에서 가까운 이슈는 대표 1개 + "+N" (겹침 0). 긴급(8.5+)은 항상 대표 */}

@@ -8,6 +8,7 @@ import { NEON_FILL } from "@/lib/regionStats";
 import type { Issue, IssueRelation, MapBounds } from "@/lib/types";
 import type { AnomalyResult } from "@/lib/anomaly";
 import LeafletMapView from "./LeafletMapView";
+import type { RouteDraw } from "./RouteLayer";
 
 export interface MapViewProps {
   issues: Issue[];
@@ -38,6 +39,11 @@ export interface MapViewProps {
   /** 지도에 그릴 수 있는 연결 수 */
   chainCount?: number;
   onToggleChains?: () => void;
+  /** 경로 확인 패널이 열려 있는지 · 열고 닫기 (RadarApp 이 가짐) */
+  routeOpen?: boolean;
+  onToggleRoute?: () => void;
+  /** 찾은 경로 (선 + 출발·도착) */
+  route?: RouteDraw | null;
 }
 
 export type Basemap = "normal" | "satellite" | "dark";
@@ -135,6 +141,8 @@ export default function MapView(props: MapViewProps) {
       <LeafletMapView {...props} basemap={basemap} fontScale={fontScale} />
       {/* 오른쪽 위: 글자 크기 · 지도 바탕. 휴대폰은 지도를 많이 가려서 "지도 설정" 버튼 하나로 접어 둠 (2026-12-08) */}
       <div className="absolute right-3 top-3 z-[500] flex flex-col items-end gap-1.5 sm:flex-row sm:items-center">
+        {/* 경로 확인은 휴대폰에서도 바로 보이게 지도 설정 밖에 둠 */}
+        {props.onToggleRoute && <RouteToggle on={!!props.routeOpen} onToggle={props.onToggleRoute} />}
         <button
           onClick={() => setToolsOpen((o) => !o)}
           aria-expanded={toolsOpen}
@@ -169,6 +177,27 @@ export default function MapView(props: MapViewProps) {
       {/* 재생 중엔 아래 재생 막대가 그 자리를 씀 */}
       {props.replayAt == null && <Legend />}
     </div>
+  );
+}
+
+/** 경로 확인 패널 열기·닫기 (2026-12-17) */
+function RouteToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button
+      onClick={onToggle}
+      aria-pressed={on}
+      title="경로 확인: 출발지와 도착지를 고르면 가는 길의 사고·통제·특보만 보여 줘요"
+      className={`kir-route-press flex h-[34px] items-center gap-1.5 rounded-[4px] border px-2.5 text-[13px] font-semibold shadow-sm transition-colors ${
+        on ? "border-[#38bdf8] bg-[#38bdf8] text-[#0b1220]" : "border-line bg-panel/95 text-ink-2 hover:bg-panel-2"
+      }`}
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <circle cx="6" cy="18" r="2.2" />
+        <circle cx="18" cy="6" r="2.2" />
+        <path d="M8 18h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" />
+      </svg>
+      경로
+    </button>
   );
 }
 
