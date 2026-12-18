@@ -20,6 +20,18 @@ const px = (lng: number, lat: number): [number, number] => [
   C - (lat - LAT0) * SCALE,
 ];
 
+// 레이더 빛줄기 한 바퀴(초) — globals.css .landing-sweep 과 같아야 함. 점이 빛줄기가 지나갈 때 반짝이게 맞춘다
+const SWEEP_S = 5.5;
+// 위도 1도 ≈ 111km → 100km 고리 반지름(px)
+const KM100 = (100 / 111) * SCALE;
+/** 점의 방위(북쪽에서 시계 방향, 0~360) */
+const bearing = (x: number, y: number) => ((Math.atan2(x - C, C - y) * 180) / Math.PI + 360) % 360;
+/** 모든 애니메이션을 문서 시계에 맞춘 지연값 — 빛줄기와 점이 따로 그려져도 같은 박자 */
+const phaseDelay = (offsetS: number) => {
+  const now = (typeof performance !== "undefined" ? performance.now() : 0) / 1000;
+  return `${(offsetS - (now % SWEEP_S)).toFixed(3)}s`;
+};
+
 type Ring = [number, number][];
 interface Geo {
   features: { geometry: { coordinates: Ring[][] } }[];
@@ -112,6 +124,10 @@ export default function Landing() {
       ),
     [blips],
   );
+  // 빛줄기 박자 (서버 화면과 어긋나지 않게 그린 뒤에 정함)
+  const [sweepDelay, setSweepDelay] = useState<string | undefined>(undefined);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setSweepDelay(phaseDelay(0)), []);
   const lastAt = useMemo(() => {
     const times = (briefing?.lastCollected ?? [])
       .map((c) => c.at)
@@ -221,51 +237,66 @@ export default function Landing() {
           className="relative aspect-square w-full max-w-[min(620px,80vh)] shrink-0"
           aria-label="오늘 이슈 위치 레이더"
         >
-          <div className="landing-sweep absolute inset-[1.5%] rounded-full" />
+          <div className="landing-sweep absolute inset-[6.35%] rounded-full" style={{ animationDelay: sweepDelay }} />
           <svg viewBox="0 0 600 600" className="absolute inset-0 h-full w-full">
             <defs>
               <radialGradient id="kir-scope" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#1d2d52" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="#0b1222" stopOpacity="0.2" />
+                <stop offset="0%" stopColor="#1f3260" stopOpacity="0.6" />
+                <stop offset="70%" stopColor="#13203d" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="#0b1222" stopOpacity="0.25" />
               </radialGradient>
+              <linearGradient id="kir-land" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#5b8cff" stopOpacity="0.2" />
+                <stop offset="100%" stopColor="#3a63c8" stopOpacity="0.08" />
+              </linearGradient>
+              <filter id="kir-glow" x="-10%" y="-10%" width="120%" height="120%">
+                <feGaussianBlur stdDeviation="3.2" />
+              </filter>
               <clipPath id="kir-scope-clip">
-                <circle cx={C} cy={C} r={290} />
+                <circle cx={C} cy={C} r={SCOPE_R} />
               </clipPath>
             </defs>
-            <circle
-              cx={C}
-              cy={C}
-              r={291}
-              fill="url(#kir-scope)"
-              stroke="rgba(140,175,255,0.35)"
-              strokeWidth="1.5"
-            />
-            {[72, 145, 218].map((r) => (
-              <circle
-                key={r}
-                cx={C}
-                cy={C}
-                r={r}
-                fill="none"
-                stroke="rgba(140,175,255,0.14)"
-                strokeWidth="1"
-              />
+            {/* 화면(스코프) 바탕 + 이중 테두리 */}
+            <circle cx={C} cy={C} r={SCOPE_R} fill="url(#kir-scope)" />
+            <circle cx={C} cy={C} r={SCOPE_R} fill="none" stroke="rgba(150,185,255,0.45)" strokeWidth="1.2" />
+            <circle cx={C} cy={C} r={BEZEL_R} fill="none" stroke="rgba(150,185,255,0.22)" strokeWidth="1" />
+            {/* 방위 눈금: 5°마다 짧게, 30°마다 길게 */}
+            <path d={TICKS} stroke="rgba(160,195,255,0.38)" strokeWidth="1" />
+            <path d={TICKS_MAJOR} stroke="rgba(190,215,255,0.7)" strokeWidth="1.4" />
+            {BEARINGS.map(({ label, x, y, cardinal }) => (
+              <text
+                key={label}
+                className={cardinal ? undefined : "max-sm:hidden"}
+                x={x}
+                y={y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fill={cardinal ? "rgba(214,229,255,0.85)" : "rgba(160,195,255,0.5)"}
+                fontSize={cardinal ? 13 : 10}
+                fontWeight={cardinal ? 800 : 600}
+                letterSpacing="0.06em"
+                style={{ fontVariantNumeric: "tabular-nums" }}
+              >
+                {label}
+              </text>
             ))}
-            <path
-              d={`M${C} 9V591M9 ${C}H591`}
-              stroke="rgba(140,175,255,0.12)"
-              strokeWidth="1"
-            />
+            {/* 거리 고리 100·200·300km + 십자선 */}
+            {[1, 2, 3].map((k) => (
+              <g key={k}>
+                <circle cx={C} cy={C} r={Math.round(KM100 * k * 10) / 10} fill="none" stroke="rgba(140,175,255,0.13)" strokeWidth="1" strokeDasharray={k === 3 ? "2 5" : undefined} />
+                <text className="max-sm:hidden" x={Math.round(C + KM100 * k * 0.7071 + 4)} y={Math.round(C - KM100 * k * 0.7071 - 4)} fill="rgba(160,195,255,0.45)" fontSize="10" fontWeight="600">
+                  {k * 100}km
+                </text>
+              </g>
+            ))}
+            <path d={`M${C} ${C - SCOPE_R}V${C + SCOPE_R}M${C - SCOPE_R} ${C}H${C + SCOPE_R}`} stroke="rgba(140,175,255,0.1)" strokeWidth="1" />
             <g clipPath="url(#kir-scope-clip)">
               {korea && (
-                <path
-                  d={korea}
-                  fill="rgba(120,160,255,0.10)"
-                  stroke="rgba(170,200,255,0.55)"
-                  strokeWidth="0.9"
-                  fillRule="evenodd"
-                  strokeLinejoin="round"
-                />
+                <>
+                  {/* 네온 해안선: 흐린 빛 한 겹 + 또렷한 선 (지도 화면의 네온 해안과 같은 느낌) */}
+                  <path d={korea} fill="none" stroke="#4fb6ff" strokeOpacity="0.55" strokeWidth="2.6" filter="url(#kir-glow)" strokeLinejoin="round" />
+                  <path d={korea} fill="url(#kir-land)" stroke="rgba(180,215,255,0.7)" strokeWidth="0.8" fillRule="evenodd" strokeLinejoin="round" />
+                </>
               )}
               {blips.map((i) => (
                 <Blip key={i.id} issue={i} />
@@ -341,8 +372,13 @@ function Blip({ issue }: { issue: Issue }) {
   const color = markOf(issue).color;
   const hot = isHot(issue);
   const r = 3 + Math.max(0, issue.score - 3) * 0.45;
+  // 빛줄기가 이 점을 지나는 순간에 맞춰 한 번 반짝 (그린 뒤에 박자를 정함 — 서버 화면과 어긋나지 않게)
+  const [delay, setDelay] = useState<string | null>(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setDelay(phaseDelay((bearing(x, y) / 360) * SWEEP_S)), [x, y]);
   return (
     <g>
+      {delay && <circle className="landing-ping" cx={x} cy={y} r={r + 1} fill="none" stroke={color} strokeWidth="1.6" style={{ animationDelay: delay }} />}
       {hot && (
         <circle
           cx={x}
@@ -391,6 +427,31 @@ interface Placed {
   ly: number;
   right: boolean;
 }
+
+// 스코프 반지름 · 눈금 테 (2026-12-18 레이더 꾸미기: 방위 눈금·방위 글자·거리 고리)
+const SCOPE_R = 262;
+const BEZEL_R = 292;
+function tickPath(every: number, skip: number | null, r0: number, r1: number) {
+  let d = "";
+  for (let a = 0; a < 360; a += every) {
+    if (skip !== null && a % skip === 0) continue;
+    const t = (a * Math.PI) / 180;
+    const s = Math.sin(t);
+    const c = Math.cos(t);
+    d += `M${(C + s * r0).toFixed(1)} ${(C - c * r0).toFixed(1)}L${(C + s * r1).toFixed(1)} ${(C - c * r1).toFixed(1)}`;
+  }
+  return d;
+}
+const TICKS = tickPath(5, 30, SCOPE_R + 2, SCOPE_R + 8);
+const TICKS_MAJOR = tickPath(30, null, SCOPE_R + 2, SCOPE_R + 13);
+const CARDINAL: Record<number, string> = { 0: "N", 90: "E", 180: "S", 270: "W" };
+const BEARINGS = Array.from({ length: 12 }, (_, k) => {
+  const a = k * 30;
+  const t = (a * Math.PI) / 180;
+  const rr = SCOPE_R + 21;
+  // 좌표는 소수 첫째 자리로 — 서버와 브라우저의 sin/cos 끝자리가 달라 화면 맞추기 경고가 났음
+  return { label: CARDINAL[a] ?? String(a).padStart(3, "0"), x: Math.round((C + Math.sin(t) * rr) * 10) / 10, y: Math.round((C - Math.cos(t) * rr) * 10) / 10, cardinal: a in CARDINAL };
+});
 
 // 이름표 글자 13 → 15px (2026-12-18 사용자 요청: 작은 글씨 더 잘 보이게)
 const LABEL_FS = 15;

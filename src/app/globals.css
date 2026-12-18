@@ -374,7 +374,8 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
   color: transparent;
 }
 .landing-sweep {
-  background: conic-gradient(from 0deg, rgba(120, 175, 255, 0) 0deg, rgba(120, 175, 255, 0) 290deg, rgba(120, 175, 255, 0.32) 360deg);
+  /* 끝에 또렷한 밝은 선(빛줄기 앞머리) + 뒤로 옅어지는 꼬리 */
+  background: conic-gradient(from 0deg, rgba(120, 175, 255, 0) 0deg, rgba(120, 175, 255, 0) 280deg, rgba(120, 175, 255, 0.3) 358.4deg, rgba(200, 228, 255, 0.95) 359.3deg, rgba(200, 228, 255, 0) 360deg);
   animation: kir-sweep 5.5s linear infinite;
 }
 @keyframes kir-sweep {
@@ -382,10 +383,23 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
     transform: rotate(360deg);
   }
 }
+/* 빛줄기가 지나가는 순간 점 둘레에 고리가 퍼졌다 사라짐 (Landing.tsx Blip 이 박자를 맞춤) */
+.landing-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: landing-ping 5.5s linear infinite;
+}
+@keyframes landing-ping {
+  0% { transform: scale(1); opacity: 0.95; }
+  14% { transform: scale(3.2); opacity: 0; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .landing-sweep {
     animation: none;
   }
+  .landing-ping { animation: none; }
 }
 
 /* 재난 통계(stats/StatsView.tsx): 들어올 때 막대가 0에서 자라고, 도넛은 12시부터 시계 방향으로 채워짐 (2026-12-12 사용자 요청).
