@@ -1,0 +1,126 @@
+"use client";
+
+// 이슈 상세의 "주변 도로 CCTV" (2026-12-20). 도로 사고·통제 등 정확한 지점이 있는 이슈만.
+// 영상은 줄을 눌렀을 때만 재생 (휴대폰 데이터 아낌). hls.js 도 그때 불러와 첫 화면 크기는 그대로.
+import { useEffect, useRef, useState } from "react";
+import type { NearCctv } from "@/lib/cctv";
+import type { Issue } from "@/lib/types";
+
+const POINT_PROVIDERS = new Set(["its_incident", "ex_incident", "utic_incident"]);
+
+export function hasCctvSpot(i: Issue): boolean {
+  return !!i.location && (POINT_PROVIDERS.has(i.provider) || !!i.location.exact);
+}
+
+export default function CctvBox({ issue }: { issue: Issue }) {
+  const loc = issue.location!;
+  const key = `${loc.lat.toFixed(4)},${loc.lng.toFixed(4)}`;
+  const [res, setRes] = useState<{ key: string; at: string | null; items: NearCctv[] } | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const [lat, lng] = key.split(",");
+    fetch(`/api/cctv?lat=${lat}&lng=${lng}`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ at: string | null; items: NearCctv[] }>) : null))
+      .then((d) => alive && d && setRes({ key, ...d }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+
+  const cur = res?.key === key ? res : null;
+  if (!cur || cur.items.length === 0) return null;
+  const at = cur.at ? new Date(cur.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" }) : "";
+
+  return (
+    <div className="mt-3 rounded-[4px] ring-1 ring-line-soft">
+      <div className="flex items-center justify-between border-b border-line-soft px-3 py-2">
+        <span className="text-[length:calc(13px*var(--fs,1))] font-bold tracking-wide text-focus">주변 도로 CCTV</span>
+        <span className="text-[length:calc(12.5px*var(--fs,1))] tabular-nums text-mute">
+          {cur.items.length}대 · 3km 안
+        </span>
+      </div>
+      <ul className="divide-y divide-line-soft">
+        {cur.items.map((c) => {
+          const on = open === c.url;
+          return (
+            <li key={c.url}>
+              <button
+                onClick={() => setOpen(on ? null : c.url)}
+                aria-expanded={on}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-panel-2"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-mute" aria-hidden>
+                  {on ? <path d="M6 6h12v12H6z" /> : <path d="m8 5 11 7-11 7z" />}
+                </svg>
+                <span className="min-w-0 flex-1 truncate text-[length:calc(14px*var(--fs,1))] text-ink">{c.name}</span>
+                <span className="shrink-0 text-[length:calc(12px*var(--fs,1))] text-mute">{c.road}</span>
+                <span className="w-12 shrink-0 text-right text-[length:calc(12.5px*var(--fs,1))] tabular-nums text-ink-2">{c.km < 0.1 ? "바로 앞" : `${c.km}km`}</span>
+              </button>
+              {on && <CctvPlayer url={c.url} name={c.name} />}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="border-t border-line-soft px-3 py-1.5 text-[length:calc(12px*var(--fs,1))] text-mute">
+        영상: 국가교통정보센터(ITS){at && ` · 목록 ${at} 기준`} · 누르면 실시간 영상
+      </div>
+    </div>
+  );
+}
+
+function CctvPlayer({ url, name }: { url: string; name: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [state, setState] = useState<"loading" | "playing" | "error">("loading");
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    let destroy = () => {};
+    let alive = true;
+    const fail = () => alive && setState("error");
+    const ok = () => alive && setState("playing");
+    v.addEventListener("playing", ok);
+    v.addEventListener("error", fail);
+    // hls.js 우선 (최근 크롬도 HLS 를 '재생 가능'이라 답하지만 이 CCTV 주소는 거부함, 2026-12-20 확인).
+    // hls.js 가 안 되는 아이폰 사파리만 기본 재생
+    import("hls.js/light").then(({ default: Hls }) => {
+      if (!alive) return;
+      if (!Hls.isSupported()) {
+        if (!v.canPlayType("application/vnd.apple.mpegurl")) return fail();
+        v.src = url;
+        void v.play().catch(() => {});
+        return;
+      }
+      const hls = new Hls({ lowLatencyMode: false, maxBufferLength: 10 });
+      hls.on(Hls.Events.ERROR, (_e, d) => d.fatal && fail());
+      hls.loadSource(url);
+      hls.attachMedia(v);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => void v.play().catch(() => {}));
+      destroy = () => hls.destroy();
+    }, fail);
+    const timer = setTimeout(() => alive && v.readyState < 2 && setState((s) => (s === "loading" ? "error" : s)), 15_000);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      v.removeEventListener("playing", ok);
+      v.removeEventListener("error", fail);
+      destroy();
+      v.removeAttribute("src");
+      v.load();
+    };
+  }, [url]);
+
+  return (
+    <div className="relative mx-3 mb-2.5 aspect-video overflow-hidden rounded-[3px] bg-black">
+      <video ref={ref} muted playsInline controls={state === "playing"} aria-label={`${name} 실시간 CCTV`} className="h-full w-full object-contain" />
+      {state !== "playing" && (
+        <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-[13px] text-white/75">
+          {state === "loading" ? "영상 연결 중…" : "지금은 이 CCTV 영상을 불러올 수 없어요. 잠시 뒤 다시 눌러 주세요."}
+        </div>
+      )}
+    </div>
+  );
+}

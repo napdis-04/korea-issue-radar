@@ -12,4 +12,6 @@ cd /d "%~dp0..\.."
 if not exist logs mkdir logs
 echo ==== %date% %time% ==== >> logs\collect-local.log
 call npm run collect -- its traffic --trigger=schedule >> logs\collect-local.log 2>&1
+rem Road CCTV list (ITS cctvInfo) -> Supabase Storage; the script itself skips unless 110+ min old (about every 2 hours)
+call npm run cctv >> logs\collect-local.log 2>&1
 endlocal

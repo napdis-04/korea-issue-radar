@@ -853,3 +853,12 @@ npm run dev      # http://localhost:3000
 - 첫 화면(/): 오늘 숫자(/api/briefing)와 레이더 지도(/geo/sido.json)를 사이트 코드를 다 받은 뒤(0.6초 지점)에야 요청했음 → app/page.tsx 에서 react-dom preload 로 HTML 과 동시에 받기 시작(0.06초 지점, 숫자·점이 약 0.5초 빨리 뜸). 재사용되려면 Landing 의 fetch 가 cache 기본값이어야 해서 no-store 를 뺌(서버가 private,no-cache+ETag 라 오래된 값 안 나옴).
 - /radar 서버 대기 화면: 빈 화면 "불러오는 중…" → 위쪽 막대·어두운 지도·목록 칸 모양(RadarSkeleton).
 - 못 한 것: sgg.json(461KB, 전송 120KB) 경계 단순화는 도구 설치가 필요해 보류.
+
+## 101. 주변 도로 CCTV (2026-12-20 사용자 "도로 cctv를 가져올 수 없어?" → "만들어줘")
+- ITS 인증키(같은 키)에 "CCTV 화상자료" 서비스 추가 신청 (사용자 요청으로 브라우저에서 대신 신청: 비상업용 민간, 국민 대상 웹/앱 서비스 + 실시간 교통상황 모니터링). 바로 승인됨, 월 1,000건 별도.
+- 목록: scripts/sync-cctv.ts (`npm run cctv`, `--force`) → cctvInfo type=ex·its, cctvType=4(HTTPS HLS), 전국 범위 → Supabase Storage 비공개 버킷 `cctv/list.json` (약 1만 대: 고속도로 3,860 + 국도 6,508). ITS 는 클라우드에서 막혀 PC 1시간 작업(collect-local.cmd) 끝에 `npm run cctv` 추가, 스크립트가 110분 안 지났으면 건너뜀 → 2시간마다 2건 = 월 약 720건.
+- 영상 주소는 받을 때마다 바뀌지만 1시간 넘은 주소도 재생됨(확인). PC 가 오래 꺼져 있으면 주소가 만료될 수 있음 → 재생 실패 시 "지금은 이 CCTV 영상을 불러올 수 없어요" 표시.
+- 서버: /api/cctv?lat&lng → src/lib/cctv.ts nearestCctv (3km 안 최대 3대, 인스턴스마다 5분 기억, s-maxage 300).
+- 화면: src/components/CctvBox.tsx — 상세 패널 원문 위 "주변 도로 CCTV". 도로 돌발(ITS·고속도로·UTIC) 이슈와 문자 속 주소로 정확한 지점을 찾은 이슈만. 줄을 눌러야 재생(데이터 아낌), hls.js/light 를 그때만 불러옴. 크롬이 HLS 를 'maybe' 라 답하지만 이 주소는 "URL safety check" 로 거부 → hls.js 우선, 아이폰 사파리만 기본 재생.
+- CSP(next.config.ts): connect-src·media-src 에 https://cctvsec.ktict.co.kr:* (영상이 :8082 로 넘어감).
+- 확인: 경부선 교통사고(경산) → 경산 0.1km·국도4 남하교 1.4km·남하2교 1.6km, 고속도로·국도 둘 다 720x480 실시간 재생.

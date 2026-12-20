@@ -6,6 +6,7 @@ import { isHot, issueTime } from "@/lib/format";
 import { BOUNDARY_CREDIT, SOURCES } from "@/lib/sources";
 import type { DailyBriefing, Issue } from "@/lib/types";
 import { IssueIcon, LevelBadge, ScoreBadge, ScoreBox } from "./CategoryIcon";
+import CctvBox, { hasCctvSpot } from "./CctvBox";
 import type { SheetState, SortMode, ViewMode } from "./RadarApp";
 import { openScoreGuide } from "./ScoreGuide";
 import type { SelectedRegion } from "@/lib/regionSelect";
@@ -470,6 +471,8 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
           i.location && AREA_LEVEL_PROVIDERS.has(i.provider) && <span className="text-mute/80">· 핀은 지역 중심 (정확한 발생 지점 아님)</span>
         )}
       </div>
+
+      {hasCctvSpot(i) && <CctvBox key={i.id} issue={i} />}
 
       <div className="mt-3 rounded-[4px] bg-panel-2 p-3 ring-1 ring-line-soft">
         <div className="mb-2 flex items-center justify-between">

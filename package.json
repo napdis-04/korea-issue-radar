@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "collect": "node --env-file-if-exists=.env.local --import tsx scripts/collect.ts",
+    "cctv": "node --env-file-if-exists=.env.local --import tsx scripts/sync-cctv.ts",
     "typecheck": "tsc --noEmit",
     "selftest": "node --import tsx scripts/selftest.ts && node --import tsx scripts/selftest-view.ts"
   },
@@ -15,6 +16,7 @@
     "@supabase/supabase-js": "^2.119.2",
     "@vercel/schedules": "^0.0.4",
     "fast-xml-parser": "^5.12.1",
+    "hls.js": "^1.7.5",
     "leaflet": "^1.9.4",
     "next": "16.4.6",
     "react": "19.3.0",

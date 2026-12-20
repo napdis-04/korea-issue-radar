@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-// 바깥에서 불러오는 곳: 글꼴(jsdelivr), 지도 타일(OpenStreetMap), 위성 타일(ArcGIS)
+// 바깥에서 불러오는 곳: 글꼴(jsdelivr), 지도 타일(OpenStreetMap), 위성 타일(ArcGIS),
+// 도로 CCTV 영상(ITS, cctvsec.ktict.co.kr — 주소가 :8082 로 넘어가서 포트 *, 2026-12-20)
 // Next.js 가 페이지에 넣는 인라인 스크립트, Leaflet 의 인라인 스타일 때문에 'unsafe-inline' 이 필요하다.
 const CSP = [
   "default-src 'self'",
@@ -8,7 +9,8 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
   "font-src 'self' data: https://cdn.jsdelivr.net",
   "img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com",
-  "connect-src 'self'",
+  "connect-src 'self' https://cctvsec.ktict.co.kr:*",
+  "media-src 'self' blob: https://cctvsec.ktict.co.kr:*",
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",
