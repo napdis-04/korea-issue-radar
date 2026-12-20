@@ -27,7 +27,7 @@ export default function RadarPage({ searchParams }: PageProps<"/radar">) {
   preload("/geo/korea.json", { as: "fetch", crossOrigin: "anonymous" });
   preload("/geo/sido.json", { as: "fetch", crossOrigin: "anonymous" });
   return (
-    <Suspense fallback={<Notice title="불러오는 중…" />}>
+    <Suspense fallback={<RadarSkeleton />}>
       <Radar searchParams={searchParams} />
     </Suspense>
   );
@@ -50,6 +50,31 @@ async function loadInitial() {
     if (e instanceof DataUnavailableError) return { error: e.message };
     throw e;
   }
+}
+
+/** 서버가 오늘 자료를 읽는 동안: 빈 화면 글자 대신 위쪽 막대 + 어두운 지도 + 목록 칸 모양 (2026-12-20 최적화) */
+function RadarSkeleton() {
+  return (
+    <div className="flex h-dvh flex-col bg-canvas" role="status" aria-label="지도를 불러오는 중">
+      <div className="flex h-[60px] items-center gap-3 px-4">
+        <div className="h-9 w-48 animate-pulse rounded-[4px] bg-line/70" />
+        <div className="hidden h-9 w-40 animate-pulse rounded-[4px] bg-line/70 md:block" />
+        <div className="hidden h-9 w-[420px] animate-pulse rounded-[4px] bg-line/70 lg:block" />
+      </div>
+      <div className="flex min-h-0 flex-1 gap-3 md:p-3 md:pt-0">
+        <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-[#0b1220] md:rounded-[4px]">
+          <div className="aspect-square h-[60%] rounded-full border border-[#8cbeff]/20" />
+          <span className="absolute bottom-8 text-[13px] font-semibold tracking-wide text-white/60">오늘 이슈를 불러오는 중…</span>
+        </div>
+        <div className="hidden w-[340px] animate-pulse flex-col gap-2 md:flex">
+          <div className="h-24 rounded-[4px] bg-line/70" />
+          <div className="h-16 rounded-[4px] bg-line/60" />
+          <div className="h-16 rounded-[4px] bg-line/60" />
+          <div className="h-16 rounded-[4px] bg-line/60" />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Notice({ title, detail }: { title: string; detail?: string }) {

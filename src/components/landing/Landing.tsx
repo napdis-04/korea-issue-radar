@@ -71,7 +71,8 @@ function useToday() {
   const [briefing, setBriefing] = useState<DailyBriefing | null>(null);
   useEffect(() => {
     let alive = true;
-    fetch("/api/briefing", { cache: "no-store" })
+    // cache 기본값: 미리 받은(preload) 응답을 그대로 씀. 서버가 no-cache + ETag 라 오래된 값은 안 나옴
+    fetch("/api/briefing")
       .then((r) =>
         r.ok ? (r.json() as Promise<{ briefing: DailyBriefing }>) : null,
       )
