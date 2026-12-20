@@ -6,6 +6,7 @@
  * 설치하면 manifest.ts 대로 주소창 없이 지도(/radar)에서 바로 시작한다.
  */
 
+import { DesktopInstall } from "./InstallButton";
 import { useEffect, useId, useRef, useState } from "react";
 
 export default function PhoneQR() {
@@ -31,7 +32,7 @@ export default function PhoneQR() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={panelId}
-        data-tip="휴대폰으로 보기 (QR)"
+        data-tip="휴대폰으로 보기 · 앱 설치"
         aria-label="휴대폰으로 보기: QR 코드로 열고 홈 화면에 앱처럼 설치"
         className={`kir-tip kir-ctl flex items-center gap-1.5 rounded-[4px] border px-2 py-1.5 text-[14px] font-semibold transition min-[2000px]:px-2.5 ${
           open ? "border-navy bg-navy text-white" : "border-line bg-panel text-ink-2 hover:border-focus/40"
@@ -76,6 +77,11 @@ export default function PhoneQR() {
               </dd>
             </dl>
             <p className="mt-2 text-[12.5px] leading-snug text-mute">설치하면 주소창 없이 앱처럼 열리고, 바로 이슈 지도에서 시작해요.</p>
+          </div>
+          {/* 컴퓨터 설치 (2026-12-20 "7번"): 머리 막대에 단추를 더 두면 두 줄이 되어 이 창 안에 */}
+          <div className="mt-3 border-t border-line-soft pt-3">
+            <h3 className="text-[13.5px] font-bold">이 컴퓨터에 설치하기</h3>
+            <DesktopInstall />
           </div>
         </div>
       )}

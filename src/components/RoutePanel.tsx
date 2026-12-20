@@ -41,6 +41,8 @@ export default function RoutePanel({
   hits,
   compact,
   onClose,
+  cctvOnly = false,
+  onCctvOnly,
 }: {
   route: RouteState | null;
   onRoute: (r: RouteState | null) => void;
@@ -49,6 +51,9 @@ export default function RoutePanel({
   /** 휴대폰: 경로를 찾으면 한 줄 요약으로 접음 */
   compact: boolean;
   onClose: () => void;
+  /** "CCTV만 보기": 이슈 대신 가는 길의 도로 CCTV만 (2026-12-20) */
+  cctvOnly?: boolean;
+  onCctvOnly?: (v: boolean) => void;
 }) {
   const [from, setFrom] = useState<Place | null>(route?.from ?? null);
   const [to, setTo] = useState<Place | null>(route?.to ?? null);
@@ -108,9 +113,7 @@ export default function RoutePanel({
           <EndMark kind="to" />
           <span className="min-w-0 truncate font-semibold">{route.to.name}</span>
           <span className="ml-auto flex shrink-0 flex-col items-end leading-tight tabular-nums text-ink-2">
-            <span>
-              이슈 <b className={hits.length ? "text-hot" : ""}>{hits.length}</b>
-            </span>
+            <span>{cctvOnly ? <b className="text-ink">CCTV만</b> : <>이슈 <b className={hits.length ? "text-hot" : ""}>{hits.length}</b></>}</span>
             <span className="text-[11.5px] text-mute">
               {formatKm(route.result.distance / 1000)} · {formatDuration(route.result.duration)}
             </span>
@@ -183,8 +186,15 @@ export default function RoutePanel({
                 {route.result.roads.length > 5 ? " …" : ""}
               </p>
             )}
+            {onCctvOnly && (
+              <label className="mt-2 flex cursor-pointer items-center gap-2 border-t border-line-soft pt-2 text-[13px] font-semibold text-ink">
+                <input type="checkbox" checked={cctvOnly} onChange={(e) => onCctvOnly(e.target.checked)} className="h-4 w-4 accent-[#f59e0b]" />
+                CCTV만 보기
+                <span className="font-normal text-mute">가는 길 고속도로·국도 CCTV</span>
+              </label>
+            )}
             <div className="mt-2 flex items-center justify-between text-[12px] text-mute">
-              <span>{hits.length > 0 ? "목록은 출발지에서 가까운 순서예요" : "공식 기관 자료 기준"}</span>
+              <span>{cctvOnly ? "목록·지도 번호는 출발지에서 가까운 순서예요" : hits.length > 0 ? "목록은 출발지에서 가까운 순서예요" : "공식 기관 자료 기준"}</span>
               <button onClick={clear} className="kir-route-press rounded-[3px] px-1.5 py-0.5 font-semibold text-accent hover:bg-accent/10">
                 다시 고르기
               </button>

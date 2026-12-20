@@ -145,6 +145,7 @@ function AutoResize({ phone, narrow }: { phone: boolean; narrow: boolean }) {
 function PanToSelected({ issue, bottomInset = 0, flyRef }: { issue: Issue | undefined; bottomInset?: number; flyRef: { current: boolean } }) {
   const map = useMap();
   const insetRef = useRef(bottomInset);
+  const firstRef = useRef(true);
   useEffect(() => {
     insetRef.current = bottomInset;
   }, [bottomInset]);
@@ -152,12 +153,20 @@ function PanToSelected({ issue, bottomInset = 0, flyRef }: { issue: Issue | unde
     if (!issue?.location) return;
     if (flyRef.current) {
       flyRef.current = false;
+      const loc = issue.location;
       // 휴대폰은 상세 서랍이 아래를 가리므로, 그 높이의 절반만큼 중심을 내려 핀이 보이는 곳에 오게
-      const z = Math.max(map.getZoom(), 11);
-      const target = map.unproject(map.project([issue.location.lat, issue.location.lng], z).add([0, insetRef.current / 2]), z);
-      map.flyTo(target, z, { duration: 1.2 });
-      return;
+      const go = () => {
+        const z = Math.max(map.getZoom(), 11);
+        const target = map.unproject(map.project([loc.lat, loc.lng], z).add([0, insetRef.current / 2]), z);
+        map.flyTo(target, z, { duration: 1.2 });
+      };
+      // 공유 링크로 막 열린 지도: 처음 '한국 전체 맞추기'가 끝난 뒤에 날아가야 덮어쓰이지 않음
+      if (!firstRef.current) return go();
+      firstRef.current = false;
+      const t = setTimeout(go, 700);
+      return () => clearTimeout(t);
     }
+    firstRef.current = false;
     // 서랍에 가려진 만큼 화면 중심을 아래로 → 핀이 보이는 지도 영역 가운데에 온다
     const p = map.project([issue.location.lat, issue.location.lng]).add([0, insetRef.current / 2]);
     map.panTo(map.unproject(p), { animate: true });
@@ -177,7 +186,8 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
   const hudInset = phone || narrow ? 0 : hudSpace;
   // 휴대폰: 지역을 누르면 목록 서랍이 절반(52dvh)까지 올라오므로, 그 지역으로 확대할 때 그만큼 아래를 비운다
   const [halfSheet] = useState(() => Math.round(window.innerHeight * 0.52) - 40);
-  const flyRef = useRef(false);
+  // 공유 링크(?issue=…)로 열려 처음부터 고른 사건이 있으면 그곳으로 확대해 날아간다 (2026-12-20)
+  const flyRef = useRef(!!selectedId);
   // +N 대표 마커를 눌러 연 "이 구역 이슈" 목록
   const [group, setGroup] = useState<Spot | null>(null);
   const mapRef = useRef<L.Map | null>(null);

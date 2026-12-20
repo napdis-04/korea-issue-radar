@@ -106,7 +106,7 @@ export default function CctvBox({ issue }: { issue: Issue }) {
   );
 }
 
-function CctvPlayer({ url, name }: { url: string; name: string }) {
+export function CctvPlayer({ url, name }: { url: string; name: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<"loading" | "playing" | "error">("loading");
 

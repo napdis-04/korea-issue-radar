@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { after, connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { preload } from "react-dom";
 import RadarApp from "@/components/RadarApp";
 import { DataUnavailableError, getAvailableDates, getBriefing } from "@/lib/briefing";
+import { shareTitle } from "@/lib/format";
 import { refreshIfStale } from "@/lib/refresh";
 
 const DESCRIPTION = "오늘 대한민국 재난·안전 이슈를 지도와 통계로 — 재난문자·기상특보·홍수·미세먼지·도로 사고 (공식 기관 7곳, AI 없음)";
 // 카톡·SNS 에 지도 주소를 보내면 미리보기로 오늘의 리포트 카드(/api/report, 5분마다 새로 그림)가 뜬다 (2026-12-12)
-export const metadata: Metadata = {
+const BASE_META: Metadata = {
   description: DESCRIPTION,
   openGraph: {
     title: "KOREA ISSUE RADAR — 오늘의 재난·안전 이슈",
@@ -21,6 +22,38 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", images: ["/api/report"] },
 };
+
+// 사건 공유 링크 /radar?issue=<id>&date=YYYY-MM-DD (2026-12-20 사용자 "2번 실행"): 카톡 미리보기에 그 사건 카드(/api/share)
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const briefingOf = cache(async (date: string) => getBriefing(date));
+async function sharedIssue(sp: Awaited<PageProps<"/radar">["searchParams"]>) {
+  const id = typeof sp.issue === "string" ? sp.issue : null;
+  const date = typeof sp.date === "string" && DATE_RE.test(sp.date) ? sp.date : null;
+  if (!id || !date) return null;
+  try {
+    const dates = await getAvailableDates();
+    if (!dates.includes(date)) return null;
+    const issue = (await briefingOf(date)).issues.find((i) => i.id === id);
+    return issue ? { id, date, issue } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({ searchParams }: PageProps<"/radar">): Promise<Metadata> {
+  const s = await sharedIssue(await searchParams);
+  if (!s) return BASE_META;
+  const { issue: i, date, id } = s;
+  const title = shareTitle(i);
+  const desc = `${i.resolved ? "끝남" : "진행 중"} · 공식 자료로 위치·원문·주변 CCTV 보기 — KOREA ISSUE RADAR`;
+  const img = `/api/share?date=${date}&issue=${encodeURIComponent(id)}`;
+  return {
+    title,
+    description: desc,
+    openGraph: { title, description: desc, type: "article", locale: "ko_KR", url: `/radar?issue=${encodeURIComponent(id)}&date=${date}`, siteName: "KOREA ISSUE RADAR", images: [{ url: img, width: 1200, height: 630, alt: title }] },
+    twitter: { card: "summary_large_image", title, description: desc, images: [img] },
+  };
+}
 
 export default function RadarPage({ searchParams }: PageProps<"/radar">) {
   // 지도가 그리기 전에 꼭 받는 경계 파일을 HTML 과 함께 미리 받기 시작 (휴대폰 느린 회선에서 지도 첫 화면 약 1초 단축, 2026-12-03)
@@ -36,16 +69,19 @@ export default function RadarPage({ searchParams }: PageProps<"/radar">) {
 async function Radar({ searchParams }: { searchParams: PageProps<"/radar">["searchParams"] }) {
   await connection(); // 매 요청마다 DB 에서 최신 데이터를 읽는다 (사전 렌더링 안 함)
   after(() => refreshIfStale()); // 데이터가 오래됐으면 화면을 보낸 뒤 뒤에서 수집
-  const fresh = (await searchParams).fresh === "1"; // 첫 화면 '시작하기'로 들어옴 → 화면에서 최신 수집을 한 번 더
-  const data = await loadInitial();
+  const sp = await searchParams;
+  const fresh = sp.fresh === "1"; // 첫 화면 '시작하기'로 들어옴 → 화면에서 최신 수집을 한 번 더
+  // 공유 링크: 그날 자료로 열고 그 사건을 바로 펼침
+  const shared = await sharedIssue(sp);
+  const data = await loadInitial(shared?.date);
   if ("error" in data) return <Notice title="데이터베이스에 연결할 수 없습니다." detail={data.error} />;
-  return <RadarApp initialDates={data.dates} initialBriefing={data.briefing} fresh={fresh} />;
+  return <RadarApp initialDates={data.dates} initialBriefing={data.briefing} fresh={fresh && !shared} initialIssue={shared?.id ?? null} />;
 }
 
-async function loadInitial() {
+async function loadInitial(date?: string) {
   try {
     const dates = await getAvailableDates();
-    return { dates, briefing: await getBriefing(dates[0]) };
+    return { dates, briefing: await briefingOf(date && dates.includes(date) ? date : dates[0]) };
   } catch (e) {
     if (e instanceof DataUnavailableError) return { error: e.message };
     throw e;

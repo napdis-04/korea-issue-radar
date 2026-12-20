@@ -13,30 +13,9 @@ import { getStats, type StatsRow } from "@/lib/stats";
 import { isCounted } from "@/lib/statsFilters";
 import { HOT_THRESHOLD, type Issue } from "@/lib/types";
 import { CARD_H, CARD_W, MAP_H, MAP_W, renderCard, type CardData } from "@/lib/reportCard";
+import { loadFonts } from "@/lib/ogFonts";
 
-const FONT = "https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/public/static";
-
-// 글꼴(한글)은 서버 인스턴스마다 한 번만 받는다
-let fonts: Promise<{ name: string; data: ArrayBuffer; weight: 500 | 700 | 800 }[]> | null = null;
-function loadFonts() {
-  fonts ??= Promise.all(
-    (
-      [
-        ["Medium", 500],
-        ["Bold", 700],
-        ["ExtraBold", 800],
-      ] as const
-    ).map(async ([n, weight]) => {
-      const r = await fetch(`${FONT}/Pretendard-${n}.otf`);
-      if (!r.ok) throw new Error(`font ${n} ${r.status}`);
-      return { name: "Pretendard", data: await r.arrayBuffer(), weight };
-    }),
-  ).catch((e) => {
-    fonts = null;
-    throw e;
-  });
-  return fonts;
-}
+// 글꼴 받기는 lib/ogFonts.ts (사건 공유 카드 /api/share 와 같이 씀, 2026-12-20)
 
 // ── 작은 지도: 대한민국 윤곽(public/geo/korea.json)을 SVG 경로로 ──
 const MAP = {

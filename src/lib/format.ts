@@ -65,3 +65,10 @@ export function pinHtml(i: Issue, selected: boolean, more = 0): string {
     ${hot || selected ? `<span class="kir-score">${i.score.toFixed(1)}</span>` : ""}
   </div>`;
 }
+
+/** 공유 제목: 제목 + 지역. 지역 앞부분이 제목에 이미 있으면 겹치지 않게 (예: "고속도로 남해1지선 도로 강우 · (함안방향)") */
+export function shareTitle(i: { title: string; regionLabel: string }): string {
+  const base = i.regionLabel.split(" (")[0];
+  const extra = base && i.title.includes(base) ? i.regionLabel.slice(base.length).trim() : i.regionLabel;
+  return extra ? `${i.title} · ${extra}` : i.title;
+}

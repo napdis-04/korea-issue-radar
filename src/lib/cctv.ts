@@ -71,3 +71,56 @@ export async function loadCctvList(db: SupabaseClient): Promise<CctvList | null>
   memo = { list, until: Date.now() + 5 * 60_000 };
   return list;
 }
+
+/** 경로 CCTV: 길에서 이 거리(km) 안 (2026-12-20 사용자 "경로에서 CCTV만 보기 칸") */
+export const ROUTE_CCTV_KM = 0.3;
+/** 너무 긴 경로(서울→부산 등)에서 목록이 끝없이 길어지지 않게 */
+export const ROUTE_CCTV_MAX = 150;
+export interface RouteCctv extends NearCctv {
+  /** 출발지에서 길을 따라 몇 km 지점 */
+  alongKm: number;
+}
+
+/** path: [위도, 경도][] (카카오 경로). 길 근처 CCTV를 출발지에서 가까운 순서로 */
+export function cctvAlong(list: CctvList, path: [number, number][]): RouteCctv[] {
+  if (path.length < 2) return [];
+  const RAD = Math.PI / 180;
+  const lat0 = path[Math.floor(path.length / 2)][0] * RAD;
+  const kx = 111.32 * Math.cos(lat0);
+  const ky = 110.54;
+  const pts = path.map(([la, ln]) => [ln * kx, la * ky] as const);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const pad = ROUTE_CCTV_KM;
+  const x0 = Math.min(...xs) - pad;
+  const x1 = Math.max(...xs) + pad;
+  const y0 = Math.min(...ys) - pad;
+  const y1 = Math.max(...ys) + pad;
+  const out: RouteCctv[] = [];
+  for (const [lng, lat, name, url, kind] of list.rows) {
+    const x = lng * kx;
+    const y = lat * ky;
+    if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+    let best = Infinity;
+    let along = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1];
+      const [bx, by] = pts[i];
+      // 선분 상자 밖으로 멀면 건너뜀 (빠르게)
+      if ((x < ax - pad && x < bx - pad) || (x > ax + pad && x > bx + pad) || (y < ay - pad && y < by - pad) || (y > ay + pad && y > by + pad)) continue;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const len2 = dx * dx + dy * dy;
+      const t = len2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len2)) : 0;
+      const d = Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
+      if (d < best) {
+        best = d;
+        along = cum[i - 1] + t * Math.sqrt(len2);
+      }
+    }
+    if (best <= pad) out.push({ name, url, lat, lng, road: kind === "ex" ? "고속도로" : "국도", km: Math.round(best * 10) / 10, alongKm: Math.round(along * 10) / 10 });
+  }
+  return out.sort((a, b) => a.alongKm - b.alongKm).slice(0, ROUTE_CCTV_MAX);
+}

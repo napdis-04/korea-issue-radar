@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { markOf } from "@/lib/categories";
-import { isHot, issueTime } from "@/lib/format";
+import { isHot, issueTime, shareTitle } from "@/lib/format";
 import { BOUNDARY_CREDIT, SOURCES } from "@/lib/sources";
 import type { DailyBriefing, Issue } from "@/lib/types";
 import { IssueIcon, LevelBadge, ScoreBadge, ScoreBox } from "./CategoryIcon";
 import CctvBox, { hasCctvSpot } from "./CctvBox";
+import RouteCctvList from "./RouteCctvList";
 import type { SheetState, SortMode, ViewMode } from "./RadarApp";
 import { openScoreGuide } from "./ScoreGuide";
 import type { SelectedRegion } from "@/lib/regionSelect";
@@ -38,7 +39,12 @@ interface Props {
   /** 연쇄만 보기 중이면: 연결 수, 이슈별 "원인/영향 · …" 설명, 끄기 */
   chains?: { count: number; notes: Map<string, string[]>; onClear: () => void } | null;
   /** 경로 확인 중이면: 출발·도착 이름, 경로 위 이슈 수, 이슈별 "경로 · 출발 12km 지점", 끄기 */
-  route?: { from: string; to: string; count: number; notes: Map<string, string[]>; onClear: () => void } | null;
+  route?: { from: string; to: string; count: number; notes: Map<string, string[]>; onClear: () => void; cctvPath?: [number, number][] | null } | null;
+  /** 내 길·내 동네 (이 브라우저에 저장): 이름 + 지금 이슈 수, 누르면 그 화면 */
+  saved?: { rows: { key: string; kind: "route" | "region"; label: string; count: number }[]; onOpen: (key: string) => void; onRemove: (key: string) => void } | null;
+  /** 지금 경로·지역을 저장했는지 + 저장/빼기 */
+  routeSaved?: { on: boolean; onToggle: () => void } | null;
+  regionSaved?: { on: boolean; onToggle: () => void } | null;
 }
 
 /** 목록 칸 너비 (PC). 기본 너비일 때 글자 배율 1, 넓히면 커지고 줄이면 작아진다 */
@@ -263,8 +269,9 @@ export default function Sidebar(p: Props) {
               <b className="text-ink">
                 {p.route.from} → {p.route.to}
               </b>{" "}
-              <span className="text-mute">가는 길 이슈 {p.route.count}건</span>
+              <span className="text-mute">{p.route.cctvPath ? "가는 길 CCTV" : `가는 길 이슈 ${p.route.count}건`}</span>
             </span>
+            {p.routeSaved && <SaveToggle {...p.routeSaved} what="경로를" />}
             <button onClick={p.route.onClear} className="shrink-0 rounded px-1.5 py-0.5 font-semibold text-accent hover:bg-[#38bdf8]/20" title="경로 확인 끝내고 모든 이슈 다시 보기">
               ✕ 전체 보기
             </button>
@@ -290,6 +297,7 @@ export default function Sidebar(p: Props) {
             <span className="min-w-0 flex-1 truncate">
               <b className="text-ink">{p.region.name}</b> <span className="text-mute">지역 이슈만 보는 중</span>
             </span>
+            {p.regionSaved && <SaveToggle {...p.regionSaved} what="지역을" />}
             <button onClick={p.onClearRegion} className="shrink-0 rounded px-1.5 py-0.5 font-semibold text-accent hover:bg-accent/15" title="전국 이슈 다시 보기">
               ✕ 전국 보기
             </button>
@@ -297,7 +305,8 @@ export default function Sidebar(p: Props) {
         ) : (
           <p className={`mt-1.5 truncate text-[length:calc(13.5px*var(--fs,1))] leading-snug text-mute md:whitespace-normal ${p.sheet === "peek" ? "max-md:invisible" : ""}`}>{p.briefing.headline}</p>
         )}
-        <div className={`mt-2.5 space-y-1 rounded-[4px] bg-panel-2 ${p.selected ? "hidden" : ""} px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft`}>
+        {p.saved && p.saved.rows.length > 0 && !p.route && !p.chains && !p.region && !p.selected && <SavedList {...p.saved} />}
+        <div className={`mt-2.5 space-y-1 rounded-[4px] bg-panel-2 ${p.selected || p.route?.cctvPath ? "hidden" : ""} px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft`}>
           {p.view === "map" && (
             <div className="flex items-center justify-between gap-2">
               <span className="min-w-0 truncate">
@@ -329,13 +338,14 @@ export default function Sidebar(p: Props) {
 
       {/* 피드 */}
       <div ref={listRef} className={`thin-scroll min-h-0 flex-1 divide-y divide-line-soft overflow-y-auto overscroll-contain ${p.selected ? "hidden" : ""}`}>
-        {p.issues.length === 0 && (
+        {p.route?.cctvPath && <RouteCctvList path={p.route.cctvPath} />}
+        {!p.route?.cctvPath && p.issues.length === 0 && (
           <div className="py-12 text-center text-[length:calc(14.5px*var(--fs,1))] text-mute">조건에 맞는 이슈가 없습니다.</div>
         )}
-        {visible.map((i) => (
+        {!p.route?.cctvPath && visible.map((i) => (
           <IssueCard key={i.id} issue={i} chainNotes={p.chains?.notes.get(i.id)} routeNote={p.route?.notes.get(i.id)?.[0]} active={p.selected?.id === i.id} onClick={() => p.onSelect(p.selected?.id === i.id ? null : i.id)} />
         ))}
-        {more > 0 && (
+        {!p.route?.cctvPath && more > 0 && (
           <div key={visible.length} ref={sentinel} className="py-3 text-center text-[length:calc(13px*var(--fs,1))] text-mute">
             이슈 {more}건 더 불러오는 중…
           </div>
@@ -346,6 +356,115 @@ export default function Sidebar(p: Props) {
       {p.selected && <DetailPanel issue={p.selected} briefing={p.briefing} onSelect={p.onSelect} />}
     </aside>
     </>
+  );
+}
+
+/**
+ * 사건 하나 공유 (2026-12-20 사용자 "2번 실행"). 주소: /radar?issue=…&date=… — 카톡에 붙이면 사건 카드 미리보기.
+ * 휴대폰은 기기 공유 창(카카오톡·문자 등), 컴퓨터는 링크 복사.
+ */
+function ShareButton({ issue, date }: { issue: Issue; date: string }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(false), 2000);
+    return () => clearTimeout(t);
+  }, [done]);
+  const share = async () => {
+    const url = `${window.location.origin}/radar?issue=${encodeURIComponent(issue.id)}&date=${date}`;
+    const title = shareTitle(issue);
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    if (touch && navigator.share) {
+      try {
+        await navigator.share({ title, url });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setDone(true);
+    } catch {
+      window.prompt("이 링크를 복사하세요", url);
+    }
+  };
+  return (
+    <button
+      onClick={share}
+      className="ml-auto flex items-center gap-1 rounded-[3px] px-1.5 py-1 text-[length:calc(13px*var(--fs,1))] font-semibold text-ink-2 hover:bg-panel-2"
+      title="이 사건만 보여 주는 링크 — 카톡에 붙이면 사건 카드가 미리보기로 떠요"
+      aria-live="polite"
+    >
+      {done ? (
+        <span className="text-ok-ink">링크 복사됨</span>
+      ) : (
+        <>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx="18" cy="5" r="2.5" />
+            <circle cx="6" cy="12" r="2.5" />
+            <circle cx="18" cy="19" r="2.5" />
+            <path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" />
+          </svg>
+          공유
+        </>
+      )}
+    </button>
+  );
+}
+
+/** 경로·지역 띠의 "☆ 저장" — 이 브라우저에만 저장 (로그인 없음) */
+function SaveToggle({ on, onToggle, what }: { on: boolean; onToggle: () => void; what: string }) {
+  return (
+    <button
+      onClick={onToggle}
+      aria-pressed={on}
+      title={on ? "저장한 목록에서 빼기" : `이 ${what} 저장 — 다음에 열면 목록 위에 바로 보여요 (이 브라우저에만 저장, 로그인 없음)`}
+      className={`flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-semibold hover:bg-panel-2 ${on ? "text-[#d97706]" : "text-ink-2"}`}
+    >
+      <svg width="13" height="13" viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+        <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+      </svg>
+      {on ? "저장됨" : "저장"}
+    </button>
+  );
+}
+
+/** 내 길·내 동네: 저장한 경로·지역과 지금 이슈 수. 누르면 그 경로·지역 화면 */
+function SavedList({ rows, onOpen, onRemove }: { rows: { key: string; kind: "route" | "region"; label: string; count: number }[]; onOpen: (key: string) => void; onRemove: (key: string) => void }) {
+  return (
+    <div className="mt-2.5 rounded-[4px] ring-1 ring-line-soft">
+      <div className="flex items-center justify-between border-b border-line-soft px-2.5 py-1 text-[length:calc(12.5px*var(--fs,1))]">
+        <span className="font-bold text-ink-2">내 길 · 내 동네</span>
+        <span className="text-mute">지금 이슈</span>
+      </div>
+      <ul className="divide-y divide-line-soft">
+        {rows.map((r) => (
+          <li key={r.key} className="group flex items-center">
+            <button onClick={() => onOpen(r.key)} className="flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left hover:bg-panel-2" title={r.kind === "route" ? "이 경로의 이슈 보기" : "이 지역의 이슈 보기"}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-mute" aria-hidden>
+                {r.kind === "route" ? (
+                  <>
+                    <circle cx="6" cy="18" r="2.2" />
+                    <circle cx="18" cy="6" r="2.2" />
+                    <path d="M8 18h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" />
+                  </>
+                ) : (
+                  <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+                )}
+              </svg>
+              <span className="min-w-0 flex-1 truncate text-[length:calc(13.5px*var(--fs,1))] font-semibold text-ink">{r.label}</span>
+              <span className={`shrink-0 text-[length:calc(13px*var(--fs,1))] font-bold tabular-nums ${r.count > 0 ? "text-hot" : "text-ok-ink"}`}>{r.count > 0 ? `${r.count}건` : "없음"}</span>
+            </button>
+            <button onClick={() => onRemove(r.key)} className="mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] text-mute opacity-60 hover:bg-panel-2 hover:opacity-100" aria-label={`${r.label} 저장 빼기`} title="저장 빼기">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -456,7 +575,8 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
         <LevelBadge issue={i} />
         <ScoreBadge score={i.score} hot={isHot(i)} />
         <span className="text-[length:calc(13px*var(--fs,1))] text-mute">{issueTime(i)}</span>
-        <button onClick={() => onSelect(null)} className="ml-auto rounded p-1 text-mute hover:bg-panel-2 hover:text-ink" aria-label="닫기">
+        <ShareButton issue={i} date={briefing.date} />
+        <button onClick={() => onSelect(null)} className="rounded p-1 text-mute hover:bg-panel-2 hover:text-ink" aria-label="닫기">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </div>

@@ -6,7 +6,7 @@ import { CATEGORY_ORDER } from "@/lib/categories";
 import { inBounds, isHot } from "@/lib/format";
 import { issueInRegion, type SelectedRegion } from "@/lib/regionSelect";
 import { useIsMobile } from "@/lib/useIsMobile";
-import type { Category, DailyBriefing, MapBounds } from "@/lib/types";
+import type { Category, DailyBriefing, Issue, MapBounds } from "@/lib/types";
 import type { AnomalyResult } from "@/lib/anomaly";
 import TopBar from "./TopBar";
 import Sidebar from "./Sidebar";
@@ -14,6 +14,7 @@ import HotTicker from "./map/HotTicker";
 import ReplayBar from "./map/ReplayBar";
 import { liveAt } from "@/lib/replay";
 import { formatKm, matchRoute } from "@/lib/routeMatch";
+import { regionKey, routeKey, useSaved } from "@/lib/saved";
 import type { RouteState } from "./RoutePanel";
 import Welcome from "./Welcome";
 
@@ -74,14 +75,20 @@ interface ApiResponse {
   briefing: DailyBriefing;
 }
 
+/** CCTV만 보기일 때 지도에 이슈를 그리지 않음 (매번 새 배열이면 지도가 다시 그려져서 하나로) */
+const NO_ISSUES: Issue[] = [];
+
 export default function RadarApp({
   initialDates,
   initialBriefing,
   fresh = false,
+  initialIssue = null,
 }: {
   initialDates: string[];
   initialBriefing: DailyBriefing;
   fresh?: boolean;
+  /** 사건 공유 링크(?issue=…&date=…)로 들어오면 그 사건을 바로 펼침 */
+  initialIssue?: string | null;
 }) {
   const [dates, setDates] = useState(initialDates);
   const [briefing, setBriefing] = useState(initialBriefing);
@@ -109,7 +116,7 @@ export default function RadarApp({
   // 처음 열면 중요도순 (2026-12-03 사용자 요청) — 시간순은 정렬 버튼으로
   const [sort, setSort] = useState<SortMode>("score");
   const [activeCats, setActiveCats] = useState<Set<Category>>(() => new Set(CATEGORY_ORDER));
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialIssue);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [includeNational, setIncludeNational] = useState(true);
   const mobile = useIsMobile();
@@ -117,6 +124,9 @@ export default function RadarApp({
   // 경로 확인 (아래 "경로 확인" 묶음) · 연쇄만 보기 — 하루 재생과 서로 끄므로 위에 둠
   const [routeOpen, setRouteOpen] = useState(false);
   const [route, setRoute] = useState<RouteState | null>(null);
+  // 경로 확인 "CCTV만 보기" (2026-12-20): 지도·목록에 이슈 대신 가는 길의 도로 CCTV만
+  const [routeCctv, setRouteCctv] = useState(false);
+  const cctvMode = routeCctv && !!route;
   const [chainsOnly, setChainsOnly] = useState(false);
 
   // 휴대폰: 지도에서 핀을 누르면 아래 서랍을 올려 상세 내용을 보여 준다
@@ -318,10 +328,12 @@ export default function RadarApp({
   const closeRoute = useCallback(() => {
     setRouteOpen(false);
     setRoute(null);
+    setRouteCctv(false);
   }, []);
   const changeRoute = useCallback(
     (r: RouteState | null) => {
       setRoute(r);
+      if (!r) setRouteCctv(false);
       setSelectedId(null);
       // 휴대폰: 경로 전체가 보이게 서랍을 접는다 (반쯤 올리면 지도 남는 높이가 100px 남짓이라 길이 잘림). 목록은 서랍을 올려서 봄.
       if (r && mobile) setSheet("peek");
@@ -369,6 +381,51 @@ export default function RadarApp({
     routeHits?.forEach((h, id) => m.set(id, [`경로 · 출발 ${formatKm(h.alongKm)} 지점${h.offKm >= 0.1 ? ` · 길에서 ${formatKm(h.offKm)}` : ""}`]));
     return m;
   }, [routeHits]);
+  // ── 내 길·내 동네 (2026-12-20): 이 브라우저에 저장한 경로·지역. 목록 위에 "지금 이슈 N건"과 함께, 누르면 바로 그 화면
+  const saved = useSaved();
+  const savedRows = useMemo(() => {
+    const live = hideEnded ? baseIssues.filter((i) => !i.resolved) : baseIssues;
+    return saved.list.map((s) => ({
+      key: s.key,
+      kind: s.kind,
+      label: s.label,
+      count: s.kind === "route" ? matchRoute(s.route.result.path, live).size : live.filter((i) => issueInRegion(i, s.region)).length,
+    }));
+  }, [saved.list, baseIssues, hideEnded]);
+  const openSaved = useCallback(
+    (key: string) => {
+      const s = saved.list.find((x) => x.key === key);
+      if (!s) return;
+      setReplay(null);
+      setChainsOnly(false);
+      setSelectedId(null);
+      if (s.kind === "route") {
+        setRegion(null);
+        setRoute(s.route);
+        setRouteOpen(true);
+        if (mobile) setSheet("peek");
+      } else {
+        setRouteOpen(false);
+        setRoute(null);
+        chooseRegion({ ...s.region, fly: true });
+      }
+    },
+    [saved.list, mobile, chooseRegion],
+  );
+  const routeSaveKey = route ? routeKey(route) : null;
+  const regionSaveKey = region ? regionKey(region) : null;
+  const toggleSaveRoute = useCallback(() => {
+    if (!route) return;
+    saved.toggle({ kind: "route", key: routeKey(route), label: `${route.from.name} → ${route.to.name}`, route });
+  }, [route, saved]);
+  const toggleSaveRegion = useCallback(() => {
+    if (!region) return;
+    const { fly: _fly, ...r } = region;
+    void _fly;
+    saved.toggle({ kind: "region", key: regionKey(region), label: region.name, region: r });
+  }, [region, saved]);
+  const savedKeys = useMemo(() => new Set(saved.list.map((s) => s.key)), [saved.list]);
+
   // ── 재난 연쇄 (2026-12-12 사용자 요청 "연쇄를 누르면 타임라인에 연쇄가 되는 것들만"):
   // 지도에 그릴 수 있는 연결(양쪽 다 지금 지도에 있고 위치가 있음)만. 켜면 목록도 그 이슈들만, 원인 → 영향 순서로 붙여서
   const chains = useMemo(() => {
@@ -421,6 +478,26 @@ export default function RadarApp({
   }, [visibleIssues, view, bounds, includeNational, sort, chainsOnly, chains, mapIssues, routeHits, routeIssues]);
 
   const selected = useMemo(() => briefing.issues.find((i) => i.id === selectedId) ?? null, [briefing.issues, selectedId]);
+  // 휴대폰에서 공유 링크로 들어오면 서랍을 올려 그 사건 내용을 바로 보여 줌
+  const openedShared = useRef(false);
+  useEffect(() => {
+    if (!initialIssue || !mobile || openedShared.current) return;
+    openedShared.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSheet((s) => (s === "peek" ? "half" : s));
+  }, [initialIssue, mobile]);
+  // 펼친 사건을 주소에 남김 (?issue=…&date=…) — 주소창을 복사해도 그 사건 링크가 되게. 기록이 쌓이지 않게 replaceState (2026-12-20)
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (selected) {
+      url.searchParams.set("issue", selected.id);
+      url.searchParams.set("date", briefing.date);
+    } else {
+      url.searchParams.delete("issue");
+      url.searchParams.delete("date");
+    }
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url.pathname + url.search);
+  }, [selected, briefing.date]);
 
   // 지도 위 속보 띠: 그날 5.5점 이상 (핫 이슈만은 허전하다고 해서 2026-12-03 넓힘), 최신순 최대 TICKER_MAX 건.
   // 해제·복구 안내와 시험 문자는 빼고, 분류·예방 문자 필터는 지도와 같이 따른다
@@ -476,7 +553,7 @@ export default function RadarApp({
           <div className="relative min-h-0 flex-1">
           {view === "map" ? (
             <MapView
-              issues={mapIssues}
+              issues={cctvMode ? NO_ISSUES : mapIssues}
               hudIssues={replayAt !== null ? mapIssues : baseIssues}
               relations={briefing.relations}
               showChains={chainsOnly}
@@ -503,7 +580,7 @@ export default function RadarApp({
           ) : (
             <StatsView activeCats={activeCats} hotOnly={hotOnly} />
           )}
-          {view === "map" && routeOpen && <RoutePanel route={route} onRoute={changeRoute} hits={routeIssues} compact={mobile} onClose={closeRoute} />}
+          {view === "map" && routeOpen && <RoutePanel route={route} onRoute={changeRoute} hits={routeIssues} compact={mobile} onClose={closeRoute} cctvOnly={cctvMode} onCctvOnly={(v) => { setRouteCctv(v); setSelectedId(null); }} />}
           {freshState !== "idle" && <FreshToast state={freshState} added={freshAdded} />}
           {view === "map" && replay && (
             <ReplayBar
@@ -551,8 +628,11 @@ export default function RadarApp({
           onShowEnded={setShowEnded}
           region={region}
           onClearRegion={() => setRegion(null)}
+          saved={view === "map" && replayAt === null ? { rows: savedRows, onOpen: openSaved, onRemove: saved.remove } : null}
+          regionSaved={regionSaveKey ? { on: savedKeys.has(regionSaveKey), onToggle: toggleSaveRegion } : null}
+          routeSaved={routeSaveKey ? { on: savedKeys.has(routeSaveKey), onToggle: toggleSaveRoute } : null}
           chains={chainsOnly && view === "map" && !route ? { count: chains.count, notes: chains.notes, onClear: () => setChainsOnly(false) } : null}
-          route={route && view === "map" ? { from: route.from.name, to: route.to.name, count: routeIssues.length, notes: routeNotes, onClear: closeRoute } : null}
+          route={route && view === "map" ? { from: route.from.name, to: route.to.name, count: routeIssues.length, notes: routeNotes, onClear: closeRoute, cctvPath: cctvMode ? route.result.path : null } : null}
         />
         )}
       </div>

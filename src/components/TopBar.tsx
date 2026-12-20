@@ -8,6 +8,7 @@ import { SOURCES } from "@/lib/sources";
 import type { Category, CollectedAt } from "@/lib/types";
 import { FlameIcon } from "./CategoryIcon";
 import ScoreGuide from "./ScoreGuide";
+import InstallButton from "./InstallButton";
 import PhoneQR from "./PhoneQR";
 import ThemeToggle from "./ThemeToggle";
 import type { ViewMode } from "./RadarApp";
@@ -228,6 +229,7 @@ export default function TopBar(p: Props) {
       {/* 휴대폰에서는 contents 로 풀어서 각 버튼이 위 order 에 따라 줄을 찾아간다 */}
       <div className="contents md:ml-auto md:flex md:items-center md:gap-3">
         <div className="order-6 ml-auto flex items-center gap-2 md:order-none md:ml-0 md:gap-3">
+          <InstallButton />
           <PhoneQR />
           <ThemeToggle />
           <ScoreGuide />

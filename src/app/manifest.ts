@@ -14,7 +14,6 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/radar",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
     background_color: "#1b222c",
     theme_color: "#1f2a44",
     icons: [
