@@ -77,12 +77,22 @@
 - 설정(Vercel 환경 변수, Production): RESEND_API_KEY(Resend 보내기 키 — 받는 주소 계정으로 resend.com 가입), ALERT_EMAIL(받을 주소), ALERT_MUTE(이미 아는 문제 출처, 예: utic_incident).
   키를 넣은 뒤 첫 예약 수집 때 "오류 알림이 연결되었습니다" 메일이 한 통 옴. 상태는 Supabase Storage ops/alert-state.json (지우면 연결 확인 메일부터 다시).
 - 한계: Vercel 자체가 멈추면 이 점검도 멈춤 → "사이트 다운" 알림은 바깥 감시(아래 2번)가 필요.
+
+## 사이트 다운 감시 (2026-12-20 만듦, Checkly)
+
+- Vercel Marketplace 의 Checkly(Hobby, 무료: 한 달 API 점검 1만 회). 리소스 이름 checkly-coral-clock, korea-issue-radar 에 연결.
+- 감시 2개 (서울·도쿄 번갈아, 실패하면 다른 곳에서 한 번 더 확인 후 2번 연속 실패 시 메일, 풀리면 복구 메일):
+  - "사이트 첫 화면": / 가 200 이고 "KOREA ISSUE RADAR" 글자가 있는지, 10분마다.
+  - "이슈 자료(서버·데이터베이스)": /api/briefing 이 200 이고 briefing.date 가 있는지, 15분마다.
+  - 한 달 약 7,300회 (한도 1만 안쪽). 주기를 줄이면 한도를 넘을 수 있음.
+- 알림 받는 곳: Checkly 메일 채널(오류 알림 메일과 같은 주소). 주소는 Checkly 안에만 있고 저장소에는 없음.
+- 고치기: Vercel → Integrations → Checkly → Open in Checkly. 키는 Vercel 환경 변수 CHECKLY_API_KEY·CHECKLY_ACCOUNT_ID.
 - UTIC 가 IP 재승인을 받으면 ALERT_MUTE 에서 utic_incident 를 빼기.
 
 ## 보강 우선순위 (제안)
 
 1. ~~수집 멈춤 알림 (3번)~~ — 2026-12-20 메일 알림으로 만듦(위).
-2. 바깥 감시로 사이트 다운 알림 (1번).
+2. ~~바깥 감시로 사이트 다운 알림 (1번).~~ (2026-12-20 Checkly 로 만듦, 위)
 3. 오래된 원본 정리 (2번) — 1년 안에 꼭 필요.
 4. 지도 타일 자동 전환 (6번).
 5. 오류 신고 창구 (10번) · 방문자 오류 수집 (8번).
