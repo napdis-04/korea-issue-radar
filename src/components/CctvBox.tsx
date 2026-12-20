@@ -89,10 +89,9 @@ export default function CctvBox({ issue }: { issue: Issue }) {
                 </svg>
                 <span className="min-w-0 flex-1 truncate text-[length:calc(14px*var(--fs,1))] text-ink">
                   {c.name}
-                  {n === 0 && <span className="ml-1.5 text-[length:calc(12px*var(--fs,1))] font-semibold text-[#d97706]">가장 가까움</span>}
                 </span>
                 <span className="shrink-0 text-[length:calc(12px*var(--fs,1))] text-mute">{c.road}</span>
-                <span className="w-12 shrink-0 text-right text-[length:calc(12.5px*var(--fs,1))] tabular-nums text-ink-2">{c.km < 0.1 ? "바로 앞" : `${c.km}km`}</span>
+                <span className="w-12 shrink-0 text-right text-[length:calc(12.5px*var(--fs,1))] tabular-nums text-ink-2">{c.km < 0.1 ? "0.1km 안" : `${c.km}km`}</span>
               </button>
               {on && <CctvPlayer url={c.url} name={c.name} />}
             </li>
@@ -100,7 +99,9 @@ export default function CctvBox({ issue }: { issue: Issue }) {
         })}
       </ul>
       <div className="border-t border-line-soft px-3 py-1.5 text-[length:calc(12px*var(--fs,1))] text-mute">
-        번호는 지도의 카메라 표시와 같아요 · 영상: 국가교통정보센터(ITS){at && ` · 목록 ${at} 기준`}
+        {/* 2026-12-20 사용자 "가장 가까움이어도 CCTV 각도상 사고가 안 보여. 보이면 표시, 안 보이면 표시하지 마": ITS 자료에는 카메라가 보는 방향이 없어
+            사고가 화면에 잡히는지 알 수 없음 → "가장 가까움"·"바로 앞" 같은 보인다는 듯한 표시를 빼고 거리만, 그리고 그 사실을 한 줄로 */}
+        카메라가 보는 방향은 알 수 없어 가까워도 사고 장면이 안 잡힐 수 있어요 · 번호는 지도의 카메라 표시와 같아요 · 영상: 국가교통정보센터(ITS){at && ` · 목록 ${at} 기준`}
       </div>
     </div>
   );
