@@ -133,7 +133,7 @@ export default function TopBar(p: Props) {
           </svg>
         </div>
         <div className="leading-tight">
-          <h1 translate="no" className="truncate text-[15px] font-extrabold tracking-tight text-focus md:text-[16.5px]">KOREA ISSUE RADAR</h1>
+          <h1 translate="no" className="truncate text-[15px] font-extrabold tracking-tight text-focus max-[379px]:text-[13px] md:text-[16.5px]">KOREA ISSUE RADAR</h1>
           <div className="hidden items-center gap-1.5 text-[12.5px] text-mute sm:flex">
             <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-hot" />
             실시간 재난·안전 이슈 지도
@@ -244,7 +244,10 @@ export default function TopBar(p: Props) {
           data-tip={p.hotOnly ? "모든 이슈 다시 보기" : "8.5점 이상 급한 이슈만 보기"}
         >
           <FlameIcon size={14} className={p.hotOnly ? "text-white" : "text-hot"} />
-          <span className="tracking-wide">HOT ISSUE</span> <span className={`hidden text-[12.5px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
+          {/* 좁은 휴대폰(갤럭시 360~412px)에선 "HOT" 만 — 둘째 줄(지도/통계 · 핫이슈 · 설치·테마·점수)이 한 줄에 들어가게 (2026-12-20) */}
+          <span className="tracking-wide">
+            HOT<span className="max-[419px]:hidden"> ISSUE</span>
+          </span> <span className={`hidden text-[12.5px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
         </button>
 
         {/* 날짜 아카이브 (통계 화면은 자기 기간 버튼을 쓰므로 숨김) */}

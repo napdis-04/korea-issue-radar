@@ -21,8 +21,14 @@
   --color-scroll: #c5cedb;
   /* 넓은 PC(1920px+, 하루 재생·리포트 버튼이 생겨 1840px 은 이제 안 들어감): 상단 바를 한 줄로. min-[1760px] 로 쓰면 md: 보다 앞에 놓여 져서 안 먹었음 (2026-12-12) */
   --breakpoint-3xl: 120rem;
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Pretendard Fallback", "Segoe UI", "Malgun Gothic", sans-serif;
 }
+
+/* 글꼴이 오기 전 잠깐 쓰는 맑은 고딕을 Pretendard 폭에 맞춤 (2026-12-20 속도 점검):
+   맑은 고딕 한글이 Pretendard 보다 약 16% 넓어서, 글꼴이 도착하기 전엔 머리 막대가 두 줄이 됐다가 한 줄로 줄며 화면이 들썩였음
+   (Lighthouse 휴대폰 CLS 0.13). 같은 폭으로 줄여 두면 글꼴이 바뀌어도 자리가 그대로. 맥·아이폰은 -apple-system 이 먼저라 해당 없음 */
+@font-face { font-family: "Pretendard Fallback"; src: local("Malgun Gothic"), local("MalgunGothic"); font-weight: 100 599; size-adjust: 87%; }
+@font-face { font-family: "Pretendard Fallback"; src: local("Malgun Gothic Bold"), local("MalgunGothic-Bold"), local("MalgunGothicBold"); font-weight: 600 900; size-adjust: 87%; }
 
 html,
 body {

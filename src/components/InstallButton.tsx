@@ -60,7 +60,9 @@ export default function InstallButton() {
     return () => document.removeEventListener("pointerdown", h);
   }, [open]);
 
-  if (!kind || kind === "installed" || kind === "desktop") return null;
+  // 처음부터 자리를 차지하게 늘 그림 (2026-12-20 속도 점검: 화면이 뜬 뒤에 단추가 나타나 머리 막대가 한 줄 늘며 지도가 43px 밀렸음).
+  // 컴퓨터 폭(md+)에선 CSS 로 숨기고, 이미 앱으로 열었으면 CSS(display-mode)와 kind 로 숨김
+  if (kind === "installed") return null;
 
   const onClick = async () => {
     if (!prompt) return setOpen((o) => !o);
@@ -73,20 +75,20 @@ export default function InstallButton() {
   };
 
   return (
-    <div ref={boxRef} className="relative">
+    <div ref={boxRef} className="relative md:hidden [@media(display-mode:standalone)]:hidden">
       <button
         onClick={onClick}
         aria-expanded={prompt ? undefined : open}
         data-tip="앱으로 설치 (로그인 없음)"
         aria-label="앱으로 설치: 홈 화면이나 바탕화면에 아이콘을 두고 앱처럼 열기"
-        className="kir-tip kir-ctl flex items-center gap-1.5 rounded-[4px] border border-line bg-panel px-2 py-1.5 text-[14px] font-semibold text-ink-2 transition hover:border-focus/40 min-[2000px]:px-2.5"
+        className="kir-tip kir-ctl flex items-center gap-1.5 rounded-[4px] border border-line bg-panel px-2 py-[7px] text-[14px] font-semibold text-ink-2 transition hover:border-focus/40 min-[2000px]:px-2.5"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5" />
           <path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
         </svg>
-        {/* 휴대폰에서만 보이는 단추라 글자로 (누르기 전에 뭔지 알게) */}
-        <span>설치</span>
+        {/* 머리 막대 둘째 줄이 넘치지 않게 그림만 (누르면 설명 창이 열리고, 길게 누르면 이름표) */}
+        <span className="sr-only">설치</span>
       </button>
       {open && (
         <div role="dialog" aria-label="홈 화면에 추가하는 법" className="absolute right-0 top-[calc(100%+8px)] z-[2100] w-[264px] rounded-[4px] border border-line bg-panel p-3.5 text-[13.5px] leading-relaxed text-ink-2 shadow-[0_12px_32px_-16px_rgba(20,30,50,0.45)]">

@@ -92,8 +92,11 @@ async function loadInitial(date?: string) {
 function RadarSkeleton() {
   return (
     <div className="flex h-dvh flex-col bg-canvas" role="status" aria-label="지도를 불러오는 중">
-      <div className="flex h-[60px] items-center gap-3 px-4">
-        <div className="h-9 w-48 animate-pulse rounded-[4px] bg-line/70" />
+      {/* 휴대폰 머리 막대는 세 줄(146px)이라 뼈대도 같은 높이로 — 아니면 실제 화면으로 바뀔 때 지도가 아래로 밀려 들썩임 (2026-12-20 속도 점검) */}
+      <div className="flex h-[146px] flex-col justify-center gap-2.5 px-4 md:h-[60px] md:flex-row md:items-center md:justify-start md:gap-3">
+        <div className="h-8 w-48 animate-pulse rounded-[4px] bg-line/70 md:h-9" />
+        <div className="h-8 w-60 animate-pulse rounded-[4px] bg-line/70 md:hidden" />
+        <div className="h-8 w-full animate-pulse rounded-[4px] bg-line/60 md:hidden" />
         <div className="hidden h-9 w-40 animate-pulse rounded-[4px] bg-line/70 md:block" />
         <div className="hidden h-9 w-[420px] animate-pulse rounded-[4px] bg-line/70 lg:block" />
       </div>
