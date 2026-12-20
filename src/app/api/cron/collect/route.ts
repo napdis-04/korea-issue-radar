@@ -5,11 +5,20 @@
 // - 도로 돌발(ITS)·도시 교통(UTIC)은 클라우드에서 막혀 여기서도 수집하지 않는다.
 
 import { handleSchedule } from "@vercel/schedules";
+import { checkAndAlert } from "@/lib/alert";
 import { refreshIfStale } from "@/lib/refresh";
 
 export const maxDuration = 60;
 
 export const POST = handleSchedule(async (metadata) => {
   console.log(`[schedule] ${metadata.name} ${metadata.executionId} (${metadata.scheduledAt.toISOString()})`);
-  await refreshIfStale();
+  let runError: unknown = null;
+  try {
+    await refreshIfStale();
+  } catch (e) {
+    runError = e;
+  }
+  // 수집이 끝나면 오류 알림 메일 점검 (2026-12-20, lib/alert.ts — RESEND_API_KEY·ALERT_EMAIL 이 있을 때만)
+  await checkAndAlert(runError);
+  if (runError) throw runError;
 });
