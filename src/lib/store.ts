@@ -4,6 +4,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { maskSecrets } from "./collectors/http";
 import { COLLECTORS } from "./collectors";
+import { addressInText, geocodeAddress } from "./kakao";
 import type { CollectorResult, Provider, RawEvent } from "./collectors/types";
 
 export type Trigger = "schedule" | "manual" | "api";
@@ -52,11 +53,16 @@ export async function saveEvents(db: SupabaseClient, provider: Provider, events:
   if (unique.length === 0) return { inserted: 0, updated: 0, error: null };
 
   const existing = new Set<string>();
+  const coords = new Map<string, { lat: number; lng: number }>();
   for (const ids of chunk(unique.map((e) => e.externalId), 200)) {
-    const { data, error } = await db.from("raw_events").select("external_id").eq("provider", provider).in("external_id", ids);
+    const { data, error } = await db.from("raw_events").select("external_id, latitude, longitude").eq("provider", provider).in("external_id", ids);
     if (error) return { inserted: 0, updated: 0, error: maskSecrets(`기존 데이터 조회 실패: ${error.message}`) };
-    data.forEach((r) => existing.add(r.external_id as string));
+    for (const r of data) {
+      existing.add(r.external_id as string);
+      if (r.latitude !== null && r.longitude !== null) coords.set(r.external_id as string, { lat: r.latitude as number, lng: r.longitude as number });
+    }
   }
+  if (provider === "safetydata_sms") await locateSms(unique, existing, coords);
 
   for (const rows of chunk(unique.map(toRow), 500)) {
     const { error } = await db.from("raw_events").upsert(rows, { onConflict: "provider,external_id" });
@@ -64,6 +70,37 @@ export async function saveEvents(db: SupabaseClient, provider: Provider, events:
   }
   const updated = unique.filter((e) => existing.has(e.externalId)).length;
   return { inserted: unique.length - updated, updated, error: null };
+}
+
+/** 한 번에 주소를 찾아 볼 새 재난문자 수 (과거 채우기 때 카카오 호출이 몰리지 않게) */
+const GEOCODE_MAX = 30;
+
+/**
+ * 재난문자: 본문에 주소("남산면 서천리 28-5")가 있으면 그 자리 좌표를 붙인다 (2026-12-20).
+ * 이미 저장된 문자는 예전에 찾은 좌표를 그대로 이어 쓴다 (수집기는 늘 null 을 주므로 덮어쓰지 않게).
+ */
+async function locateSms(events: RawEvent[], existing: Set<string>, coords: Map<string, { lat: number; lng: number }>) {
+  const todo: RawEvent[] = [];
+  for (const e of events) {
+    const old = coords.get(e.externalId);
+    if (old) {
+      e.latitude = old.lat;
+      e.longitude = old.lng;
+    } else if (!existing.has(e.externalId) && todo.length < GEOCODE_MAX) todo.push(e);
+  }
+  await Promise.all(
+    todo.map(async (e) => {
+      const region = (e.locationName ?? "").split(",")[0].replace(/\s+전체$/, "").trim();
+      const addr = addressInText(e.content ?? "");
+      // 시·군·구까지 있는 문자만 (시·도 전체 문자는 같은 이름의 동네가 여럿일 수 있음)
+      if (!addr || region.split(/\s+/).length < 2) return;
+      const p = await geocodeAddress(region, addr);
+      if (p) {
+        e.latitude = p.lat;
+        e.longitude = p.lng;
+      }
+    }),
+  );
 }
 
 /** 수집 결과 저장 + 수집 로그 기록 */

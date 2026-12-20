@@ -31,8 +31,9 @@ export default function PhoneQR() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={panelId}
-        title="휴대폰으로 보기: QR 코드로 열고 홈 화면에 앱처럼 설치"
-        className={`flex items-center gap-1.5 rounded-[4px] border px-2 py-1.5 text-[14px] font-semibold transition min-[2000px]:px-2.5 ${
+        data-tip="휴대폰으로 보기 (QR)"
+        aria-label="휴대폰으로 보기: QR 코드로 열고 홈 화면에 앱처럼 설치"
+        className={`kir-tip kir-ctl flex items-center gap-1.5 rounded-[4px] border px-2 py-1.5 text-[14px] font-semibold transition min-[2000px]:px-2.5 ${
           open ? "border-navy bg-navy text-white" : "border-line bg-panel text-ink-2 hover:border-focus/40"
         }`}
       >

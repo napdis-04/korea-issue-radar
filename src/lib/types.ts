@@ -10,6 +10,8 @@ export interface IssueLocation {
   name: string;
   lat: number;
   lng: number;
+  /** 문자 속 주소로 찾은 실제 지점 (없으면 지역 중심) */
+  exact?: boolean;
 }
 
 /** 출처 원문 한 건. text 는 출처가 준 그대로 (재난문자는 공공누리 제3유형 변경금지) */

@@ -186,11 +186,17 @@ export default function Sidebar(p: Props) {
   const { dragH, handlers } = useSheetDrag(p.sheet, p.onSheet);
   const sheetH = dragH !== null ? `${dragH}px` : SHEET_H[p.sheet];
 
+  // 상세를 열면 목록 자리를 상세가 다 쓴다 (2026-12-20 첫 방문 점검: 목록 아래 좁은 칸에 원문이 잘림).
+  // 닫으면 목록이 다시 보이므로, 방금 본 카드로 목록을 맞춘다.
+  const lastSelected = useRef<string | null>(null);
   useEffect(() => {
-    if (!p.selected) return;
-    listRef.current
-      ?.querySelector(`[data-issue="${p.selected.id}"]`)
-      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (p.selected) {
+      lastSelected.current = p.selected.id;
+      return;
+    }
+    const id = lastSelected.current;
+    if (!id) return;
+    listRef.current?.querySelector(`[data-issue="${id}"]`)?.scrollIntoView({ block: "center" });
   }, [p.selected]);
 
   return (
@@ -290,7 +296,7 @@ export default function Sidebar(p: Props) {
         ) : (
           <p className={`mt-1.5 truncate text-[length:calc(13.5px*var(--fs,1))] leading-snug text-mute md:whitespace-normal ${p.sheet === "peek" ? "max-md:invisible" : ""}`}>{p.briefing.headline}</p>
         )}
-        <div className={`mt-2.5 space-y-1 rounded-[4px] bg-panel-2 ${p.selected ? "max-md:hidden" : ""} px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft`}>
+        <div className={`mt-2.5 space-y-1 rounded-[4px] bg-panel-2 ${p.selected ? "hidden" : ""} px-2.5 py-1.5 text-[length:calc(13.5px*var(--fs,1))] text-ink-2 ring-1 ring-line-soft`}>
           {p.view === "map" && (
             <div className="flex items-center justify-between gap-2">
               <span className="min-w-0 truncate">
@@ -321,7 +327,7 @@ export default function Sidebar(p: Props) {
       </div>
 
       {/* 피드 */}
-      <div ref={listRef} className={`thin-scroll min-h-0 flex-1 divide-y divide-line-soft overflow-y-auto overscroll-contain ${p.selected ? "max-md:hidden" : ""}`}>
+      <div ref={listRef} className={`thin-scroll min-h-0 flex-1 divide-y divide-line-soft overflow-y-auto overscroll-contain ${p.selected ? "hidden" : ""}`}>
         {p.issues.length === 0 && (
           <div className="py-12 text-center text-[length:calc(14.5px*var(--fs,1))] text-mute">조건에 맞는 이슈가 없습니다.</div>
         )}
@@ -436,7 +442,11 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
     .filter((r) => r.other);
 
   return (
-    <section className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain border-t md:max-h-[62%] md:flex-none md:shrink-0 border-line bg-card px-4 pb-4 pt-3 shadow-[0_-6px_16px_-10px_rgba(20,30,50,0.25)]">
+    <section className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line bg-card px-4 pb-4 pt-3 shadow-[0_-6px_16px_-10px_rgba(20,30,50,0.25)]">
+      <button onClick={() => onSelect(null)} className="-ml-1 mb-2 flex items-center gap-1 rounded-[3px] px-1 py-0.5 text-[length:calc(13px*var(--fs,1))] font-semibold text-focus hover:bg-panel-2">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 5-7 7 7 7" /></svg>
+        목록으로
+      </button>
       <div className="flex items-center gap-2">
         <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[2px] px-1.5 py-0.5 text-[length:calc(12.5px*var(--fs,1))] font-bold text-white" style={{ background: meta.color }}>
           <IssueIcon issue={i} size={11} color="#fff" />
@@ -454,8 +464,10 @@ function DetailPanel({ issue: i, briefing, onSelect }: { issue: Issue; briefing:
         <PinIcon located={!!i.location} />
         {i.regionLabel}
         {!i.location && <span className="text-mute/80">· 지도 위치 없음 (넓은 지역·해상)</span>}
-        {i.location && AREA_LEVEL_PROVIDERS.has(i.provider) && (
-          <span className="text-mute/80">· 핀은 지역 중심 (정확한 발생 지점 아님)</span>
+        {i.location?.exact ? (
+          <span className="text-mute/80">· 핀은 문자 속 주소 위치</span>
+        ) : (
+          i.location && AREA_LEVEL_PROVIDERS.has(i.provider) && <span className="text-mute/80">· 핀은 지역 중심 (정확한 발생 지점 아님)</span>
         )}
       </div>
 

@@ -49,8 +49,15 @@ export function isSpike(x: { today: number; avg: number }): boolean {
 /** 얼마나 벗어났나 (건수 차이를 평소 크기로 나눔 — 평소 1건 → 5건이 평소 40건 → 44건보다 큼) */
 const strength = (x: { today: number; avg: number }) => (x.today - x.avg) / Math.sqrt(x.avg + 1);
 
-/** 배수 표시: 평소가 거의 0이면 "평소 거의 없음" */
+/**
+ * 건수가 적은 증가 (오늘 5건 미만). 평소 0.8건 → 3건이 "3.8배"로 떠서 큰일처럼 보였음 (2026-12-20 첫 방문 점검)
+ * → 배수 대신 건수로 보여 주고, 통계 화면의 노란 "주의" 강조도 하지 않는다.
+ */
+export const isSmallSpike = (x: { today: number }) => x.today < 5;
+
+/** 배수 표시: 평소가 거의 0이면 "평소 거의 없음", 건수가 적으면 "3건 (평소 1건)" */
 export function ratioText(x: { today: number; avg: number }): string {
+  if (isSmallSpike(x)) return `${x.today}건 (평소 ${x.avg < 0.5 ? "거의 없음" : `${Math.round(x.avg)}건`})`;
   if (x.avg < 0.3) return "평소 거의 없음";
   const r = x.today / x.avg;
   return `${r >= 10 ? Math.round(r) : r.toFixed(1)}배`;

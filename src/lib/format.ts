@@ -1,5 +1,24 @@
 import { markOf, pathSvg } from "./categories";
-import { HOT_THRESHOLD, type Issue, type MapBounds } from "./types";
+import { HOT_THRESHOLD, type CollectedAt, type Issue, type MapBounds } from "./types";
+
+/**
+ * "마지막 수집" 기준 시각: 재난문자·기상특보 중 가장 최근 (도로 정보는 주기가 달라 뺀다).
+ * 첫 화면과 지도 위쪽 막대가 같은 규칙을 쓴다 (2026-12-20: 둘이 다른 출처를 봐서 시각이 달랐음).
+ */
+export function mainCollectedAt(items: CollectedAt[] | undefined): string | null {
+  return (
+    (items ?? [])
+      .filter((c) => (c.provider === "safetydata_sms" || c.provider === "kma_warning") && c.at)
+      .map((c) => c.at!)
+      .sort()
+      .at(-1) ?? null
+  );
+}
+
+/** 몇 분 전 → "방금" / "12분 전" / "2시간 전" */
+export function agoLabel(minutes: number): string {
+  return minutes < 1 ? "방금" : minutes >= 60 ? `${Math.floor(minutes / 60)}시간 전` : `${minutes}분 전`;
+}
 
 export const isHot = (i: Issue) => i.score >= HOT_THRESHOLD;
 

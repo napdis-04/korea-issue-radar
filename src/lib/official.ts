@@ -260,6 +260,12 @@ function findResolvedTarget(groups: SmsItem[][], it: SmsItem): SmsItem[] | undef
   return undefined;
 }
 
+/** 문자 속 주소로 찾은 좌표가 있으면 그 자리 (첫 문자 = 처음 알린 장소). lib/store locateSms (2026-12-20) */
+function exactSmsLocation(g: SmsItem[], label: string): IssueLocation | null {
+  const r = g.find((i) => i.row.latitude != null && i.row.longitude != null)?.row;
+  return r ? { name: label, lat: r.latitude!, lng: r.longitude!, exact: true } : null;
+}
+
 function smsIssues(rows: RawEventRow[], date: string): Issue[] {
   const items: SmsItem[] = rows
     .filter((r) => r.published_at)
@@ -331,7 +337,7 @@ function smsIssues(rows: RawEventRow[], date: string): Issue[] {
       test: top.cls.test,
       resolved: latest.cls.resolved,
       regionLabel: label,
-      location: makeLocation(label, regions.map(locateRegion)),
+      location: exactSmsLocation(g, label) ?? makeLocation(label, regions.map(locateRegion)),
       publishedAt: toKstIso(latest.sentAt),
       messages,
     } satisfies Issue;

@@ -46,7 +46,7 @@ export const SCORE_GUIDE: GuideSection[] = [
     ],
     notes: [
       "같은 시·군·구에서 6시간 안에 이어진 같은 종류의 문자는 한 이슈로 묶고, 내용이 다른 문자가 더해질 때마다 +0.2점 (최대 +0.6점). 단, 긴급·위급재난 문자는 이미 최고 단계라 더하지 않고, 수습·해제·복구처럼 상황이 나아지는 문자도 더하지 않아요.",
-      "안전안내 문자는 묶여도 8.4점을 넘지 않아요 (핫이슈는 위급·긴급 문자와 경보 수준만).",
+      "안전안내 문자는 묶여도 8.4점을 넘지 않아요 (HOT ISSUE는 위급·긴급 문자와 경보 수준만).",
       "지진 문자는 아래 '지진' 표의 국내 규모 기준으로 매겨요 (기상청 지진 자료와 같은 점수). 규모가 적혀 있지 않은 뒤따르는 안내 문자는 '규모 3.0 미만'과 같게 봐요.",
     ],
   },
@@ -132,7 +132,7 @@ export const GUIDE_HOT_THRESHOLD = HOT_THRESHOLD;
 
 /** 설명 창에서 점수를 구간별 색으로 보여주기 위한 구간 (높은 순) */
 export const SCORE_TIERS = [
-  { min: HOT_THRESHOLD, label: "핫이슈", bg: "#D24A12", fg: "#ffffff", ring: "#D24A12" },
+  { min: HOT_THRESHOLD, label: "HOT ISSUE", bg: "#D24A12", fg: "#ffffff", ring: "#D24A12" },
   { min: 6.5, label: "높음", bg: "#FBE4CF", fg: "#9A4A0C", ring: "#F0C49A" },
   { min: 4.5, label: "보통", bg: "#DCEBF6", fg: "#1E5A86", ring: "#B5D2EA" },
   { min: 0, label: "낮음", bg: "#ECEFF3", fg: "#5D6878", ring: "#D5DBE3" },

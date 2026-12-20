@@ -154,3 +154,34 @@ export async function findRoute(o: LatLng, d: LatLng): Promise<RouteResult> {
   if (lastV && lastV.length >= 2) path.push([lastV[lastV.length - 1], lastV[lastV.length - 2]]);
   return { distance: r.summary.distance, duration: r.summary.duration, path, roads };
 }
+
+/**
+ * 재난문자 본문 속 주소 → 좌표 (2026-12-20 첫 방문 점검: "남산면 서천리 28-5" 화재가 춘천시 한가운데 찍힘).
+ * 문자를 받은 시·군·구를 앞에 붙여 카카오 주소 검색(정확히 일치)에 넣고, 결과가 딱 하나일 때만 쓴다.
+ * 키가 없거나 실패하면 null — 그러면 지금처럼 지역 중심에 찍힌다.
+ */
+const JIBUN_RE = /(?:[가-힣]+(?:읍|면)\s+)?[가-힣0-9]+(?:리|동|가)\s*산?\d{1,5}(?:-\d{1,5})?(?=번지|[^\d가-힣-]|$)/;
+const ROAD_RE = /[가-힣0-9]+(?:로|길)\s*\d{1,4}(?:-\d{1,4})?(?=[^\d가-힣-]|$)/;
+
+export function addressInText(text: string): string | null {
+  const m = text.match(JIBUN_RE) ?? text.match(ROAD_RE);
+  return m ? m[0].replace(/\s+/g, " ").trim() : null;
+}
+
+export async function geocodeAddress(region: string, address: string): Promise<{ lat: number; lng: number } | null> {
+  if (!process.env.KAKAO_REST_KEY?.trim()) return null;
+  const q = encodeURIComponent(`${region} ${address}`);
+  try {
+    const data = (await kakaoGet(`https://dapi.kakao.com/v2/local/search/address.json?analyze_type=exact&size=2&query=${q}`)) as {
+      documents?: { x: string; y: string }[];
+    };
+    const docs = data.documents ?? [];
+    if (docs.length !== 1) return null;
+    const lat = Number(docs[0].y);
+    const lng = Number(docs[0].x);
+    // 남한 범위 밖이면 버림
+    return lat > 33 && lat < 38.7 && lng > 124.5 && lng < 132 ? { lat, lng } : null;
+  } catch {
+    return null;
+  }
+}

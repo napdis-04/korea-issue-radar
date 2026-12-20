@@ -20,15 +20,40 @@ import Welcome from "./Welcome";
 // 지도 코드(Leaflet)는 화면이 다 준비될 때까지 기다리지 않고 이 파일이 읽히자마자 받기 시작 → 지도가 더 빨리 뜸
 const loadMap = () => import("./map/MapView");
 if (typeof window !== "undefined") void loadMap();
-const MapView = dynamic(loadMap, { ssr: false, loading: () => <CanvasLoading /> });
-const StatsView = dynamic(() => import("./stats/StatsView"), { ssr: false, loading: () => <CanvasLoading /> });
+const MapView = dynamic(loadMap, { ssr: false, loading: () => <MapLoading /> });
+const StatsView = dynamic(() => import("./stats/StatsView"), { ssr: false, loading: () => <StatsSkeleton /> });
 // 리포트 카드 창은 누를 때만 받는다 (첫 화면 코드에서 뺌, 2026-12-12 최적화)
 const ReportDialog = dynamic(() => import("./ReportDialog"), { ssr: false });
 // 경로 확인 패널도 누를 때만 받는다 (2026-12-17)
 const RoutePanel = dynamic(() => import("./RoutePanel"), { ssr: false });
 
-function CanvasLoading() {
-  return <div className="flex h-full items-center justify-center text-sm text-mute">불러오는 중…</div>;
+/** 지도 코드를 받는 1~2초 동안: 빈 칸 대신 레이더 원과 회전 띠 (2026-12-20 첫 방문 점검) */
+function MapLoading() {
+  return (
+    <div className="relative flex h-full items-center justify-center overflow-hidden bg-[#0b1220]" role="status" aria-label="지도를 준비하는 중">
+      <div className="relative aspect-square h-[min(70%,70vw)]">
+        {[1, 0.7, 0.4].map((k) => (
+          <div key={k} className="absolute rounded-full border border-[#8cbeff]/20" style={{ inset: `${((1 - k) / 2) * 100}%` }} />
+        ))}
+        <div className="absolute inset-0 animate-spin rounded-full [animation-duration:2.4s]" style={{ background: "conic-gradient(from 0deg, rgba(120,190,255,0.22), transparent 18%)" }} />
+      </div>
+      <span className="absolute bottom-8 text-[13px] font-semibold tracking-wide text-white/60">지도를 준비하는 중…</span>
+    </div>
+  );
+}
+
+/** 통계 코드를 받는 동안: 실제 배치와 비슷한 회색 칸 */
+export function StatsSkeleton() {
+  return (
+    <div className="h-full overflow-hidden p-4" role="status" aria-label="통계를 불러오는 중">
+      <div className="mx-auto grid max-w-[1200px] animate-pulse gap-3 lg:grid-cols-12">
+        <div className="h-7 w-48 rounded-[3px] bg-line lg:col-span-12" />
+        <div className="h-40 rounded-[4px] bg-line/70 lg:col-span-12" />
+        <div className="h-56 rounded-[4px] bg-line/70 lg:col-span-7" />
+        <div className="h-56 rounded-[4px] bg-line/70 lg:col-span-5" />
+      </div>
+    </div>
+  );
 }
 
 /** 이슈 지도 / 재난 통계 (마인드맵은 2026-12-03 사용자 요청으로 통계로 바꿈) */
@@ -63,6 +88,20 @@ export default function RadarApp({
   const [loadingDate, setLoadingDate] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState(false);
   const [view, setView] = useState<ViewMode>("map");
+  // 지도/통계를 주소에 남긴다 (?view=stats) — 새로고침·링크 공유·뒤로 가기 (2026-12-20 첫 방문 점검)
+  useEffect(() => {
+    const read = () => setView(new URL(window.location.href).searchParams.get("view") === "stats" ? "stats" : "map");
+    read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
+  }, []);
+  const changeView = useCallback((v: ViewMode) => {
+    setView(v);
+    const url = new URL(window.location.href);
+    if (v === "stats") url.searchParams.set("view", "stats");
+    else url.searchParams.delete("view");
+    if (url.href !== window.location.href) window.history.pushState(null, "", url.pathname + url.search);
+  }, []);
   const [hotOnly, setHotOnly] = useState(false);
   const [showPreventive, setShowPreventive] = useState(false);
   // 해제된 특보·끝난 사고는 오늘 화면에서 자동으로 숨김 (2026-12-08 사용자 요청). 지난 날짜는 기록이라 그대로 보임
@@ -298,6 +337,15 @@ export default function RadarApp({
   );
   // 오늘: 기본은 진행 중만, '끝난 상황만 보기'를 켜면 끝난 것만 (2026-12-10 사용자 요청). 지난 날짜는 모두.
   const endedOnly = hideEnded && showEnded;
+  // 분류 버튼 옆 건수: 분류 필터만 빼고 지금 목록과 같은 조건 (2026-12-20)
+  const catCounts = useMemo(() => {
+    const m: Partial<Record<Category, number>> = {};
+    for (const i of briefing.issues) {
+      if ((!showPreventive && i.preventive) || (hotOnly && !isHot(i)) || (hideEnded && i.resolved !== endedOnly)) continue;
+      m[i.category] = (m[i.category] ?? 0) + 1;
+    }
+    return m;
+  }, [briefing.issues, showPreventive, hotOnly, hideEnded, endedOnly]);
   // 재생 중에는 그 시각에 진행 중이던 이슈만 (끝남 필터 대신 끝난 시각으로)
   const routeHits = useMemo(() => (route ? matchRoute(route.result.path, baseIssues) : null), [route, baseIssues]);
   const mapIssues = useMemo(
@@ -401,12 +449,13 @@ export default function RadarApp({
       <Welcome />
       <TopBar
         view={view}
-        onView={setView}
+        onView={changeView}
         hotOnly={hotOnly}
         onHotOnly={setHotOnly}
         activeCats={activeCats}
         onToggleCat={toggleCat}
         onToggleAllCats={toggleAllCats}
+        catCounts={view === "map" && replayAt === null && !route ? catCounts : undefined}
         dates={dates}
         date={briefing.date}
         loadingDate={loadingDate}

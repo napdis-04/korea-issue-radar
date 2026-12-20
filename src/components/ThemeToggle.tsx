@@ -9,8 +9,8 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(dark ? "light" : "dark")}
-      className="flex items-center gap-1.5 rounded-[4px] border border-line bg-panel px-2 py-1.5 md:px-2.5 text-[14px] font-semibold text-ink-2 transition hover:border-focus/40"
-      title={dark ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기"}
+      className="kir-tip kir-ctl flex items-center gap-1.5 rounded-[4px] border border-line bg-panel px-2 py-1.5 md:px-2.5 text-[14px] font-semibold text-ink-2 transition hover:border-focus/40"
+      data-tip={dark ? "밝은 화면으로" : "어두운 화면으로"}
       aria-label={dark ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기"}
     >
       {dark ? (

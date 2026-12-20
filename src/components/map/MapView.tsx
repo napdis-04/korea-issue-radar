@@ -209,6 +209,8 @@ function RouteToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 /** 재난 연쇄 전부 보기 켜기·끄기. 숫자 = 오늘 지도에 그릴 수 있는 연결 수 */
 function ChainToggle({ on, count, onToggle }: { on: boolean; count: number; onToggle: () => void }) {
   const none = count === 0 && !on;
+  // 이어진 이슈가 없으면 숨김 (2026-12-20 첫 방문 점검: 회색 "연쇄 0"이 뭔지 몰랐음)
+  if (none) return null;
   return (
     <button
       onClick={onToggle}
@@ -237,8 +239,8 @@ function FontSizeControl({ step, onChange }: { step: number; onChange: (d: numbe
       <button className={`${btn} text-[12px]`} onClick={() => onChange(-1)} disabled={step === 0} aria-label="글자 작게" title="LIVE FEED·지도 이름표 글자 작게">
         가−
       </button>
-      <span className="min-w-[3.2rem] px-1 text-center text-[12.5px] font-semibold text-ink tabular-nums" aria-live="polite" title="지도 글자 크기">
-        {FONT_STEPS[step].label}
+      <span className="min-w-[4.4rem] px-1 text-center text-[12.5px] font-semibold text-ink tabular-nums" aria-live="polite" title="지도 글자 크기">
+        글자 {FONT_STEPS[step].label}
       </span>
       <button className={`${btn} text-[14px]`} onClick={() => onChange(1)} disabled={step === FONT_STEPS.length - 1} aria-label="글자 크게" title="LIVE FEED·지도 이름표 글자 크게">
         가+

@@ -10,7 +10,7 @@ import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
 import { HOT_THRESHOLD, type Category, type Provider } from "@/lib/types";
 import type { StatsData, StatsRow } from "@/lib/stats";
 import { isLightAir, isMinorTraffic, kindGroup } from "@/lib/statsFilters";
-import { ratioText, type AnomalyResult } from "@/lib/anomaly";
+import { isSmallSpike, ratioText, type AnomalyResult } from "@/lib/anomaly";
 
 const RANGES = [
   { days: 1, label: "오늘" },
@@ -146,7 +146,12 @@ export default function StatsView({ activeCats, hotOnly }: { activeCats: Set<Cat
         {state === "fail" && !data ? (
           <Panel className="py-16 text-center text-[14px] text-mute">통계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</Panel>
         ) : !data ? (
-          <Panel className="py-16 text-center text-[14px] text-mute">통계를 계산하는 중…</Panel>
+          // 빈 칸 하나 대신 실제 배치와 비슷한 회색 칸 (2026-12-20)
+          <div className="grid animate-pulse gap-3 lg:grid-cols-12" role="status" aria-label="통계를 계산하는 중">
+            <div className="h-40 rounded-[4px] bg-line/70 lg:col-span-12" />
+            <div className="h-56 rounded-[4px] bg-line/70 lg:col-span-7" />
+            <div className="h-56 rounded-[4px] bg-line/70 lg:col-span-5" />
+          </div>
         ) : (
           <div key={loadId} className={`grid gap-3 transition-opacity lg:grid-cols-12 ${state === "loading" ? "opacity-50" : ""}`}>
             <Anomaly activeCats={activeCats} />
@@ -480,15 +485,22 @@ function Anomaly({ activeCats }: { activeCats: Set<Category> }) {
   const national = a.national.filter((x) => activeCats.has(x.c) && (x.today > 0 || x.avg >= 0.5));
   const diff = a.total.avg > 0 ? Math.round(((a.total.today - a.total.avg) / a.total.avg) * 100) : null;
   // 2026-12-12 사용자 요청: 평소와 비슷하면 맨 아래에, 늘어난 지역이 있을 때만 맨 위에 눈에 띄게
-  const alert = spikes.length > 0;
+  const alert = spikes.some((x) => !isSmallSpike(x));
+  // 건수가 적은 증가만 있으면 강조 없이 위에만 둔다 ("참고") — 2026-12-20
+  const note = !alert && spikes.length > 0;
   return (
-    <Panel className={`p-4 lg:col-span-12 ${alert ? "border-[#fbbf24]! ring-1 ring-[#fbbf24]/50" : "order-last"}`}>
+    <Panel className={`p-4 lg:col-span-12 ${alert ? "border-[#fbbf24]! ring-1 ring-[#fbbf24]/50" : note ? "" : "order-last"}`}>
       <div className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <h3 className="text-[14.5px] font-bold text-ink">
           {alert ? (
             <>
               <span className="mr-1.5 rounded-[3px] bg-[#fbbf24] px-1.5 py-0.5 text-[12px] text-[#1a1203]">주의</span>
               오늘 평소보다 늘어난 곳이 있어요
+            </>
+          ) : note ? (
+            <>
+              <span className="mr-1.5 rounded-[3px] bg-line-soft px-1.5 py-0.5 text-[12px] text-ink-2">참고</span>
+              오늘 평소보다 조금 늘어난 곳이 있어요
             </>
           ) : (
             "오늘, 평소와 비교하면"
@@ -501,7 +513,10 @@ function Anomaly({ activeCats }: { activeCats: Set<Category> }) {
       <div className="grid gap-4 md:grid-cols-[minmax(180px,auto)_1fr]">
         <div className="flex flex-col gap-3 md:border-r md:border-line-soft md:pr-5">
           <div>
-            <div className="text-[12.5px] font-medium text-mute">오늘 전체</div>
+            {/* 지도의 "진행 중" 숫자와 헷갈리지 않게 무엇을 셌는지 밝힌다 (2026-12-20 첫 방문 점검) */}
+            <div className="text-[12.5px] font-medium text-mute" title="오늘 0시부터 새로 생긴 이슈 수예요. 지도의 ‘진행 중 이슈’는 어제 시작해 아직 이어지는 것까지 세고, 이 화면은 미세먼지 ‘나쁨’과 도로 날씨 안내도 빼서 숫자가 달라요.">
+              {a.untilHour !== null ? "오늘 새로 생긴 이슈" : "이날 생긴 이슈"}
+            </div>
             <div className="text-[28px] font-bold leading-tight tabular-nums tracking-tight text-ink">
               {fmt(a.total.today)}
               <span className="ml-0.5 text-[14px] font-semibold text-mute">건</span>
@@ -552,7 +567,7 @@ function Anomaly({ activeCats }: { activeCats: Set<Category> }) {
                     오늘 <b className="text-ink">{x.today}</b> · 평소 {x.avg.toFixed(1)}
                   </span>
                   <span className="w-[5.6rem] shrink-0 rounded-[3px] bg-warn-ink/12 px-1.5 py-1 text-center text-[12.5px] font-bold tabular-nums text-warn-ink">
-                    {x.avg < 0.3 ? "평소 거의 없음" : `▲ ${ratioText(x)}`}
+                    {isSmallSpike(x) ? `▲ ${x.today - Math.round(x.avg)}건` : x.avg < 0.3 ? "평소 거의 없음" : `▲ ${ratioText(x)}`}
                   </span>
                 </li>
               ))}

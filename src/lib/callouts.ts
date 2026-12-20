@@ -14,9 +14,19 @@ export function pickCallouts(issues: Issue[], n: number): Issue[] {
     .slice(0, n);
 }
 
+/**
+ * 바다 특보 구역 이름 줄이기 (2026-12-20 첫 방문 점검: "동해남부남쪽안쪽먼바다…"가 잘리고 겹침).
+ * "동해남부북쪽바깥먼바다 외 1곳" → "동해남부 북쪽 먼바다". 안쪽/바깥과 "외 N곳"은 상세 창에서 본다.
+ */
+function shortSea(label: string): string {
+  const m = label.match(/^([동서남]해(?:[남중북동서]부)?)((?:북|남|동|서)쪽)?(?:안쪽|바깥)?(앞바다|먼바다)/);
+  if (!m) return label;
+  return [m[1], m[2], m[3]].filter(Boolean).join(" ");
+}
+
 /** "고속도로 영동선 (인천방향)" → "고속도로 영동선", "시군도 경동로" → "경동로", 너무 길면 줄임 */
 function shortRegion(label: string): string {
-  const s = label
+  const s = shortSea(label)
     .replace(/\s*\([^)]*\)\s*$/, "")
     .replace(/^(시군도|국도|지방도|국지도|고속국도|일반국도)\s+/, "")
     .trim();

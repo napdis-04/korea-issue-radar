@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
-import { formatDateLabel, formatTime } from "@/lib/format";
+import { agoLabel, formatDateLabel, formatTime, mainCollectedAt } from "@/lib/format";
 import { SOURCES } from "@/lib/sources";
 import type { Category, CollectedAt } from "@/lib/types";
 import { FlameIcon } from "./CategoryIcon";
@@ -21,6 +21,8 @@ interface Props {
   onToggleCat: (c: Category) => void;
   /** 분류 전체 끄기(다 켜져 있을 때) / 전체 켜기 */
   onToggleAllCats: () => void;
+  /** 분류별 지금 보이는 이슈 수 (지도 화면만). 0건 분류는 흐리게, 건수는 마우스를 올리면 — 눌러도 아무것도 안 나와 고장처럼 보였음 (2026-12-20). 숫자를 버튼에 붙이면 머리줄이 두 줄로 넘쳐서 뺐음 */
+  catCounts?: Partial<Record<Category, number>>;
   dates: string[];
   date: string;
   loadingDate: string | null;
@@ -62,11 +64,7 @@ function LastCollected({ items, refreshError }: { items?: CollectedAt[]; refresh
   }, []);
 
   // 재난문자·기상특보 중 가장 최근 수집 (도로 정보는 주기가 달라 기준에서 뺀다)
-  const main = (items ?? [])
-    .filter((c) => (c.provider === "safetydata_sms" || c.provider === "kma_warning") && c.at)
-    .map((c) => c.at!)
-    .sort()
-    .at(-1);
+  const main = mainCollectedAt(items);
   const minutes = main ? Math.max(0, Math.floor((nowMs - Date.parse(main)) / 60_000)) : null;
   const stale = minutes !== null && minutes >= STALE_MIN;
   const detail = [
@@ -88,7 +86,7 @@ function LastCollected({ items, refreshError }: { items?: CollectedAt[]; refresh
       {main ? (
         <>
           마지막 수집 {collectedLabel(main, nowMs)}
-          {stale && minutes !== null && <> ({minutes >= 60 ? `${Math.floor(minutes / 60)}시간 전` : `${minutes}분 전`})</>}
+          {stale && minutes !== null && <> ({agoLabel(minutes)})</>}
         </>
       ) : (
         "수집 기록 없음"
@@ -147,7 +145,7 @@ export default function TopBar(p: Props) {
       <div className="order-3 h-0 basis-full md:hidden" aria-hidden />
 
       {/* 뷰 전환 */}
-      <div className="order-4 flex rounded-[4px] border border-line bg-panel p-0.5 md:order-none">
+      <div className="kir-ctl order-4 flex rounded-[4px] border border-line bg-panel p-0.5 md:order-none">
         {(
           [
             ["map", "이슈 지도", "지도", "M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z M9 4v13 M15 6.5v13"],
@@ -178,7 +176,7 @@ export default function TopBar(p: Props) {
         onScroll={updateMore}
         className="no-scrollbar overflow-x-auto px-3 md:px-1 3xl:overflow-visible 3xl:px-0"
       >
-        <div className="flex w-max items-stretch divide-x divide-line rounded-[4px] border border-line bg-panel">
+        <div className="kir-ctl flex w-max items-stretch divide-x divide-line rounded-[4px] border border-line bg-panel">
           {/* 한 번에 끄기·켜기 → 다 끈 다음 보고 싶은 분류만 켠다 (2026-12-08) */}
           {(() => {
             const allOn = p.activeCats.size === CATEGORY_ORDER.length;
@@ -197,15 +195,17 @@ export default function TopBar(p: Props) {
           })()}
           {CATEGORY_ORDER.map((c) => {
             const on = p.activeCats.has(c);
+            const n = p.catCounts ? (p.catCounts[c] ?? 0) : null;
+            const empty = on && n === 0;
             return (
               <button
                 key={c}
                 onClick={() => p.onToggleCat(c)}
                 aria-pressed={on}
                 className={`flex shrink-0 items-center gap-1.5 px-2.5 py-[5px] text-[13.5px] transition-colors ${
-                  on ? "font-semibold text-ink hover:bg-panel-2" : "font-medium text-mute/60 hover:bg-panel-2 hover:text-mute"
+                  empty ? "font-medium text-mute/70 hover:bg-panel-2" : on ? "font-semibold text-ink hover:bg-panel-2" : "font-medium text-mute/60 hover:bg-panel-2 hover:text-mute"
                 }`}
-                title={`${CATEGORIES[c].label} ${on ? "숨기기" : "보기"}`}
+                title={`${CATEGORIES[c].label}${n !== null ? ` ${n}건` : ""}${n === 0 ? " (지금은 없음)" : ""} · 누르면 ${on ? "숨기기" : "보기"}`}
               >
                 {/* 켜짐 = 분류색으로 채운 작은 사각형, 꺼짐 = 빈 사각형 */}
                 <span
@@ -235,17 +235,18 @@ export default function TopBar(p: Props) {
         {/* 핫이슈 토글 */}
         <button
           onClick={() => p.onHotOnly(!p.hotOnly)}
-          className={`order-5 flex items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 py-1.5 text-[13.5px] md:px-3 font-semibold transition md:order-none md:gap-2 md:text-[14.5px] ${
+          className={`kir-tip kir-ctl order-5 flex items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 py-1.5 text-[13.5px] md:px-3 font-semibold transition md:order-none md:gap-2 md:text-[14.5px] ${
             p.hotOnly ? "border-hot bg-hot text-white" : "border-line bg-panel text-ink-2 hover:border-hot/50"
           }`}
           aria-pressed={p.hotOnly}
+          data-tip={p.hotOnly ? "모든 이슈 다시 보기" : "8.5점 이상 급한 이슈만 보기"}
         >
           <FlameIcon size={14} className={p.hotOnly ? "text-white" : "text-hot"} />
           <span className="tracking-wide">HOT ISSUE</span> <span className={`hidden text-[12.5px] font-medium sm:inline ${p.hotOnly ? "text-white/80" : "text-mute"}`}>8.5+</span>
         </button>
 
         {/* 날짜 아카이브 (통계 화면은 자기 기간 버튼을 쓰므로 숨김) */}
-        <div className={`order-2 ml-auto shrink-0 items-center overflow-hidden rounded-[4px] border border-line bg-panel md:order-none md:ml-0 ${p.view === "stats" ? "hidden" : "flex"}`}>
+        <div className={`kir-ctl order-2 ml-auto shrink-0 items-center overflow-hidden rounded-[4px] border border-line bg-panel md:order-none md:ml-0 ${p.view === "stats" ? "hidden" : "flex"}`}>
           <button disabled={!older} onClick={() => older && p.onDate(older)} className="px-2 py-1.5 text-ink-2 disabled:opacity-30" aria-label="이전 날짜">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m15 5-7 7 7 7" /></svg>
           </button>
@@ -283,9 +284,9 @@ export default function TopBar(p: Props) {
         {p.onReport && p.view === "map" && (
           <button
             onClick={p.onReport}
-            title="리포트 카드: 이 날짜 상황을 그림 한 장으로 (저장·공유)"
-            aria-label="리포트 카드"
-            className="order-3 hidden items-center gap-1.5 self-stretch whitespace-nowrap md:flex rounded-[4px] border border-line bg-panel px-2.5 py-1.5 text-[13.5px] font-semibold text-ink-2 transition hover:bg-panel-2 md:order-none md:text-[14.5px]"
+            data-tip="리포트 카드 (그림 저장·공유)"
+            aria-label="리포트 카드: 이 날짜 상황을 그림 한 장으로 (저장·공유)"
+            className="kir-tip kir-ctl order-3 hidden items-center gap-1.5 self-stretch whitespace-nowrap md:flex rounded-[4px] border border-line bg-panel px-2.5 py-1.5 text-[13.5px] font-semibold text-ink-2 transition hover:bg-panel-2 md:order-none md:text-[14.5px]"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v14H4Z M4 15l4.5-4 3.5 3 3-2.5L20 15" /></svg>
             <span className="hidden min-[2000px]:inline">리포트</span>

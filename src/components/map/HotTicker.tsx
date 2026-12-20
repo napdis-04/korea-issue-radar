@@ -9,6 +9,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/categories";
+import { scoreWord } from "@/components/CategoryIcon";
 import { issueTime, timeUnknown } from "@/lib/format";
 import { kindGroup } from "@/lib/statsFilters";
 import { HOT_THRESHOLD, type Issue } from "@/lib/types";
@@ -88,6 +89,7 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
             title={`${e.label} ${e.list.length}건 — 누르면 점수가 가장 높은 것(${top.title})을 지도에서 보기`}
           >
             <span className="rounded-[2px] px-1.5 py-px text-[12px] font-bold tabular-nums text-white" style={{ background: top.score >= HOT_THRESHOLD ? "var(--color-hot)" : CATEGORIES.traffic.color }}>
+              <span className="mr-1 font-semibold text-white/85">{scoreWord(top.score)}</span>
               {top.score.toFixed(1)}
             </span>
             <span className="h-2 w-2 shrink-0 rounded-[1px]" style={{ background: CATEGORIES.traffic.color }} />
@@ -114,6 +116,7 @@ export default function HotTicker({ issues, today, onSelect }: Props) {
           className="rounded-[2px] px-1.5 py-px text-[12px] font-bold tabular-nums text-white"
           style={{ background: i.score >= HOT_THRESHOLD ? "var(--color-hot)" : CATEGORIES[i.category].color }}
         >
+          <span className="mr-1 font-semibold text-white/85">{scoreWord(i.score)}</span>
           {i.score.toFixed(1)}
         </span>
         <span className="h-2 w-2 shrink-0 rounded-[1px]" style={{ background: CATEGORIES[i.category].color }} />

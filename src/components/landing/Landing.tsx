@@ -6,7 +6,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, CATEGORY_ORDER, markOf } from "@/lib/categories";
-import { formatTime, isHot } from "@/lib/format";
+import { agoLabel, formatTime, isHot, mainCollectedAt } from "@/lib/format";
+import { scoreWord } from "@/components/CategoryIcon";
 import type { DailyBriefing, Issue } from "@/lib/types";
 
 // 레이더 좌표계 (viewBox 0 0 600 600). 위도 1도 = SCALE px, 경도는 cos(36°) 만큼 줄인다
@@ -128,12 +129,16 @@ export default function Landing() {
   const [sweepDelay, setSweepDelay] = useState<string | undefined>(undefined);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setSweepDelay(phaseDelay(0)), []);
-  const lastAt = useMemo(() => {
-    const times = (briefing?.lastCollected ?? [])
-      .map((c) => c.at)
-      .filter((t): t is string => !!t);
-    return times.sort().at(-1) ?? null;
-  }, [briefing]);
+  const lastAt = useMemo(() => mainCollectedAt(briefing?.lastCollected), [briefing]);
+  // "5분 전" — 서버 화면과 어긋나지 않게 그린 뒤에 계산
+  const [ago, setAgo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!lastAt) return;
+    const tick = () => setAgo(agoLabel(Math.max(0, Math.floor((Date.now() - Date.parse(lastAt)) / 60_000))));
+    tick();
+    const t = setInterval(tick, 60_000);
+    return () => clearInterval(t);
+  }, [lastAt]);
 
   return (
     <main className="landing relative h-full overflow-y-auto overflow-x-hidden text-white">
@@ -197,10 +202,11 @@ export default function Landing() {
               value={briefing ? `${real.length}` : "—"}
               unit="건"
             />
-            {hotCount > 0 && <Stat label="핫이슈" value={`${hotCount}`} unit="건" hot />}
+            {hotCount > 0 && <Stat label="HOT ISSUE" value={`${hotCount}`} unit="건" hot />}
             <Stat
               label="마지막 수집"
               value={lastAt ? formatTime(lastAt) : "—"}
+              unit={ago ?? undefined}
             />
           </dl>
 
@@ -480,7 +486,7 @@ function placeCallouts(issues: Issue[]): Placed[] {
     const text =
       issue.title.length > 16 ? `${issue.title.slice(0, 15)}…` : issue.title;
     // 글자 수 × 13px 로 어림하면 띄어쓰기·숫자 자리까지 한글 폭으로 잡혀 이름표 오른쪽이 비었음 → 글자 종류별 폭 (2026-12-12)
-    const w = 24 + textWidth(text) + 6 + 25 + 11;
+    const w = 24 + textWidth(text) + 6 + textWidth(scoreWord(issue.score)) + 4 + 25 + 11; // 점수 앞 "높음" 같은 말 (2026-12-20)
     const prefer = x < 360;
     let best: Placed | null = null;
     outer: for (const dy of [0, -38, 38, -76, 76, -114, 114]) {
@@ -527,7 +533,7 @@ function Callout({ issue, x, y, text, w, lx, ly, right }: Placed) {
       >
         {text}
         <tspan fill="#ff9a6b" dx="6">
-          {issue.score.toFixed(1)}
+          {scoreWord(issue.score)} {issue.score.toFixed(1)}
         </tspan>
       </text>
     </g>

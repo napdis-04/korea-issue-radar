@@ -12,7 +12,7 @@ import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES, markOf } from "@/lib/categories";
 import { HOT_THRESHOLD, type Issue } from "@/lib/types";
-import { ratioText, type AnomalyResult } from "@/lib/anomaly";
+import { isSmallSpike, ratioText, type AnomalyResult } from "@/lib/anomaly";
 
 const active = (i: Issue) => !i.resolved && !i.preventive && !i.test;
 
@@ -24,6 +24,7 @@ export default function RadarHud({
   side = "left",
   anomaly = null,
   replaying = false,
+  regionName,
 }: {
   issues: Issue[];
   selectedId: string | null;
@@ -35,6 +36,8 @@ export default function RadarHud({
   anomaly?: AnomalyResult | null;
   /** 하루 재생 중: 받은 이슈가 이미 "그 시각에 진행 중"인 것들이라 해제 여부(지금 기준)로 거르지 않음 */
   replaying?: boolean;
+  /** 지역을 골랐으면 그 이름 — 숫자가 그 지역 기준임을 보여 줌 */
+  regionName?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // TOP 5 는 처음엔 접어 둔다 (2026-12-18 점검: 같은 이슈가 속보 띠·지도 이름표·TOP 5·목록에 네 번 나와 화면이 붐빔). "펼치기"로 볼 수 있음
@@ -85,6 +88,7 @@ export default function RadarHud({
       <div className="flex items-center gap-2 px-3.5 pb-2 pt-3">
         <LiveDot />
         <span className="text-[length:calc(11px*var(--mfs,1))] font-bold tracking-[0.18em] text-[#9fd8ff]">LIVE FEED</span>
+        <span className="min-w-0 truncate text-[length:calc(11.5px*var(--mfs,1))] font-semibold text-white/70">{regionName ?? "전국"}</span>
         <button
           onClick={() => setOpen((v) => !v)}
           className="ml-auto rounded-md px-1.5 py-0.5 text-[length:calc(11.5px*var(--mfs,1))] font-semibold text-white/55 transition hover:bg-white/10 hover:text-white"
@@ -115,7 +119,7 @@ export default function RadarHud({
           <span className="min-w-0 text-[length:calc(12px*var(--mfs,1))] font-semibold leading-snug text-white/85">
             {anomaly.spikes.slice(0, 2).map((x, k) => (
               <span key={k} className="block truncate">
-                {x.s} {CATEGORIES[x.c].short} <b className="tabular-nums text-[#fde68a]">{x.avg < 0.3 ? `${x.today}건 (평소 거의 없음)` : ratioText(x)}</b>
+                {x.s} {CATEGORIES[x.c].short} <b className="tabular-nums text-[#fde68a]">{x.avg < 0.3 && !isSmallSpike(x) ? `${x.today}건 (평소 거의 없음)` : ratioText(x)}</b>
               </span>
             ))}
           </span>

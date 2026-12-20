@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { issueInRegion } from "@/lib/regionSelect";
 import type { Spot } from "@/lib/spots";
 import type { Issue, MapBounds } from "@/lib/types";
 import { BASEMAPS, type MapViewProps } from "./MapView";
@@ -250,8 +251,10 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       <RadarHud
         compact={phone || narrow}
         side={phone ? "left" : "right"}
-        issues={hudIssues ?? issues}
-        anomaly={anomaly}
+        // 지역을 고르면 관제 피드도 그 지역 숫자로 (2026-12-20 첫 방문 점검: 목록은 0건인데 피드는 전국 74건)
+        issues={region ? (hudIssues ?? issues).filter((i) => issueInRegion(i, region)) : (hudIssues ?? issues)}
+        regionName={region?.name}
+        anomaly={anomaly && region ? { ...anomaly, spikes: anomaly.spikes.filter((x) => x.s === region.sido) } : anomaly}
         replaying={replayAt !== null}
         selectedId={selectedId}
         onPick={(i) => {

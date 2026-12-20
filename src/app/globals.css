@@ -500,3 +500,16 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 }
 @keyframes kir-me-pulse { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(2.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .kir-me-pulse { animation: none; opacity: 0.4; } }
+
+/* 그림만 있는 버튼의 빠른 설명 (2026-12-20 첫 방문 점검: 📱·🌙·리포트 버튼이 뭔지 몰랐음. 브라우저 기본 title 은 1초 넘게 늦게 뜸) */
+.kir-tip { position: relative; }
+.kir-tip::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  z-index: 1200; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.12s ease 0.15s;
+  background: #111a2b; color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1; padding: 6px 8px; border-radius: 3px;
+}
+.kir-tip:hover::after, .kir-tip:focus-visible::after { opacity: 1; }
+@media (hover: none) { .kir-tip::after { display: none; } }
+
+/* 위쪽 막대 단추 높이를 하나로 (2026-12-20 사용자: 분류 줄과 QR·테마·점수 기준이 같은 줄로 안 보임 — 28~36px 로 제각각이었음) */
+@media (min-width: 768px) { .kir-ctl { height: 36px; box-sizing: border-box; } }

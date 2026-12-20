@@ -43,7 +43,7 @@ export default function ScoreGuide() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-[4px] border border-line bg-panel px-2 py-1.5 md:px-2.5 text-[14px] font-semibold text-ink-2 transition hover:border-focus/40"
+        className="kir-ctl flex items-center gap-1.5 rounded-[4px] border border-line bg-panel px-2 py-1.5 md:px-2.5 text-[14px] font-semibold text-ink-2 transition hover:border-focus/40"
         title="중요도 점수가 어떻게 매겨지는지 보기"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
@@ -95,7 +95,7 @@ export default function ScoreGuide() {
                   ))}
                 </div>
                 <p className="mt-1.5 text-[12.5px] leading-relaxed text-mute">
-                  <b className="text-hot">핫이슈({GUIDE_HOT_THRESHOLD}점 이상)</b>는 지도 핀이 파동으로 깜빡이고, 위쪽 &lsquo;핫이슈만&rsquo; 버튼으로 모아 볼 수 있어요.
+                  <b className="text-hot">HOT ISSUE({GUIDE_HOT_THRESHOLD}점 이상)</b>는 지도 핀이 파동으로 깜빡이고, 위쪽 &lsquo;HOT ISSUE&rsquo; 버튼으로 모아 볼 수 있어요.
                 </p>
               </div>
 
