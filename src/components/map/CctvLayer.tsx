@@ -59,6 +59,15 @@ export default function CctvLayer() {
     map.flyToBounds(b, { padding: [90, 90], maxZoom: 16, duration: 0.6 });
   }, [focused, atLat, atLng, map]);
 
+  // 경로 CCTV: 목록 줄에 커서를 올리면 지도도 그 카메라로 옮김 (확대 단계는 그대로).
+  // 2026-12-20 사용자 "커서를 올려놓은 CCTV로 지도도 같이 옮겨줬으면". 줄을 훑고 지나갈 때 지도가 매번 흔들리지 않게 잠깐 머물면 옮김
+  const routeMode = !sig.at;
+  useEffect(() => {
+    if (!routeMode || !lit) return;
+    const t = setTimeout(() => map.panTo([lit.lat, lit.lng], { animate: true, duration: 0.4 }), 150);
+    return () => clearTimeout(t);
+  }, [routeMode, lit, map]);
+
   if (sig.items.length === 0) return null;
   return (
     <>
