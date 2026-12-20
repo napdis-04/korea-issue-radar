@@ -174,7 +174,7 @@ function PanToSelected({ issue, bottomInset = 0, flyRef }: { issue: Issue | unde
   return null;
 }
 
-export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal", region = null, onRegion, bottomInset, fontScale = 1, hudIssues, relations = [], showChains = false, anomaly = null, replayAt = null, route = null }: MapViewProps) {
+export default function LeafletMapView({ issues, selectedId, onSelect, onBounds, basemap = "normal", region = null, onRegion, bottomInset, fontScale = 1, hudIssues, relations = [], showChains = false, anomaly = null, replayAt = null, route = null, collected = null }: MapViewProps) {
   // 관제 피드 폭은 글자 크기를 따라 커지므로 오른쪽 비움도 같이
   const hudSpace = Math.round(20 + 300 * fontScale);
   const selected = issues.find((i) => i.id === selectedId);
@@ -268,6 +268,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
         regionName={region?.name}
         anomaly={anomaly && region ? { ...anomaly, spikes: anomaly.spikes.filter((x) => x.s === region.sido) } : anomaly}
         replaying={replayAt !== null}
+        collected={replayAt === null ? collected : null}
         selectedId={selectedId}
         onPick={(i) => {
           // 이미 고른 이슈를 다시 누르면 선택이 바뀌지 않으므로 바로 날아간다

@@ -300,7 +300,8 @@ export default function TopBar(p: Props) {
         {p.loadingDate ? (
           <span className="order-8 text-[13.5px] text-mute md:order-none">불러오는 중…</span>
         ) : (
-          <LastCollected items={p.lastCollected} refreshError={p.refreshError} />
+          // 지도 화면에선 관제 피드(LIVE)에 더 크게 나오므로 여기선 통계 화면에서만 (2026-12-20: 1280px 노트북에서 이 글자 때문에 머리 막대가 세 줄이 됐음)
+          p.view === "stats" && <LastCollected items={p.lastCollected} refreshError={p.refreshError} />
         )}
       </div>
     </header>

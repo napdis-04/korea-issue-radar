@@ -560,6 +560,7 @@ export default function RadarApp({
           <div className="relative min-h-0 flex-1">
           {view === "map" ? (
             <MapView
+              collected={isLatest ? { items: briefing.lastCollected, refreshError } : null}
               issues={cctvMode ? NO_ISSUES : (chainIssues ?? mapIssues)}
               hudIssues={replayAt !== null ? mapIssues : baseIssues}
               relations={briefing.relations}

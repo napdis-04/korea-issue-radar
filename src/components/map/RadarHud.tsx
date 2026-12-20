@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES, markOf } from "@/lib/categories";
 import { HOT_THRESHOLD, type Issue } from "@/lib/types";
 import { isSmallSpike, ratioText, type AnomalyResult } from "@/lib/anomaly";
+import { CollectedLine, StampDot, useCollected, type CollectedInfo } from "./CollectedStamp";
 
 const active = (i: Issue) => !i.resolved && !i.preventive && !i.test;
 
@@ -25,7 +26,10 @@ export default function RadarHud({
   anomaly = null,
   replaying = false,
   regionName,
+  collected,
 }: {
+  /** 마지막 수집 (오늘 화면일 때만, 지난 날짜·하루 재생 중엔 없음) */
+  collected?: CollectedInfo | null;
   issues: Issue[];
   selectedId: string | null;
   onPick: (i: Issue) => void;
@@ -65,6 +69,7 @@ export default function RadarHud({
     onPick(i);
   };
 
+  const stamp = useCollected(collected);
   if (compact && !open)
     return (
       <div ref={ref} className={`absolute z-[500] ${side === "right" ? "right-3 top-[3.6rem]" : "left-3 top-3"}`}>
@@ -74,6 +79,14 @@ export default function RadarHud({
           <span className="text-[length:calc(13px*var(--mfs,1))] font-extrabold tabular-nums text-white">{total}</span>
           <span className="h-3 w-px bg-white/20" />
           <span className={`text-[length:calc(12px*var(--mfs,1))] font-bold tabular-nums ${hot ? "text-[#ff9a6b]" : "text-white/60"}`}>긴급 {hot}</span>
+          {/* 접힌 알약에도 마지막 수집 시각 (휴대폰에서 언제 기준 숫자인지) */}
+          {stamp?.time && (
+            <>
+              <span className="h-3 w-px bg-white/20" />
+              <StampDot state={stamp.state} />
+              <span className={`text-[length:calc(12px*var(--mfs,1))] font-semibold tabular-nums ${stamp.state === "ok" ? "text-white/75" : stamp.state === "stale" ? "text-[#fcd34d]" : "text-[#fca5a5]"}`}>{stamp.time}</span>
+            </>
+          )}
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="text-white/55"><path d="m6 9 6 6 6-6" /></svg>
         </button>
       </div>
@@ -113,6 +126,7 @@ export default function RadarHud({
           </div>
         </div>
       </div>
+      <CollectedLine info={collected} />
       {anomaly && anomaly.spikes.length > 0 && (
         <div className="mx-3.5 mb-3 flex items-start gap-2 rounded-[3px] border border-[#fbbf24]/35 bg-[#fbbf24]/10 px-2.5 py-1.5" title={`지난 ${anomaly.windowDays}일 같은 시각까지 평균과 비교 · 자세한 건 재난 통계`}>
           <span className="mt-px shrink-0 text-[length:calc(10.5px*var(--mfs,1))] font-bold tracking-[0.08em] text-[#fbbf24]">평소보다↑</span>

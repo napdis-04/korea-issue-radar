@@ -10,6 +10,7 @@ import type { AnomalyResult } from "@/lib/anomaly";
 import RegionSearch from "./RegionSearch";
 import LeafletMapView from "./LeafletMapView";
 import type { RouteDraw } from "./RouteLayer";
+import type { CollectedInfo } from "./CollectedStamp";
 
 export interface MapViewProps {
   issues: Issue[];
@@ -45,6 +46,8 @@ export interface MapViewProps {
   onToggleRoute?: () => void;
   /** 찾은 경로 (선 + 출발·도착) */
   route?: RouteDraw | null;
+  /** 관제 피드의 "마지막 수집" (오늘 화면일 때만) */
+  collected?: CollectedInfo | null;
 }
 
 export type Basemap = "normal" | "satellite" | "dark";
