@@ -451,6 +451,13 @@ export default function RadarApp({
       .forEach((r) => [r.from, r.to].forEach((id) => !order.includes(id) && order.push(id)));
     return { count: rels.length, order, notes };
   }, [mapIssues, briefing.relations]);
+  // 연쇄만 보기 중 지도에 그릴 이슈: 연쇄로 이어진 것만 (2026-12-20 사용자 "연쇄를 눌렀을 때 확 확대되면서 UI가 이상해졌어":
+  // 목록만 줄고 지도에는 200개 넘는 핀이 그대로 남아, 확대되는 순간 화면이 핀으로 덮였음)
+  const chainIssues = useMemo(() => {
+    if (!chainsOnly) return null;
+    const ids = new Set(chains.order);
+    return mapIssues.filter((i) => ids.has(i.id));
+  }, [chainsOnly, chains, mapIssues]);
   // 날짜를 바꾸면 끔 (그날 연쇄가 없을 수 있음)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -553,7 +560,7 @@ export default function RadarApp({
           <div className="relative min-h-0 flex-1">
           {view === "map" ? (
             <MapView
-              issues={cctvMode ? NO_ISSUES : mapIssues}
+              issues={cctvMode ? NO_ISSUES : (chainIssues ?? mapIssues)}
               hudIssues={replayAt !== null ? mapIssues : baseIssues}
               relations={briefing.relations}
               showChains={chainsOnly}

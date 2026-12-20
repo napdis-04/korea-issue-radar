@@ -13,7 +13,7 @@
  */
 
 import L from "leaflet";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { CircleMarker, Marker, Polyline, useMap } from "react-leaflet";
 import { markOf } from "@/lib/categories";
 import type { Issue, IssueRelation } from "@/lib/types";
@@ -124,11 +124,22 @@ export default function RelationLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeKey, map]);
 
-  // 연쇄 보기를 켜는 순간: 모든 연쇄가 한 화면에 보이게
+  // 연쇄 보기를 켜는 순간: 모든 연쇄가 한 화면에 보이게. 끄면 켜기 전 화면으로 돌아감
+  // (2026-12-20 "확 확대되면서 UI가 이상해졌어": 연쇄가 가까이 모여 있으면 시·군 단위까지 급하게 파고들었음 →
+  //  광역 단위(9)까지만, 지금 화면에 이미 다 보이면 움직이지 않음)
+  const before = useRef<{ c: L.LatLng; z: number } | null>(null);
   useEffect(() => {
-    if (!showAll || drawn.length === 0) return;
+    if (!showAll) {
+      const prev = before.current;
+      before.current = null;
+      if (prev) map.flyTo(prev.c, prev.z, { duration: 0.8 });
+      return;
+    }
+    if (drawn.length === 0) return;
     const b = L.latLngBounds(drawn.flatMap((d) => [d.from.location!, d.to.location!]).map((l) => L.latLng(l.lat, l.lng)));
-    const t = setTimeout(() => map.flyToBounds(b, { paddingTopLeft: [90, 100], paddingBottomRight: [90 + rightInset, 100 + bottomInset], maxZoom: 10, duration: 1.1 }), 60);
+    if (map.getBounds().pad(-0.08).contains(b)) return;
+    before.current = { c: map.getCenter(), z: map.getZoom() };
+    const t = setTimeout(() => map.flyToBounds(b, { paddingTopLeft: [90, 100], paddingBottomRight: [90 + rightInset, 100 + bottomInset], maxZoom: 9, duration: 0.9 }), 60);
     return () => clearTimeout(t);
     // 켤 때만
     // eslint-disable-next-line react-hooks/exhaustive-deps
