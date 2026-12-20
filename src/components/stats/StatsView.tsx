@@ -10,7 +10,7 @@ import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
 import { HOT_THRESHOLD, type Category, type Provider } from "@/lib/types";
 import type { StatsData, StatsRow } from "@/lib/stats";
 import { isLightAir, isMinorTraffic, kindGroup } from "@/lib/statsFilters";
-import { isSmallSpike, ratioText, type AnomalyResult } from "@/lib/anomaly";
+import { isSmallSpike, isSpike, ratioText, usualText, type AnomalyResult } from "@/lib/anomaly";
 
 const RANGES = [
   { days: 1, label: "오늘" },
@@ -522,7 +522,7 @@ function Anomaly({ activeCats }: { activeCats: Set<Category> }) {
               <span className="ml-0.5 text-[14px] font-semibold text-mute">건</span>
             </div>
             <div className="text-[13px] tabular-nums text-mute">
-              평소 {a.total.avg.toFixed(1)}건
+              평소 {usualText(a.total.avg)}
               {diff !== null && (
                 <b className={`ml-1.5 ${diff >= 20 ? "text-warn-ink" : diff <= -20 ? "text-ok-ink" : "text-ink-2"}`}>
                   {diff > 0 ? "▲" : diff < 0 ? "▼" : ""}
@@ -547,6 +547,8 @@ function Anomaly({ activeCats }: { activeCats: Set<Category> }) {
             })}
           </ul>
         </div>
+        {/* 오른쪽: 평소보다 많은 곳 + 시·도별 오늘 vs 평소 막대 (2026-12-20 사용자: 늘어난 곳이 한두 곳이면 칸이 비어 보임) */}
+        <div className="grid min-w-0 gap-5 lg:grid-cols-2 lg:gap-6">
         <div className="min-w-0">
           <div className="mb-1.5 text-[13px] font-bold text-ink-2">평소보다 많은 곳</div>
           {spikes.length === 0 ? (
@@ -564,7 +566,7 @@ function Anomaly({ activeCats }: { activeCats: Set<Category> }) {
                     {x.kind && <span className="block truncate text-[12px] text-mute">주로 {x.kind}</span>}
                   </span>
                   <span className="shrink-0 text-right text-[12.5px] tabular-nums text-mute">
-                    오늘 <b className="text-ink">{x.today}</b> · 평소 {x.avg.toFixed(1)}
+                    오늘 <b className="text-ink">{x.today}</b> · 평소 {usualText(x.avg)}
                   </span>
                   <span className="w-[5.6rem] shrink-0 rounded-[3px] bg-warn-ink/12 px-1.5 py-1 text-center text-[12.5px] font-bold tabular-nums text-warn-ink">
                     {isSmallSpike(x) ? `▲ ${x.today - Math.round(x.avg)}건` : x.avg < 0.3 ? "평소 거의 없음" : `▲ ${ratioText(x)}`}
@@ -573,8 +575,152 @@ function Anomaly({ activeCats }: { activeCats: Set<Category> }) {
               ))}
             </ol>
           )}
+          <TodaySummary a={a} national={national} activeCats={activeCats} diff={diff} />
+        </div>
+        <SidoBars items={a.bySido ?? []} activeCats={activeCats} today={a.untilHour !== null} />
         </div>
       </div>
     </Panel>
+  );
+}
+
+/** 오늘 한눈에: 전체 증감 · 가장 많은 분류 · 가장 많은 시·도 (2026-12-20: 늘어난 곳이 한두 곳이면 아래가 비어 보임. 같은 날 색 추가) */
+function TodaySummary({ a, national, activeCats, diff }: { a: AnomalyResult; national: AnomalyResult["national"]; activeCats: Set<Category>; diff: number | null }) {
+  const word = a.untilHour !== null ? "오늘" : "이날";
+  const topCat = national.filter((x) => x.today > 0).sort((x, y) => y.today - x.today)[0];
+  const sido = new Map<string, { n: number; cats: Map<Category, number> }>();
+  for (const x of a.bySido ?? []) {
+    if (!x.s || !activeCats.has(x.c) || x.today <= 0) continue;
+    const r = sido.get(x.s) ?? { n: 0, cats: new Map() };
+    r.n += x.today;
+    r.cats.set(x.c, (r.cats.get(x.c) ?? 0) + x.today);
+    sido.set(x.s, r);
+  }
+  const topSido = [...sido.entries()].sort((x, y) => y[1].n - x[1].n)[0];
+  const topSidoCat = topSido ? [...topSido[1].cats.entries()].sort((x, y) => y[1] - x[1])[0][0] : null;
+  const up = diff !== null && diff >= 10;
+  const down = diff !== null && diff <= -10;
+  const tone = up ? "var(--color-warn-ink)" : down ? "var(--color-ok-ink)" : "var(--color-mute)";
+  const rows: { color: string; tag: string; body: React.ReactNode }[] = [];
+  if (diff !== null)
+    rows.push({
+      color: tone,
+      tag: "전체",
+      body: (
+        <>
+          <b className="text-ink">{fmt(a.total.today)}건</b> · 평소보다{" "}
+          {up || down ? (
+            <b style={{ color: tone }}>
+              {up ? "▲" : "▼"} {Math.abs(diff)}% {up ? "많아요" : "적어요"}
+            </b>
+          ) : (
+            "비슷해요"
+          )}
+        </>
+      ),
+    });
+  if (topCat)
+    rows.push({
+      color: CATEGORIES[topCat.c].color,
+      tag: "분류",
+      body: (
+        <>
+          <b style={{ color: CATEGORIES[topCat.c].color }}>{CATEGORIES[topCat.c].short}</b> {topCat.today}건이 가장 많아요
+        </>
+      ),
+    });
+  if (topSido && topSidoCat)
+    rows.push({
+      color: CATEGORIES[topSidoCat].color,
+      tag: "시·도",
+      body: (
+        <>
+          <b className="text-ink">{topSido[0]}</b> {topSido[1].n}건 · 주로 <span style={{ color: CATEGORIES[topSidoCat].color }}>{CATEGORIES[topSidoCat].short}</span>
+        </>
+      ),
+    });
+  if (!rows.length) return null;
+  return (
+    <div className="mt-3 border-t border-line-soft pt-3">
+      <div className="mb-2 text-[13px] font-bold text-ink-2">{word} 한눈에</div>
+      <ul className="space-y-1.5">
+        {rows.map((r, k) => (
+          <li key={k} className="flex items-center gap-2 text-[13.5px] text-ink-2">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ background: r.color }} />
+            <span className="w-[2.4rem] shrink-0 text-[11.5px] font-bold tracking-wide" style={{ color: r.color }}>
+              {r.tag}
+            </span>
+            <span className="min-w-0">{r.body}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 시·도별 오늘(분류 색으로 쌓은 막대) vs 평소(세로 눈금). 고른 분류만, 오늘 많은 순 상위 8곳 */
+function SidoBars({ items, activeCats, today }: { items: AnomalyResult["spikes"]; activeCats: Set<Category>; today: boolean }) {
+  const m = new Map<string, { today: number; avg: number; cats: Map<Category, number> }>();
+  for (const x of items) {
+    if (!x.s || !activeCats.has(x.c)) continue;
+    const r = m.get(x.s) ?? { today: 0, avg: 0, cats: new Map<Category, number>() };
+    r.today += x.today;
+    r.avg += x.avg;
+    if (x.today > 0) r.cats.set(x.c, (r.cats.get(x.c) ?? 0) + x.today);
+    m.set(x.s, r);
+  }
+  const rows = [...m.entries()]
+    .map(([s, r]) => ({ s, today: r.today, avg: Math.round(r.avg * 10) / 10, cats: r.cats }))
+    .sort((a, b) => b.today - a.today || b.avg - a.avg)
+    .slice(0, 8);
+  if (rows.length === 0) return null;
+  // 눈금은 화면 숫자와 같은 값에 (2026-12-20 사용자: "1 / 1"인데 눈금이 막대 끝과 달라 오류처럼 보임).
+  // 1 이상은 반올림한 값, 1 미만은 실제 값(0~1 사이 = "1 미만")
+  const tick = (avg: number) => (avg < 1 ? avg : Math.round(avg));
+  const max = Math.max(1, ...rows.map((r) => Math.max(r.today, tick(r.avg))));
+  // 막대에 나온 분류만 범례로
+  const shown = CATEGORY_ORDER.filter((c) => rows.some((r) => r.cats.has(c)));
+  return (
+    <div className="min-w-0 lg:border-l lg:border-line-soft lg:pl-6">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="text-[13px] font-bold text-ink-2">시·도별 {today ? "오늘" : "이날"} · 평소</span>
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] text-mute">
+          {shown.map((c) => (
+            <span key={c} className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-[1px]" style={{ background: CATEGORIES[c].color }} />
+              {CATEGORIES[c].short}
+            </span>
+          ))}
+          <span className="flex items-center gap-1">
+            <span className="h-3 w-[2px] bg-ink" />
+            평소
+          </span>
+        </span>
+      </div>
+      <ol className="space-y-[7px]">
+        {rows.map((r, k) => {
+          const up = isSpike(r);
+          return (
+            <li key={r.s} className="kir-fade-in grid grid-cols-[3.2rem_1fr_5.4rem] items-center gap-2.5" style={delay(k * 40)} title={`${r.s}: ${today ? "오늘" : "이날"} ${r.today}건 · 평소 ${usualText(r.avg)}\n${[...r.cats.entries()].map(([c, n]) => `${CATEGORIES[c].short} ${n}`).join(" · ")}`}>
+              <span className={`flex items-center gap-1 truncate text-[13px] font-semibold ${up ? "text-warn-ink" : "text-ink"}`}>
+                {r.s}
+                {up && <span className="text-[10px]">▲</span>}
+              </span>
+              <span className="relative h-[14px] rounded-[2px] bg-line-soft">
+                <span className="absolute inset-y-0 left-0 flex overflow-hidden rounded-[2px]" style={{ width: `${(r.today / max) * 100}%` }}>
+                  {CATEGORY_ORDER.filter((c) => r.cats.has(c)).map((c) => (
+                    <span key={c} className="h-full border-r border-white/50 last:border-r-0" style={{ flexGrow: r.cats.get(c), background: CATEGORIES[c].color }} />
+                  ))}
+                </span>
+                <span className="absolute -inset-y-[3px] w-[2px] bg-ink" style={{ left: `calc(${(tick(r.avg) / max) * 100}% - 1px)` }} />
+              </span>
+              <span className="text-right text-[12.5px] tabular-nums text-mute">
+                <b className={up ? "text-warn-ink" : "text-ink"}>{r.today}</b> / {usualText(r.avg, false)}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

@@ -36,6 +36,8 @@ export interface AnomalyResult {
   windowDays: number;
   /** 평소보다 많은 시·도 × 분류 (많이 벗어난 순, 최대 8) */
   spikes: AnomalyItem[];
+  /** 시·도 × 분류 전부 (오늘이나 평소가 있는 것) — 통계 화면의 시·도별 오늘 vs 평소 막대 (2026-12-20). 옛 응답엔 없음 */
+  bySido?: AnomalyItem[];
   /** 분류별 전국 오늘 vs 평균 */
   national: AnomalyItem[];
   /** 전체 오늘 vs 평균 */
@@ -50,6 +52,16 @@ export function isSpike(x: { today: number; avg: number }): boolean {
 const strength = (x: { today: number; avg: number }) => (x.today - x.avg) / Math.sqrt(x.avg + 1);
 
 /**
+ * 평소 건수를 말로: 소수점 대신 "1건 미만" / "약 2건" (2026-12-20 사용자: "평소 0.9"의 소수점이 무슨 뜻인지 헷갈림)
+ * withUnit=false 면 "1 미만" / "2" (좁은 칸용)
+ */
+export function usualText(avg: number, withUnit = true): string {
+  if (avg < 1) return withUnit ? "1건 미만" : "1 미만";
+  const n = Math.round(avg);
+  return withUnit ? `약 ${n}건` : `${n}`;
+}
+
+/**
  * 건수가 적은 증가 (오늘 5건 미만). 평소 0.8건 → 3건이 "3.8배"로 떠서 큰일처럼 보였음 (2026-12-20 첫 방문 점검)
  * → 배수 대신 건수로 보여 주고, 통계 화면의 노란 "주의" 강조도 하지 않는다.
  */
@@ -57,7 +69,7 @@ export const isSmallSpike = (x: { today: number }) => x.today < 5;
 
 /** 배수 표시: 평소가 거의 0이면 "평소 거의 없음", 건수가 적으면 "3건 (평소 1건)" */
 export function ratioText(x: { today: number; avg: number }): string {
-  if (isSmallSpike(x)) return `${x.today}건 (평소 ${x.avg < 0.5 ? "거의 없음" : `${Math.round(x.avg)}건`})`;
+  if (isSmallSpike(x)) return `${x.today}건 (평소 ${usualText(x.avg)})`;
   if (x.avg < 0.3) return "평소 거의 없음";
   const r = x.today / x.avg;
   return `${r >= 10 ? Math.round(r) : r.toFixed(1)}배`;
@@ -130,6 +142,7 @@ export function computeAnomaly(
       .sort((a, b) => strength(b) - strength(a))
       .slice(0, 8),
     national: items.filter((x) => !x.s).sort((a, b) => b.today - a.today),
+    bySido: items.filter((x) => x.s && (x.today > 0 || x.avg >= 0.3)),
     total: { today: totalToday, avg: Math.round(totalAvg * 10) / 10 },
   };
 }

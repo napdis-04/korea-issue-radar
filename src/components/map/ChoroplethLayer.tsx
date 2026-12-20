@@ -20,6 +20,13 @@ type Collection = { type: "FeatureCollection"; features: RegionFeature[] };
 const geoCache: Partial<Record<RegionLevel, Promise<Collection>>> = {};
 export const loadGeo = (level: RegionLevel) => (geoCache[level] ??= fetch(`/geo/${level}.json`).then((r) => r.json() as Promise<Collection>));
 
+/**
+ * 이만큼 확대하면 지역 경계는 누를 수 없고 마우스를 올려도 색이 안 바뀐다 (2026-12-20 사용자 요청:
+ * 가까이서 핀 주변을 누르면 지역이 골라지고 색이 바뀌어 거슬림). 핀은 그대로 누를 수 있다.
+ * 지역을 고르면 11까지 확대되므로 그보다 한 단계 위부터.
+ */
+const NO_PICK_ZOOM = 12;
+
 const NONE: RegionStat ={ count: 0, active: 0, max: 0, avg: 0, tier: "none" };
 
 /** 진하기: 단계별 기본값 + 같은 화면의 다른 지역과 비교한 이슈 수(많을수록 진하게, 제곱근으로 완만하게) */
@@ -66,6 +73,7 @@ export default function ChoroplethLayer({
   const [zoom, setZoom] = useState(() => map.getZoom());
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
   const level: RegionLevel = zoom >= SGG_ZOOM ? "sgg" : "sido";
+  const pickable = zoom < NO_PICK_ZOOM;
   const [data, setData] = useState<Partial<Record<RegionLevel, Collection>>>({});
   const onRegionRef = useRef(onRegion);
   useEffect(() => {
@@ -97,6 +105,8 @@ export default function ChoroplethLayer({
       return f.properties.sido !== region.sido;
     };
     const layer = L.geoJSON(fc as unknown as GeoJSON.FeatureCollection, {
+      // 가까이 확대하면 마우스·클릭을 받지 않음 → 색 변화(:hover)와 툴팁도 없음
+      interactive: pickable,
       style: (f) => {
         const feature = f as unknown as RegionFeature;
         const s = stats.get(feature.properties.code) ?? NONE;
@@ -115,6 +125,7 @@ export default function ChoroplethLayer({
         };
       },
       onEachFeature: (f, l) => {
+        if (!pickable) return;
         const feature = f as unknown as RegionFeature;
         const s = stats.get(feature.properties.code) ?? NONE;
         l.bindTooltip(tipHtml(feature.properties.name, s), { sticky: true, direction: "top", offset: [0, -10], className: "kir-region-tip" });
@@ -135,7 +146,7 @@ export default function ChoroplethLayer({
     return () => {
       layer.remove();
     };
-  }, [fc, stats, level, region, map, rightInset, bottomInset]);
+  }, [fc, stats, level, region, map, rightInset, bottomInset, pickable]);
 
   // 고른 지역 테두리 (경계 단계가 바뀌어도 보이도록 따로 그림)
   useEffect(() => {
