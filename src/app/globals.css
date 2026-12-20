@@ -513,3 +513,12 @@ html[data-theme="dark"] .kir-region-dim { fill: #000; fill-opacity: 0.35; }
 
 /* 위쪽 막대 단추 높이를 하나로 (2026-12-20 사용자: 분류 줄과 QR·테마·점수 기준이 같은 줄로 안 보임 — 28~36px 로 제각각이었음) */
 @media (min-width: 768px) { .kir-ctl { height: 36px; box-sizing: border-box; } }
+
+/* 주변 도로 CCTV 카메라 번호 (2026-12-20): 남색 사각 + 흰 번호, 강조는 주황 */
+.kir-cctv span {
+  display: flex; width: 100%; height: 100%; align-items: center; justify-content: center;
+  border-radius: 3px; background: #1f2a44; color: #fff; border: 2px solid #fff;
+  font: 700 11px/1 Pretendard, system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px rgba(11, 18, 32, 0.45);
+}
+.kir-cctv-lit span { background: #f59e0b; color: #1f2a44; font-size: 13px; }

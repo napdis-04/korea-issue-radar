@@ -862,3 +862,6 @@ npm run dev      # http://localhost:3000
 - 화면: src/components/CctvBox.tsx — 상세 패널 원문 위 "주변 도로 CCTV". 도로 돌발(ITS·고속도로·UTIC) 이슈와 문자 속 주소로 정확한 지점을 찾은 이슈만. 줄을 눌러야 재생(데이터 아낌), hls.js/light 를 그때만 불러옴. 크롬이 HLS 를 'maybe' 라 답하지만 이 주소는 "URL safety check" 로 거부 → hls.js 우선, 아이폰 사파리만 기본 재생.
 - CSP(next.config.ts): connect-src·media-src 에 https://cctvsec.ktict.co.kr:* (영상이 :8082 로 넘어감).
 - 확인: 경부선 교통사고(경산) → 경산 0.1km·국도4 남하교 1.4km·남하2교 1.6km, 고속도로·국도 둘 다 720x480 실시간 재생.
+- CCTV 하이라이트 (2026-12-20 사용자 "3개나 나와 여기서 어떤건지 하이라이트 표시"): 목록 줄에 번호(1·2·3) + 첫 줄 "가장 가까움". 지도에 같은 번호의 남색 사각 카메라 표시(map/CctvLayer.tsx, .kir-cctv). 줄에 마우스를 올리거나 재생 중이면 그 카메라가 주황으로 커지고 사고 핀과 주황 점선으로 이어짐. 영상을 열면 사고 지점+그 카메라가 함께 보이게 확대(flyToBounds, 최대 16). 지도 카메라를 누르면 상세에서 그 영상이 열림. 상세 패널↔지도는 window 이벤트 kir-cctv / kir-cctv-pick (lib/cctv.ts CctvSignal).
+- /api/cctv 응답에 lat·lng 추가. 예전 캐시(좌표 없음) 응답 때문에 Leaflet 이 "Invalid LatLng"로 화면이 멈춘 적 있음 → 요청에 &v=2, 지도는 좌표 없는 항목을 거름.
+- 확인: 서해안선 교통사고 → ② 동군산 재생 시 지도가 사고 핀·②가 함께 보이게 확대, ② 주황·점선, ①·③ 남색.

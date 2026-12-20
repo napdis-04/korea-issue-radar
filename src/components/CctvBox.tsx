@@ -3,7 +3,7 @@
 // 이슈 상세의 "주변 도로 CCTV" (2026-12-20). 도로 사고·통제 등 정확한 지점이 있는 이슈만.
 // 영상은 줄을 눌렀을 때만 재생 (휴대폰 데이터 아낌). hls.js 도 그때 불러와 첫 화면 크기는 그대로.
 import { useEffect, useRef, useState } from "react";
-import type { NearCctv } from "@/lib/cctv";
+import { CCTV_EVENT, CCTV_PICK_EVENT, type CctvSignal, type NearCctv } from "@/lib/cctv";
 import type { Issue } from "@/lib/types";
 
 const POINT_PROVIDERS = new Set(["its_incident", "ex_incident", "utic_incident"]);
@@ -17,11 +17,13 @@ export default function CctvBox({ issue }: { issue: Issue }) {
   const key = `${loc.lat.toFixed(4)},${loc.lng.toFixed(4)}`;
   const [res, setRes] = useState<{ key: string; at: string | null; items: NearCctv[] } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
 
   useEffect(() => {
     let alive = true;
     const [lat, lng] = key.split(",");
-    fetch(`/api/cctv?lat=${lat}&lng=${lng}`)
+    // v=2: 좌표(lat·lng)가 들어간 응답. 예전 캐시(좌표 없음)를 피함
+    fetch(`/api/cctv?lat=${lat}&lng=${lng}&v=2`)
       .then((r) => (r.ok ? (r.json() as Promise<{ at: string | null; items: NearCctv[] }>) : null))
       .then((d) => alive && d && setRes({ key, ...d }))
       .catch(() => {});
@@ -31,6 +33,27 @@ export default function CctvBox({ issue }: { issue: Issue }) {
   }, [key]);
 
   const cur = res?.key === key ? res : null;
+  const items = cur?.items;
+  const openIdx = items ? items.findIndex((c) => c.url === open) : -1;
+  // 지도 강조: 마우스를 올린 줄 → 재생 중인 줄 → 없음
+  const active = hover ?? (openIdx >= 0 ? openIdx : null);
+
+  // 지도에 번호 카메라 표시 + 강조 (CctvLayer)
+  useEffect(() => {
+    const detail: CctvSignal = { at: { lat: loc.lat, lng: loc.lng }, items: items ?? [], active, focus: openIdx >= 0 ? openIdx : null };
+    window.dispatchEvent(new CustomEvent(CCTV_EVENT, { detail }));
+  }, [items, active, openIdx, loc.lat, loc.lng]);
+  useEffect(() => () => void window.dispatchEvent(new CustomEvent(CCTV_EVENT, { detail: { at: null, items: [], active: null, focus: null } satisfies CctvSignal })), []);
+  // 지도에서 카메라를 누르면 그 영상 열기
+  useEffect(() => {
+    const onPick = (e: Event) => {
+      const c = items?.[(e as CustomEvent<number>).detail];
+      if (c) setOpen(c.url);
+    };
+    window.addEventListener(CCTV_PICK_EVENT, onPick);
+    return () => window.removeEventListener(CCTV_PICK_EVENT, onPick);
+  }, [items]);
+
   if (!cur || cur.items.length === 0) return null;
   const at = cur.at ? new Date(cur.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" }) : "";
 
@@ -43,19 +66,31 @@ export default function CctvBox({ issue }: { issue: Issue }) {
         </span>
       </div>
       <ul className="divide-y divide-line-soft">
-        {cur.items.map((c) => {
+        {cur.items.map((c, n) => {
           const on = open === c.url;
+          const lit = active === n;
           return (
             <li key={c.url}>
               <button
                 onClick={() => setOpen(on ? null : c.url)}
+                onMouseEnter={() => setHover(n)}
+                onMouseLeave={() => setHover(null)}
+                onFocus={() => setHover(n)}
+                onBlur={() => setHover(null)}
                 aria-expanded={on}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-panel-2"
+                className={`flex w-full items-center gap-2 px-3 py-2 text-left ${lit ? "bg-panel-2" : "hover:bg-panel-2"}`}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-mute" aria-hidden>
+                {/* 지도 카메라 표시와 같은 번호 */}
+                <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[3px] text-[11px] font-bold tabular-nums ${lit ? "bg-[#f59e0b] text-[#1f2a44]" : "bg-focus text-card"}`}>
+                  {n + 1}
+                </span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-mute" aria-hidden>
                   {on ? <path d="M6 6h12v12H6z" /> : <path d="m8 5 11 7-11 7z" />}
                 </svg>
-                <span className="min-w-0 flex-1 truncate text-[length:calc(14px*var(--fs,1))] text-ink">{c.name}</span>
+                <span className="min-w-0 flex-1 truncate text-[length:calc(14px*var(--fs,1))] text-ink">
+                  {c.name}
+                  {n === 0 && <span className="ml-1.5 text-[length:calc(12px*var(--fs,1))] font-semibold text-[#d97706]">가장 가까움</span>}
+                </span>
                 <span className="shrink-0 text-[length:calc(12px*var(--fs,1))] text-mute">{c.road}</span>
                 <span className="w-12 shrink-0 text-right text-[length:calc(12.5px*var(--fs,1))] tabular-nums text-ink-2">{c.km < 0.1 ? "바로 앞" : `${c.km}km`}</span>
               </button>
@@ -65,7 +100,7 @@ export default function CctvBox({ issue }: { issue: Issue }) {
         })}
       </ul>
       <div className="border-t border-line-soft px-3 py-1.5 text-[length:calc(12px*var(--fs,1))] text-mute">
-        영상: 국가교통정보센터(ITS){at && ` · 목록 ${at} 기준`} · 누르면 실시간 영상
+        번호는 지도의 카메라 표시와 같아요 · 영상: 국가교통정보센터(ITS){at && ` · 목록 ${at} 기준`}
       </div>
     </div>
   );

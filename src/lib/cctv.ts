@@ -21,7 +21,23 @@ export interface NearCctv {
   /** 이슈 지점에서 거리 (km) */
   km: number;
   road: "고속도로" | "국도";
+  lat: number;
+  lng: number;
 }
+
+/** 상세 패널(CctvBox) ↔ 지도(CctvLayer) 사이 신호 (2026-12-20 "3개 중 어떤 건지 하이라이트") */
+export interface CctvSignal {
+  /** 이슈 지점 */
+  at: { lat: number; lng: number } | null;
+  items: NearCctv[];
+  /** 강조할 CCTV 번호 (0부터), 없으면 null */
+  active: number | null;
+  /** 재생을 연 CCTV 번호: 지도가 사고 지점과 그 카메라가 함께 보이게 확대 */
+  focus: number | null;
+}
+export const CCTV_EVENT = "kir-cctv";
+/** 지도에서 카메라를 누름 → 상세 패널이 그 영상을 연다 (detail: 번호) */
+export const CCTV_PICK_EVENT = "kir-cctv-pick";
 
 /** 이 거리 안의 CCTV만 보여 준다 (도로 사고 지점과 다른 길을 비추지 않게) */
 export const CCTV_MAX_KM = 3;
@@ -39,7 +55,7 @@ export function nearestCctv(list: CctvList, lat: number, lng: number, n = 3): Ne
   for (const [x, y, name, url, kind] of list.rows) {
     if (Math.abs(y - lat) > 0.05 || Math.abs(x - lng) > 0.06) continue; // 약 5km 사각형으로 먼저 거름
     const d = km(lat, lng, y, x);
-    if (d <= CCTV_MAX_KM) out.push({ name, url, km: Math.round(d * 10) / 10, road: kind === "ex" ? "고속도로" : "국도" });
+    if (d <= CCTV_MAX_KM) out.push({ name, url, km: Math.round(d * 10) / 10, road: kind === "ex" ? "고속도로" : "국도", lat: y, lng: x });
   }
   return out.sort((a, b) => a.km - b.km).slice(0, n);
 }

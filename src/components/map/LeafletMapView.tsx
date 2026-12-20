@@ -10,6 +10,7 @@ import type { Issue, MapBounds } from "@/lib/types";
 import { BASEMAPS, type MapViewProps } from "./MapView";
 import RadarBackdrop from "./RadarBackdrop";
 import CalloutLayer from "./CalloutLayer";
+import CctvLayer from "./CctvLayer";
 import ChoroplethLayer from "./ChoroplethLayer";
 import GroupPanel from "./GroupPanel";
 import RadarHud from "./RadarHud";
@@ -220,6 +221,7 @@ export default function LeafletMapView({ issues, selectedId, onSelect, onBounds,
       {/* 경로 확인: 경로 선 + 출발·도착 (핀 아래에 깔림) */}
       {route && <RouteLayer route={route} phone={phone} bottomInset={phone ? (bottomInset ?? 0) : 0} rightInset={hudInset} />}
       {/* 내 위치: 휴대폰은 열자마자 위치 허용을 묻고, 허용하면 파란 점 (2026-12-18) */}
+      <CctvLayer />
       <MyLocationLayer phone={phone} bottomInset={phone ? (bottomInset ?? 0) : 0} issues={hudIssues ?? issues} onSelect={(id) => onSelect(id)} />
       {/* 재난 연쇄 연결선 (원인 → 영향 점선 화살표). 핀·이름표 아래에 깔림 */}
       <RelationLayer issues={issues} relations={relations} selectedId={selectedId} showAll={showChains} onSelect={(id) => onSelect(id)} bottomInset={bottomInset} rightInset={hudInset} />
