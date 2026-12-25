@@ -1,4 +1,6 @@
 # 공식 데이터 5분 주기 수집
+# ⚠️ 2026-12-26: 비활성화. GitHub(미국) 러너에서 한국 API 가 가끔 fetch failed(약 10%) → 실패 메일만 옴.
+#    Vercel 예약 수집(icn1)이 주력이고 문제는 lib/alert.ts 메일이 알림. 다시 쓰려면 Actions 탭에서 Enable.
 # - GitHub 스케줄은 최소 5분이며, 실제 실행은 수 분~15분 이상 늦어지거나 건너뛸 수 있다.
 #   (API 갱신 지연과 구분하기 위해 collection_logs 에 실행 시각과 source_latest_at 을 따로 기록)
 # - UTIC 교통돌발정보는 IP 인증 때문에 여기서 수집하지 않는다 (운영 PC 작업 스케줄러가 수집).

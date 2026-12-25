@@ -889,3 +889,4 @@ npm run dev      # http://localhost:3000
 - 오류 대응 계획: docs/OPERATIONS.md (상황별 보이는 것·대비·할 일·보강, 우선순위). DB 원본 약 700건/일 → 500MB 까지 대략 1년.
 - 오류 알림 메일 (2026-12-20 사용자 "오류 발생 알람은 이메일로"): lib/alert.ts, api/cron/collect 끝에서 checkAndAlert. Vercel Marketplace 의 Resend 는 도메인이 꼭 있어야 해서(vercel.app 불가) 사용자가 resend.com 에 받는 주소 계정으로 직접 가입해 키를 Vercel 에 넣는 방식. Vercel Production 에 ALERT_EMAIL·ALERT_MUTE(utic_incident) 넣음, RESEND_API_KEY 는 사용자가 넣음. 메일 없이 내용만 찍는 시험(연결 확인 → 변화 없음 → 오류 발생 → 복구) 통과. 자세한 건 docs/OPERATIONS.md.
 - 사이트 다운 감시 (2026-12-20): Vercel Marketplace Checkly(Hobby 무료, 1월 3일까지 Team 체험 후 자동으로 Hobby). 감시 2개 "사이트 첫 화면"(10분)·"이슈 자료"(/api/briefing, 15분), 서울·도쿄, 2번 연속 실패 시 메일. 첫 실행 둘 다 통과(서울 0.58초·2.56초). 자세한 건 docs/OPERATIONS.md.
+- 2026-12-26 GitHub Actions collect-official-data 비활성화 (사용자 "응 꺼줘"): 미국 러너에서 한국 API fetch failed 로 실패 메일이 자꾸 옴(75회 중 7회). Vercel 예약 수집이 주력, 알림은 lib/alert.ts.
